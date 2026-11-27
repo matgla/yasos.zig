@@ -84,16 +84,36 @@
   ],
   "repository": {
     "module": {
-      "$comment": "module a.b; import a.b; export DECL -- at the start of a file-scope declaration",
+      "$comment": "module a.b; import a.b; import a.b as c; import a.b *; export DECL -- at the start of a file-scope declaration",
       "patterns": [
         {
-          "match": "^\\s*(module|import)\\s+([A-Za-z_][\\w.]*)\\s*(?=;)",
+          "match": "^\\s*(module)\\s+([A-Za-z_][\\w.]*)\\s*(?=;)",
           "captures": {
             "1": {
               "name": "keyword.control.import.yasc.c"
             },
             "2": {
               "name": "entity.name.namespace.yasc.c"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(import)\\s+([A-Za-z_][\\w.]*)(?:\\s+(as)\\s+([A-Za-z_]\\w*)|\\s*(\\*))?\\s*(?=;)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.import.yasc.c"
+            },
+            "2": {
+              "name": "entity.name.namespace.yasc.c"
+            },
+            "3": {
+              "name": "keyword.control.import.as.yasc.c"
+            },
+            "4": {
+              "name": "entity.name.namespace.yasc.c"
+            },
+            "5": {
+              "name": "keyword.operator.import.all.yasc.c"
             }
           }
         },
@@ -187,8 +207,8 @@
       }
     },
     "unused-statement": {
-      "$comment": "the statement unused(a, b); at a statement's start: unused(user, group); (x = unused(1) stays a call)",
-      "match": "(?:^|(?<=[;{}]))\\s*\\b(unused)\\b(?=\\s*\\()",
+      "$comment": "the statements unused(a, b); and unsafe_suppress(leak, p); at a statement's start: unused(user, group); (x = unused(1) stays a call)",
+      "match": "(?:^|(?<=[;{}]))\\s*\\b(unused|unsafe_suppress)\\b(?=\\s*\\()",
       "captures": {
         "1": {
           "name": "keyword.control.defer.yasc.c"

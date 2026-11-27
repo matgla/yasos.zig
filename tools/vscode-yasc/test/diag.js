@@ -44,6 +44,25 @@ test('in/out erased only where they are never names', () => {
   assert.deepStrictEqual(tcc.paramWordDefines('int x;'), []);
 });
 
+test('module files: export erased, module/import as typedefs, imported headers', () => {
+  const os = require('os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'yasc-mod-'));
+  fs.mkdirSync(path.join(dir, 'lib'));
+  fs.writeFileSync(path.join(dir, 'stdint.h'), '');
+  fs.writeFileSync(path.join(dir, 'lib', 'vec.h'), '');
+  const src = 'module byteswap;\n\nimport stdint *; /* import x */\nimport lib.vec as v;\nimport nosuch;\n' +
+    'export uint16_t bswap_16(uint16_t x);\n  export int y;\n';
+  assert.deepStrictEqual(tcc.moduleDefines(src, [dir]), {
+    defines: ['export=', 'module=typedef int', 'import=typedef int'],
+    includes: [path.join(dir, 'stdint.h'), path.join(dir, 'lib', 'vec.h')],
+  });
+  // a name anywhere keeps the word
+  assert.deepStrictEqual(tcc.moduleDefines('int module = import + export;\n', [dir]), { defines: [], includes: [] });
+  assert.deepStrictEqual(tcc.moduleDefines('module m;\nint f(int export) { return export; }\n', [dir]).defines,
+    ['module=typedef int']);
+  assert.deepStrictEqual(tcc.moduleDefines('int x;\n', [dir]), { defines: [], includes: [] });
+});
+
 test('messages, notes, include chains', () => {
   const err = [
     '/w/a.c:33: error: plain pointer in yasc: say owned or view for \'path\'',

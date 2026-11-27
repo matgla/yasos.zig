@@ -18,6 +18,12 @@ const grammars = {
 const pkg = JSON.parse(fs.readFileSync(path.join(here, 'package.json'), 'utf8'));
 const injections = pkg.contributes.grammars.filter((g) => g.injectTo).map((g) => g.scopeName);
 
+// a .yc file opens as C, so the C grammar and the yasc injection colour it
+if (!(pkg.contributes.languages || []).some((l) => l.id === 'c' && (l.extensions || []).includes('.yc'))) {
+  console.log('FAIL package.json: .yc is not a C file extension');
+  process.exit(1);
+}
+
 const QUALIFIER = 'storage.modifier.yasc.c';
 const DEFER = 'keyword.control.defer.yasc.c';
 const TRY = 'keyword.control.try.yasc.c';
@@ -32,6 +38,8 @@ const BORROW = 'keyword.operator.expression.borrow.yasc.c';
 const BANG = 'storage.modifier.errunion.yasc.c';
 const IMPORT = 'keyword.control.import.yasc.c';
 const MODNAME = 'entity.name.namespace.yasc.c';
+const IMPORTAS = 'keyword.control.import.as.yasc.c';
+const IMPORTALL = 'keyword.operator.import.all.yasc.c';
 const EXPORT = 'storage.modifier.export.yasc.c';
 const UNSAFE = 'keyword.control.unsafe.yasc.c';
 const WHEN = 'storage.modifier.when.yasc.c';
@@ -61,7 +69,7 @@ const cases = [
     '}',
     'int on_key(unused inout struct ctx *view c, int unused) __attribute__((unused));',
     '{ unused(user, group); x = unused(1); }',
-    '  unused(buf, size);',
+    '  unused(buf, size); unsafe_suppress(leak, res); x = unsafe_suppress(1);',
     'static const char *parse_name(const char *s, out char *out, size_t cap) { out[n] = 0; }',
     'int close(int drop ?owned(close) fd); struct out x; struct drop *d;',
     '               out struct passwd *?borrows(pwd) *result) {',
@@ -71,6 +79,7 @@ const cases = [
     [3, 'in =', null], [3, 'in = 0', null], [3, 'in &&', null], [3, 'inout)', null],
     [5, 'unused inout', QUALIFIER], [5, 'unused)', null], [5, 'unused))', null],
     [6, 'unused(user', DEFER], [6, 'unused(1', null], [7, 'unused(buf', DEFER],
+    [7, 'unsafe_suppress(leak', DEFER], [7, 'unsafe_suppress(1', null],
     [8, 'out char', QUALIFIER], [8, 'out,', null], [8, 'out[', null],
     [9, 'drop', QUALIFIER], [9, 'out x', null], [9, 'drop *d', null],
     [10, 'out', QUALIFIER], [11, 'out foo', null],
@@ -186,10 +195,19 @@ const cases = [
     'export typedef struct vec2 { int x, y; } vec2_t;',
     'export vec2_t vec_add(vec2_t a, vec2_t b);',
     'int module = import + export;',
+    'import lib.vec as v;',
+    'import stdint *;',
+    'int as = 1; module x as y;',
+    'module m *;',
   ], [
     [0, 'module', IMPORT], [0, 'lib.vec', MODNAME], [1, 'import', IMPORT], [1, 'lib.shapes', MODNAME],
     [2, 'export', EXPORT], [2, 'typedef', 'c:keyword.other.typedef.c'], [3, 'export', EXPORT],
     [4, 'module', null], [4, 'import', null], [4, 'export', null],
+    // namespaced imports: an alias, or * for the plain names
+    [5, 'import', IMPORT], [5, 'lib.vec', MODNAME], [5, 'as', IMPORTAS], [5, 'v', MODNAME],
+    [6, 'import', IMPORT], [6, 'stdint', MODNAME], [6, '*', IMPORTALL],
+    // `as` is a name elsewhere; module takes neither form
+    [7, 'as', null], [7, 'module', null], [8, 'module', null],
   ]],
   ['owned(dealloc), borrows(x), takes(p), handles', [
     'FILE *?owned(fclose) fopen(const char *view path, const char *view mode);',

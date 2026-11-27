@@ -242,11 +242,15 @@ function configurationFor(found, file, extensionPath) {
     if (f.startsWith('-I')) includePath.push(path.resolve(found.root, f.slice(2)));
     else if (f.startsWith('-D')) defines.push(f.slice(2));
   }
-  defines.push(...tcc.paramWordDefines(textOf(file)));
+  const text = textOf(file);
+  defines.push(...tcc.paramWordDefines(text));
+  const allIncludes = includePath.concat(ci.includes);
+  const mod = tcc.moduleDefines(text, allIncludes);
+  defines.push(...mod.defines);
   return {
-    includePath: includePath.concat(ci.includes),
+    includePath: allIncludes,
     defines,
-    forcedInclude: [path.join(extensionPath, 'intellisense', 'yasc_intellisense.h')],
+    forcedInclude: [path.join(extensionPath, 'intellisense', 'yasc_intellisense.h'), ...mod.includes],
     compilerPath: '',
     intelliSenseMode: 'gcc-arm',
     standard: c.get('intellisense.standard') || 'gnu17',

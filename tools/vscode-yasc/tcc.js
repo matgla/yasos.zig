@@ -328,8 +328,42 @@ function paramWordDefines(text) {
   return defines;
 }
 
+// What the C/C++ extension needs to read a yasc module file (it parses
+// regular C, and its semantic colours win over the grammar's):
+//  - `export` erased, `module`/`import` made a typedef (`module byteswap;`
+//    and `import stdint *;` are then declarations), each only when the file
+//    uses the word nowhere but at the start of such a line;
+//  - the C header of every imported module (`a.b` -> a/b.h, the header
+//    -fmodule-header writes and libc keeps in include/), found in DIRS, as a
+//    forced include: an `import stdint *;` file names uint16_t plainly, with
+//    no #include for IntelliSense to see.
+// Returns {defines, includes}.
+function moduleDefines(text, dirs) {
+  const code = text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, ' ');
+  const defines = [];
+  const includes = [];
+  for (const [w, def] of [['export', 'export='], ['module', 'module=typedef int'], ['import', 'import=typedef int']]) {
+    let word = false;
+    let name = false;
+    for (const m of code.matchAll(new RegExp('\\b' + w + '\\b(\\s*)(.?)', 'g'))) {
+      const lineStart = code.lastIndexOf('\n', m.index - 1) + 1;
+      const first = code.slice(lineStart, m.index).trim() === '';
+      if (first && m[1] && /[A-Za-z_]/.test(m[2])) word = true;
+      else name = true;
+    }
+    if (word && !name) defines.push(def);
+  }
+  for (const m of code.matchAll(/(?:^|\n)[ \t]*import[ \t]+([A-Za-z_][\w.]*)[^;\n]*;/g)) {
+    const rel = m[1].split('.').join(path.sep) + '.h';
+    const dir = (dirs || []).find((d) => fs.existsSync(path.join(d, rel)));
+    if (dir && !includes.includes(path.join(dir, rel))) includes.push(path.join(dir, rel));
+  }
+  return { defines, includes };
+}
+
 module.exports = {
   paramWordDefines,
+  moduleDefines,
   gccShim,
   findFormatConfig,
   formatArgs,
