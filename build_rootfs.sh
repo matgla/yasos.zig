@@ -1338,6 +1338,36 @@ fi
 # when no image was produced, when --no-kernel was passed (caller drives its own
 # zig build, e.g. scripts/run_qemu_smoke.sh), when this target doesn't embed the
 # image (no matching .incbin), or when the kernel hasn't been configured yet.
+#
+# The zig that builds it: the kernel's build.zig.zon names a minimum_zig_version,
+# and a zig dev build older than it (a zvm "master" first in PATH) fails deep in
+# the std library (`fs.path` has no member ...), not with a version message.
+# $YASOS_ZIG if set; else the PATH zig when it is that version; else zvm's install
+# of it (~/.zvm/<version>/zig); else a newer PATH zig.  Prints the path, or why
+# there is none (and fails).
+pick_kernel_zig() {
+  local want have zvm
+  if [ -n "${YASOS_ZIG:-}" ]; then
+    echo "$YASOS_ZIG"
+    return 0
+  fi
+  want=$(sed -n 's/^ *\.minimum_zig_version *= *"\([^"]*\)".*/\1/p' "$SCRIPT_DIR/build.zig.zon")
+  have=$(command -v zig >/dev/null 2>&1 && zig version)
+  zvm="$HOME/.zvm/$want/zig"
+  if [ -z "$want" ] || [ "$have" = "$want" ]; then
+    command -v zig >/dev/null 2>&1 && { command -v zig; return 0; }
+  elif [ -x "$zvm" ]; then
+    echo "$zvm"
+    return 0
+  elif [ -n "$have" ] && [ "$(printf '%s\n%s\n' "$want" "$have" | sort -V | head -1)" = "$want" ]; then
+    command -v zig
+    return 0
+  fi
+  [ -z "$have" ] && return 2 # no zig at all: the caller skips the kernel
+  echo "zig $have; build.zig.zon needs $want (set YASOS_ZIG=/path/to/zig, or install it with zvm)"
+  return 1
+}
+
 if $BUILD_IMAGE && $REBUILD_KERNEL; then
   IMG_BASE=$(basename "$OUTPUT_FILE")
   EMBEDS_IMG=$(grep -rlE "\.incbin[[:space:]]+\"$IMG_BASE\"" "$SCRIPT_DIR/hal" 2>/dev/null | head -1)
@@ -1346,12 +1376,17 @@ if $BUILD_IMAGE && $REBUILD_KERNEL; then
     echo "Kernel: no source .incbin's '$IMG_BASE' — not a romfs-embedded target, skipping kernel rebuild."
   elif [ ! -f "$KERNEL_CONFIG" ]; then
     echo "Kernel: not configured ($KERNEL_CONFIG missing). Run 'zig build defconfig -Ddefconfig_file=<cfg>' first; skipping kernel rebuild."
-  elif ! command -v zig >/dev/null 2>&1; then
-    echo "Kernel: zig not found in PATH; skipping kernel rebuild."
+  elif ! KERNEL_ZIG=$(pick_kernel_zig); then
+    if [ -z "$KERNEL_ZIG" ]; then
+      echo "Kernel: zig not found in PATH; skipping kernel rebuild."
+    else
+      echo "ERROR: kernel rebuild: $KERNEL_ZIG"
+      exit 1
+    fi
   else
     KERNEL_OPTIMIZE="${YASOS_KERNEL_OPTIMIZE:-${YASOS_QEMU_OPTIMIZE:-ReleaseSafe}}"
-    echo "Kernel: re-embedding $IMG_BASE and rebuilding (-Doptimize=$KERNEL_OPTIMIZE)..."
-    if ! ( cd "$SCRIPT_DIR" && zig build -Doptimize="$KERNEL_OPTIMIZE" ); then
+    echo "Kernel: re-embedding $IMG_BASE and rebuilding (-Doptimize=$KERNEL_OPTIMIZE, $KERNEL_ZIG $("$KERNEL_ZIG" version))..."
+    if ! ( cd "$SCRIPT_DIR" && "$KERNEL_ZIG" build -Doptimize="$KERNEL_OPTIMIZE" ); then
       echo "ERROR: kernel rebuild failed."
       exit 1
     fi
