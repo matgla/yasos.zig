@@ -111,7 +111,8 @@ test('which files are yasc', () => {
   fs.mkdirSync(path.join(dir, 'libs/libc/include'), { recursive: true });
   fs.mkdirSync(path.join(dir, 'other'));
   fs.writeFileSync(path.join(dir, 'scripts/safe_mode_ratchet.json'),
-    JSON.stringify({ dirs: { 'libs/libc': { errors: 1, warnings: 0, flags: ['-DX=1'] }, 'apps/a': {} } }));
+    // the ratchet's shape: counts under "dirs", compiler flags under "flags"
+    JSON.stringify({ dirs: { 'libs/libc': { errors: 1, warnings: 0 }, 'apps/a': {} }, flags: { 'libs/libc': ['-DX=1'] } }));
   fs.writeFileSync(path.join(dir, 'other/p.c'), '/* x */\n#pragma yasc\nint x;\n');
   fs.writeFileSync(path.join(dir, 'other/q.c'), 'int x;\n');
   const p = tcc.loadProject(dir, undefined, ['ex/**']);
@@ -125,6 +126,11 @@ test('which files are yasc', () => {
   assert.deepStrictEqual(tcc.checkArgs(p, file, tcc.classify(p, file), ['-W']), [
     '-fsyntax-only', '-fmax-errors=0', '-I' + path.dirname(file), '-I' + path.join(dir, 'libs/libc'),
     '-I' + path.join(dir, 'libs/libc/include'), '-DX=1', '-W', '-']);
+  // a .yc is yasc anywhere, without a pragma, and stdin says so (-x yc)
+  assert.deepStrictEqual(tcc.classify(p, path.join(dir, 'other/m.yc'), 'int x;\n'), { dir: 'other', flags: [] });
+  const yc = path.join(dir, 'libs/libc/sub/stdint.yc');
+  assert.deepStrictEqual(tcc.classify(p, yc, ''), { dir: 'libs/libc', flags: ['-DX=1'] });
+  assert.deepStrictEqual(tcc.checkArgs(p, yc, tcc.classify(p, yc)).slice(-4), ['-DX=1', '-x', 'yc', '-']);
   fs.rmSync(dir, { recursive: true });
 });
 
@@ -239,11 +245,12 @@ test('format: the .tcc-format above a file is the opt-in', () => {
   fs.rmSync(dir, { recursive: true });
 });
 
-const exe = path.join(root, 'libs/tinycc/bin/armv8m-tcc');
+// the compiler the extension picks: the newer of build_rootfs.sh's cross and make cross's
+const exe = tcc.pickCompiler(root, '');
 if (fs.existsSync(exe)) {
   test('a real check: unsaved text on stdin names the file', () => {
     const p = tcc.loadProject(root);
-    const file = path.join(root, 'libs/libc/libgen.c');
+    const file = path.join(root, 'libs/libc/libgen.yc');
     const info = tcc.classify(p, file);
     assert(info && info.dir === 'libs/libc');
     const text = 'char *f(char *p) { return p; }\nint g(void) { int x; return x; }\n';

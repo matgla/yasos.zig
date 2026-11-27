@@ -31,15 +31,17 @@ function globToRegex(glob) {
 }
 
 // The project's yasc files: each directory the ratchet counts (with its
-// flags), the extra globs from the settings, and any .c file that says
-// `#pragma yasc`.
+// flags: the JSON's "flags" map, as scripts/safe_mode_ratchet.py reads them),
+// the extra globs from the settings, and any .c file that says `#pragma yasc`.
 function loadProject(root, ratchetConfig, extraGlobs) {
   const dirs = [];
   const file = path.resolve(root, ratchetConfig || 'scripts/safe_mode_ratchet.json');
   try {
     const json = JSON.parse(fs.readFileSync(file, 'utf8'));
-    for (const [dir, v] of Object.entries(json.dirs || {})) {
-      dirs.push({ dir: dir.replace(/\/+$/, ''), flags: Array.isArray(v.flags) ? v.flags : [] });
+    const byDir = json.flags || {};
+    for (const dir of Object.keys(json.dirs || {})) {
+      const f = byDir[dir];
+      dirs.push({ dir: dir.replace(/\/+$/, ''), flags: Array.isArray(f) ? f : [] });
     }
   } catch (e) {
     // no ratchet: only the globs and the pragma
@@ -52,14 +54,17 @@ function loadProject(root, ratchetConfig, extraGlobs) {
 const PRAGMA = /^[ \t]*#[ \t]*pragma[ \t]+yasc\b/m;
 
 // {dir, flags} for a yasc file (dir relative to the root, '' for none), else
-// null.  `text` is the file's contents when known (for the pragma test).
+// null.  `text` is the file's contents when known (for the pragma test).  A
+// .yc file is yasc wherever it is (tcc says so whatever the flags), with its
+// counted directory's flags when it is in one.
 function classify(project, absFile, text) {
   const rel = path.relative(project.root, absFile).split(path.sep).join('/');
   if (rel.startsWith('..') || path.isAbsolute(rel)) return null;
-  if (!/\.[ch]$/.test(rel)) return null;
+  if (!/\.(yc|c|h)$/.test(rel)) return null;
   for (const d of project.dirs) {
     if (rel.startsWith(d.dir + '/')) return { dir: d.dir, flags: d.flags };
   }
+  if (/\.yc$/.test(rel)) return { dir: path.posix.dirname(rel), flags: [] };
   if (project.globs.some((g) => g.test(rel))) return { dir: path.posix.dirname(rel), flags: [] };
   if (text === undefined) {
     try {
@@ -86,11 +91,13 @@ function projectIncludes(project, absFile, info) {
 }
 
 // tcc reads the buffer from stdin (unsaved edits included); the file's text
-// is preceded by `#line 1 "<file>"` so that messages name the file.
+// is preceded by `#line 1 "<file>"` so that messages name the file.  stdin
+// has no extension: `-x yc` says a .yc buffer is yasc, as its name would.
 function checkArgs(project, absFile, info, extraArgs) {
   const args = ['-fsyntax-only', '-fmax-errors=0'];
   for (const d of projectIncludes(project, absFile, info)) args.push('-I' + d);
-  return args.concat(info.flags, extraArgs || [], ['-']);
+  const lang = /\.yc$/.test(absFile) ? ['-x', 'yc'] : [];
+  return args.concat(info.flags, extraArgs || [], lang, ['-']);
 }
 
 function stdinFor(absFile, text) {

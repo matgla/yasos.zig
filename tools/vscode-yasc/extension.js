@@ -120,11 +120,11 @@ function toDiagnostics(doc, root, stderr, code) {
   return diags;
 }
 
-// A yasc .c or .h file: a header is checked alone too, so that its
+// A yasc .yc, .c or .h file: a header is checked alone too, so that its
 // IntelliSense errors (`owned(dealloc)`...) are filtered like a .c file's.
-// VSCode may open a .h as C++.
+// VSCode may open a .h as C++.  package.json opens a .yc as C.
 function checkable(doc) {
-  if (!/\.[ch]$/.test(doc.uri.fsPath)) return false;
+  if (!/\.(yc|c|h)$/.test(doc.uri.fsPath)) return false;
   return doc.languageId === 'c' || (doc.languageId === 'cpp' && /\.h$/.test(doc.uri.fsPath));
 }
 
@@ -179,11 +179,11 @@ function forgetErrors(uri) {
   if (tccErrorLines.delete(uri.toString()) && filter) filter.refresh(uri);
 }
 
-// For squiggles.install: tcc's error lines in an open yasc .c or .h file that
+// For squiggles.install: tcc's error lines in an open yasc .yc, .c or .h file that
 // tcc checks (empty until its first check), null for any other file.
 const NO_LINES = new Set();
 function errorLinesFor(uri) {
-  if (uri.scheme !== 'file' || !/\.[ch]$/.test(uri.fsPath)) return null;
+  if (uri.scheme !== 'file' || !/\.(yc|c|h)$/.test(uri.fsPath)) return null;
   const c = cfg(uri);
   if (!c.get('intellisense.hideErrors') || !c.get('diagnostics.enable')) return null;
   const key = uri.toString();

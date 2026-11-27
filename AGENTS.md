@@ -223,6 +223,13 @@ rm -rf .zig-cache && zig build -Doptimize=ReleaseSafe   # kernel (re-embeds root
 
 ## Gotchas (these waste time)
 
+- **yasc sources are `.yc`** (libc: `libs/libc/*.yc`, tests `*_tests.yc`). tcc compiles a
+  `.yc` as yasc even under `-ccompat` (build_rootfs.sh passes it to all of libc), and
+  `-x yc` for stdin; gcc/clang never see them. A cross older than this rule takes a `.yc`
+  for a linker input: rebuild it (`./build_rootfs.sh`, or `make cross` in libs/tinycc).
+  Module interfaces (`.ymi`) are installed next to the headers in `/usr/include`;
+  tinycc `docs/yasc_modules.md` "File names".
+
 - **`pkill -f qemu-system-arm` self-kills the shell** (its own cmdline matches the
   pattern). Kill QEMU by `comm`:
   `ps -eo pid,comm | awk '$2=="qemu-system-arm"{print $1}' | xargs -r kill -9`.

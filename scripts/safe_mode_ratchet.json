@@ -143,6 +143,9 @@
     ],
     "apps/yaffdump": [
       "-Ilibs/tinycc/source/obj"
+    ],
+    "libs/libc": [
+      "-fmodule-dir=libs/libc/build/modules"
     ]
   }
 }
