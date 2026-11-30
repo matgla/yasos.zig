@@ -205,6 +205,38 @@ fn collectGraph(b: *Build, root: *Module, units: *std.ArrayList(Unit), libs: *st
     for (root.getGraph().modules) |m| collectModule(b, m, units, libs);
 }
 
+fn isYasc(path: []const u8) bool {
+    return std.mem.endsWith(u8, path, ".yc");
+}
+
+/// Take `m`'s yasc sources out of what Zig compiles.
+fn dropYasc(m: *Module) void {
+    var kept: usize = 0;
+    for (m.link_objects.items) |lo| {
+        switch (lo) {
+            .c_source_file => |f| switch (f.file) {
+                .src_path => |sp| if (isYasc(sp.sub_path)) continue,
+                else => {},
+            },
+            .c_source_files => |fs| {
+                const files = m.owner.allocator.dupe([]const u8, fs.files) catch @panic("OOM");
+                var c_files: usize = 0;
+                for (files) |file| {
+                    if (isYasc(file)) continue;
+                    files[c_files] = file;
+                    c_files += 1;
+                }
+                if (c_files == 0) continue;
+                fs.files = files[0..c_files];
+            },
+            else => {},
+        }
+        m.link_objects.items[kept] = lo;
+        kept += 1;
+    }
+    m.link_objects.shrinkRetainingCapacity(kept);
+}
+
 /// A C-backend object of `root`'s module graph: the same root source and
 /// imports, the target re-pointed at the C object format.
 fn cbeObject(b: *Build, name: []const u8, root_source: LazyPath, root: ?*Module, target: Build.ResolvedTarget, optimize: std.builtin.OptimizeMode) LazyPath {
@@ -283,6 +315,10 @@ pub fn build(b: *Build, kernel: *Compile, opts: Options) Result {
         collectGraph(b, lib.root_module, &lib_units, &libs);
         var lib_objs: std.ArrayList(LazyPath) = .empty;
         for (lib_units.items) |u| lib_objs.append(b.allocator, ctx.compile(u)) catch @panic("OOM");
+        // Only tcc reads yasc.  Zig compiles a linked library as well (the
+        // C-backend object depends on it), so its .yc sources leave the Zig
+        // module once their tcc commands exist.
+        for (lib.root_module.getGraph().modules) |m| dropYasc(m);
         archives.append(b.allocator, ctx.archive(lib.name, lib_objs.items)) catch @panic("OOM");
     }
 

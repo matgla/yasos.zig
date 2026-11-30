@@ -361,8 +361,8 @@ test "SystemCall.FastTableMatchesPredicate" {
 }
 
 test "SystemCall.FastTableCoversEverySyscall" {
-    // The stub bounds-checks against YASOS_SYSCALL_COUNT from sys/syscall_ids.h,
-    // which the assembler can read and the enum is not. This covers the Zig side
+    // The stub bounds-checks against YASOS_SYSCALL_COUNT from libc's
+    // internal/syscall_ids.yc, which the assembler can read and the enum is not. This covers the Zig side
     // of that contract, since the table it indexes is sized from the enum.
     try std.testing.expectEqual(@as(usize, c.SYSCALL_COUNT), syscall_fast_table.len);
     try std.testing.expectEqual(@as(usize, c.YASOS_SYSCALL_COUNT), syscall_fast_table.len);

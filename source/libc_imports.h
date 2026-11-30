@@ -14,7 +14,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include <stdarg.h>
-#include <libs/libc/include/sys/syscall.h>
+#include <libs/libc/include/private/internal/__syscall.h>
 #include <libs/libc/include/unistd.h>
 #include <libs/libc/include/stdlib.h>
 #include <libs/libc/include/sys/ioctl.h>

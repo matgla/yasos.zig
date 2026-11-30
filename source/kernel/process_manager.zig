@@ -70,7 +70,7 @@ extern fn arch_push_hardware_registers_on_stack(lr: usize, pc: usize) void;
 extern fn process_vfork_child(sp: usize, got: usize, lr: usize, is_fpu_used: usize) i32;
 extern fn process_get_back_to_parent_vfork(pid: i32, sp: usize, lr: usize, stack_bottom: usize) i32;
 
-/// Size of the register frame `libs/libc/arm/vfork.S` leaves for the kernel:
+/// Size of the register frame `libs/libc/arm/vfork.yc` leaves for the kernel:
 /// `push {r4-r11, lr}`, plus `vpush {s0-s31}` when `is_fpu_used`. `context.sp`
 /// points at its base, so the caller's own stack pointer is just past the top.
 const vfork_frame_bytes: usize = 9 * @sizeOf(usize);

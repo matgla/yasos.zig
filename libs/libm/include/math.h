@@ -21,14 +21,8 @@
 #pragma once
 
 #include <limits.h>
-
-#ifndef FP_ILOGB0
-#define FP_ILOGB0 (-INT_MAX)
-#endif
-
-#ifndef FP_ILOGBNAN
-#define FP_ILOGBNAN INT_MAX
-#endif
+/* FP_ILOGB0 and FP_ILOGBNAN: libc's, which has ilogb() */
+#include <math_runtime.h>
 
 // C99 floating-point classification (values match newlib)
 #define FP_NAN 0
