@@ -40,11 +40,14 @@ const IMPORT = 'keyword.control.import.yasc.c';
 const MODNAME = 'entity.name.namespace.yasc.c';
 const IMPORTAS = 'keyword.control.import.as.yasc.c';
 const IMPORTALL = 'keyword.operator.import.all.yasc.c';
+const IMPORTLIST = 'punctuation.separator.import.list.yasc.c';
+const VISIBILITY = 'storage.modifier.visibility.yasc.c';
 const EXPORT = 'storage.modifier.export.yasc.c';
 const UNSAFE = 'keyword.control.unsafe.yasc.c';
 const WHEN = 'storage.modifier.when.yasc.c';
 const REG = 'storage.modifier.register.yasc.c';
 const ATBUILTIN = 'support.function.builtin.yasc.c';
+const ATWORD = 'storage.modifier.attribute.yasc.c';
 const SLICE = 'storage.modifier.slice.yasc.c';
 const SLICEOP = 'keyword.operator.slice.yasc.c';
 const UNREACHABLE = 'keyword.control.unreachable.yasc.c';
@@ -83,6 +86,17 @@ const cases = [
     [8, 'out char', QUALIFIER], [8, 'out,', null], [8, 'out[', null],
     [9, 'drop', QUALIFIER], [9, 'out x', null], [9, 'drop *d', null],
     [10, 'out', QUALIFIER], [11, 'out foo', null],
+  ]],
+  ['?out before a parameter', [
+    'static void put(?out FILE *stream, char *?field);',
+    'int pm(out void *?owned(free) *?out, size_t a,',
+    '       ?out struct addrinfo *?owned(freeaddrinfo) *res);',
+    '  x = c ?out : 1; y = f(a, b ?out:2);',
+  ], [
+    [0, '?out', QUALIFIER], [0, 'out FILE', QUALIFIER], [0, 'FILE', null],
+    [1, 'out,', null],
+    [2, '?out', QUALIFIER], [2, 'out struct', QUALIFIER],
+    [3, '?out', null], [3, 'out :', null], [3, 'out:', null],
   ]],
   ['ownership qualifiers', [
     '/* comment first */',
@@ -199,6 +213,19 @@ const cases = [
     'import stdint *;',
     'int as = 1; module x as y;',
     'module m *;',
+    'import lib.vec: vec_add, vec2_t;',
+    'import lib.vec:;',
+    'import lib.vec: a,;',
+    'int only = 1; import x only y;',
+    'export public {',
+    '  export private {',
+    'module public;',
+    'module private public.x;',
+    'module publicity;',
+    'int public = 1; module public x y;',
+    'module lib.vec export public {',
+    'export private int f(void);',
+    'module public stdlib;',
   ], [
     [0, 'module', IMPORT], [0, 'lib.vec', MODNAME], [1, 'import', IMPORT], [1, 'lib.shapes', MODNAME],
     [2, 'export', EXPORT], [2, 'typedef', 'c:keyword.other.typedef.c'], [3, 'export', EXPORT],
@@ -208,6 +235,23 @@ const cases = [
     [6, 'import', IMPORT], [6, 'stdint', MODNAME], [6, '*', IMPORTALL],
     // `as` is a name elsewhere; module takes neither form
     [7, 'as', null], [7, 'module', null], [8, 'module', null],
+    // `: x, y`: the listed names come plain
+    [9, 'import', IMPORT], [9, 'lib.vec', MODNAME], [9, ':', IMPORTLIST], [9, 'vec_add', null],
+    [9, 'vec2_t', null],
+    [10, 'import', null], [11, 'import', null],
+    // `only` is no yasc word (the old `import M only x;`)
+    [12, 'only', null], [12, 'import', null],
+    // `export public {` / `export private {`: which C header the block's declarations go to
+    [13, 'export', EXPORT], [13, 'public', VISIBILITY],
+    [14, 'export', EXPORT], [14, 'private', VISIBILITY],
+    // public / private are no module names
+    [15, 'module', null], [15, 'public', null], [16, 'module', null], [16, 'private', null],
+    [17, 'module', IMPORT], [17, 'publicity', MODNAME],
+    [18, 'public', null], [18, 'module', null],
+    [19, 'module', IMPORT], [19, 'lib.vec', MODNAME], [19, 'export', EXPORT], [19, 'public', VISIBILITY],
+    [20, 'export', EXPORT], [20, 'private', VISIBILITY],
+    // the old `module public NAME;` is an error: no colours
+    [21, 'module', null], [21, 'public', null],
   ]],
   ['owned(dealloc), borrows(x), takes(p), handles', [
     'FILE *?owned(fclose) fopen(const char *view path, const char *view mode);',
@@ -251,6 +295,17 @@ const cases = [
     [2, '?view', QUALIFIER], [2, 'view name', QUALIFIER], [2, 'view s', QUALIFIER],
     [3, 'readonly =', null], [3, 'readonly[]', null],
     [4, 'readonly)', null], [4, 'readonly;', null], [4, 'readonly p', null],
+  ]],
+  ['takes(p) / takes(p, ok: ...) after a result\'s type', [
+    '!void takes(item) push(struct queue *q, void *owned item);',
+    'int takes(item, ok: 0) q_push(struct queue *q, void *owned item);',
+    'int takes(item, ok: >= 0) q_add(struct queue *q, void *owned item);',
+    'int takes(int v); int x = takes(3);',
+  ], [
+    [0, 'takes', QUALIFIER], [0, 'push', null],
+    [1, 'takes', QUALIFIER], [1, 'ok', QUALIFIER], [1, 'q_push', null],
+    [2, 'takes', QUALIFIER], [2, 'ok', QUALIFIER], [2, 'q_add', null],
+    [3, 'takes', null], [3, 'takes(3)', null],
   ]],
   ['the list words as names', [
     'int f(void) { return owned(x) + borrows(y) + takes(z); }',
@@ -379,6 +434,29 @@ const cases = [
     [0, '@min', ATBUILTIN], [0, 'min(', ATBUILTIN], [0, 'buflen', null],
     [1, '@max', ATBUILTIN], [1, '@min', ATBUILTIN], [1, 'minimum', null], [1, 'min(a', null],
     [2, 'min(a))', null], [2, '@min(a, b) */', null], [2, '@max', null],
+  ]],
+  ['@bswap', [
+    'uint32_t be = @bswap(x), bswap = 0;',
+  ], [
+    [0, '@bswap', ATBUILTIN], [0, 'bswap(', ATBUILTIN], [0, 'bswap =', null],
+  ]],
+  ['@assert', [
+    '@assert(p != nullptr); assert(q); assert = 1;',
+  ], [
+    [0, '@assert', ATBUILTIN], [0, 'assert(p', ATBUILTIN], [0, 'assert(q', null], [0, 'assert =', null],
+  ]],
+  ['@ declaration words, @src and @discard', [
+    '@noreturn void exit(int status);',
+    '@unimplemented("no xattrs") int setx(int fd); @deprecated int old(void);',
+    '@discard int printf(const char *fmt, ...); @discard(g()); x = @src().line;',
+    '@noreturnx void f(void); @ noreturn int g; /* @noreturn */ s = "@deprecated";',
+  ], [
+    [0, '@noreturn', ATWORD], [0, 'noreturn', ATWORD], [0, 'exit', null],
+    [1, '@unimplemented', ATWORD], [1, 'unimplemented', ATWORD], [1, 'no xattrs', null],
+    [1, '@deprecated', ATWORD], [1, 'deprecated', ATWORD],
+    [2, '@discard int', ATWORD], [2, 'discard int', ATWORD], [2, 'discard(g', ATBUILTIN],
+    [2, 'src', ATBUILTIN],
+    [3, 'noreturnx', null], [3, 'noreturn int', null], [3, 'noreturn */', null], [3, 'deprecated"', null],
   ]],
   ['slices', [
     '[:0]char s = path[0:len:0];',

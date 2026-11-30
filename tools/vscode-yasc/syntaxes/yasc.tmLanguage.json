@@ -80,25 +80,34 @@
     },
     {
       "include": "#at-builtin"
+    },
+    {
+      "include": "#at-word"
     }
   ],
   "repository": {
     "module": {
-      "$comment": "module a.b; import a.b; import a.b as c; import a.b *; export DECL -- at the start of a file-scope declaration",
+      "$comment": "module a.b; module a.b export public {; import a.b; import a.b as c; import a.b *; import a.b: x, y; export DECL; export public { / export private { -- at the start of a file-scope declaration. public / private are no module names (tcc module.c yasc_module_decl)",
       "patterns": [
         {
-          "match": "^\\s*(module)\\s+([A-Za-z_][\\w.]*)\\s*(?=;)",
+          "match": "^\\s*(module)\\s+(?!(?:public|private)\\b)([A-Za-z_][\\w.]*)\\s*(?:(?=;)|(export)(?:\\s+(public|private))?(?=\\s*\\{))",
           "captures": {
             "1": {
               "name": "keyword.control.import.yasc.c"
             },
             "2": {
               "name": "entity.name.namespace.yasc.c"
+            },
+            "3": {
+              "name": "storage.modifier.export.yasc.c"
+            },
+            "4": {
+              "name": "storage.modifier.visibility.yasc.c"
             }
           }
         },
         {
-          "match": "^\\s*(import)\\s+([A-Za-z_][\\w.]*)(?:\\s+(as)\\s+([A-Za-z_]\\w*)|\\s*(\\*))?\\s*(?=;)",
+          "match": "^\\s*(import)\\s+([A-Za-z_][\\w.]*)(?:\\s+(as)\\s+([A-Za-z_]\\w*)|\\s*(\\*)|\\s*(:)\\s*[A-Za-z_]\\w*(?:\\s*,\\s*[A-Za-z_]\\w*)*)?\\s*(?=;)",
           "captures": {
             "1": {
               "name": "keyword.control.import.yasc.c"
@@ -114,14 +123,20 @@
             },
             "5": {
               "name": "keyword.operator.import.all.yasc.c"
+            },
+            "6": {
+              "name": "punctuation.separator.import.list.yasc.c"
             }
           }
         },
         {
-          "match": "^\\s*(export)\\b(?=\\s+[A-Za-z_])",
+          "match": "^\\s*(export)\\b(?:\\s+(public|private)\\b(?=\\s*\\{|\\s+[A-Za-z_]))?(?=\\s+[A-Za-z_]|\\s*\\{)",
           "captures": {
             "1": {
               "name": "storage.modifier.export.yasc.c"
+            },
+            "2": {
+              "name": "storage.modifier.visibility.yasc.c"
             }
           }
         }
@@ -195,13 +210,16 @@
       ]
     },
     "qualifier-before-type": {
-      "$comment": "out / inout / in / drop / unused where a parameter's declaration starts -- after ( or , (or first on a line: the parameters go on) or another of them -- with its type after them: out int *view n, inout FILE *view f, drop struct s *owned p, unused int arg; out / inout / drop also before an int handle's ?owned / view: int drop ?owned(close) fd. Names everywhere else, as the compiler reads them: out char *out, struct out x",
-      "match": "(?:^|(?<=[(,])|(?<=\\b(?:out|inout|in|drop|unused)\\s))\\s*\\b(out|inout|in|drop|unused)\\b(?=\\s+[A-Za-z_])|(?<!\\.|->)\\b(out|inout|drop)\\b(?=\\s+\\??(?:owned|view)\\b)",
+      "$comment": "?out / out / inout / in / drop / unused where a parameter's declaration starts -- after ( or , (or first on a line: the parameters go on) or another of them -- with its type after them: out int *view n, inout FILE *view f, drop struct s *owned p, unused int arg, ?out FILE *f (?out glued, only after ( or , as tcc lexes it); out / inout / drop also before an int handle's ?owned / view: int drop ?owned(close) fd. Names everywhere else, as the compiler reads them: out char *out, struct out x",
+      "match": "(?:^|(?<=[(,]))\\s*(\\?out)\\b(?=\\s+[A-Za-z_])|(?:^|(?<=[(,])|(?<=\\b(?:out|inout|in|drop|unused)\\s))\\s*\\b(out|inout|in|drop|unused)\\b(?=\\s+[A-Za-z_])|(?<!\\.|->)\\b(out|inout|drop)\\b(?=\\s+\\??(?:owned|view)\\b)",
       "captures": {
         "1": {
           "name": "storage.modifier.yasc.c"
         },
         "2": {
+          "name": "storage.modifier.yasc.c"
+        },
+        "3": {
           "name": "storage.modifier.yasc.c"
         }
       }
@@ -414,6 +432,30 @@
           }
         },
         {
+          "$comment": "takes(p) / takes(p, ok: 0) after a result's type, when the function's name follows: !void takes(item) push(...), int takes(item, ok: >= 0) q_add(...); int takes(int v) is a function called takes",
+          "begin": "(?<=\\b[A-Za-z_]\\w*\\s+)(?<!\\b(?:struct|union|enum|typedef|return|case|goto|else|do|sizeof)\\s+)(?<![.>]\\s*\\b\\w+\\s+)\\b(takes)\\s*(\\()(?=[^()]*\\)\\s*[A-Za-z_]\\w*\\s*\\()",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.modifier.yasc.c"
+            },
+            "2": {
+              "name": "punctuation.definition.qualifiers.begin.yasc.c"
+            }
+          },
+          "end": "\\)",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.qualifiers.end.yasc.c"
+            }
+          },
+          "patterns": [
+            {
+              "match": "\\bok(?=\\s*:)",
+              "name": "storage.modifier.yasc.c"
+            }
+          ]
+        },
+        {
           "match": "(?<=[A-Za-z_0-9]\\s)\\?(?=(?:owned|view)\\b)",
           "name": "storage.modifier.yasc.c"
         }
@@ -455,6 +497,10 @@
           "name": "storage.modifier.constexpr.yasc.c"
         },
         {
+          "match": "^\\s*(?:export\\s+(?:public\\s+|private\\s+)?)?\\b(alias)\\b(?=\\s+[A-Za-z_])",
+          "captures": { "1": { "name": "storage.modifier.alias.yasc.c" } }
+        },
+        {
           "match": "(?<!\\.|->)\\bnullptr\\b",
           "name": "constant.language.nullptr.yasc.c"
         },
@@ -482,12 +528,22 @@
       ]
     },
     "at-builtin": {
-      "comment": "@min / @max: tinycc's short builtins, in plain C files too",
-      "match": "(@)(min|max)\\b(?=\\s*\\()",
+      "comment": "@min / @max / @bswap / @src / @assert / @discard(: tinycc's short builtins, in plain C files too",
+      "match": "(@)(min|max|bswap|src|assert|discard)\\b(?=\\s*\\()",
       "name": "support.function.builtin.yasc.c",
       "captures": {
         "1": {
           "name": "punctuation.definition.builtin.yasc.c"
+        }
+      }
+    },
+    "at-word": {
+      "comment": "declaration words spelled with '@': @noreturn void exit(int); @unimplemented(\"why\") / @deprecated(\"msg\") (the message is C's string); @discard before a declaration (@discard( is the builtin)",
+      "match": "(@)(noreturn|unimplemented|deprecated|discard(?!\\s*\\())\\b",
+      "name": "storage.modifier.attribute.yasc.c",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.attribute.yasc.c"
         }
       }
     },

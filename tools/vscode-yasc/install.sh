@@ -9,7 +9,7 @@ python3 - "$here" "$out" <<'PY'
 import json, os, sys, zipfile
 src, out = sys.argv[1], sys.argv[2]
 pkg = json.load(open(os.path.join(src, "package.json")))
-files = ["package.json", "README.md", "extension.js", "tcc.js", "squiggles.js"] + [
+files = ["package.json", "README.md", "extension.js", "tcc.js", "squiggles.js", "symbols.js"] + [
     os.path.join(d, f) for d in ("syntaxes", "intellisense")
     for f in sorted(os.listdir(os.path.join(src, d)))]
 manifest = f"""<?xml version="1.0" encoding="utf-8"?>

@@ -7,6 +7,8 @@
 //    files keep the C/C++ extension's own configuration;
 //  - IntelliSense errors in yasc files only where tcc agrees (squiggles.js):
 //    what a macro cannot erase (`@min`, slices, `catch`...) is not marked;
+//  - go to definition and the outline of a yasc file from tcc itself
+//    (`-fdump-decls`, symbols.js): what a plain-C engine drops, it answers;
 //  - formatting: `tcc -format` for files under a .tcc-format (Format
 //    Document, and on save), clang-format for other C files (Format Document).
 'use strict';
@@ -17,6 +19,7 @@ const path = require('path');
 const crypto = require('crypto');
 const tcc = require('./tcc');
 const squiggles = require('./squiggles');
+const symbols = require('./symbols');
 
 const PROVIDER_NAME = 'yasc (tcc)';
 
@@ -350,6 +353,212 @@ async function registerProvider(context) {
   return { api, provider };
 }
 
+// ---- where yasc names are defined -----------------------------------
+
+// tcc reads a file as the editor holds it (stdin, with the `#line` header that
+// makes it name the file) and -fdump-decls prints what it declares: an answer
+// for Ctrl+click in the yasc the C/C++ extension's own parser drops
+// (docs/yasc_editor.md in libs/tinycc).
+const KIND = {
+  f: vscode.SymbolKind.Function, d: vscode.SymbolKind.Variable,
+  v: vscode.SymbolKind.Variable, t: vscode.SymbolKind.Class,
+  s: vscode.SymbolKind.Struct, m: vscode.SymbolKind.Field, e: vscode.SymbolKind.EnumMember,
+};
+
+let noDumpWarned = false; // the "this tcc has no -fdump-decls" note, once
+const sitesCache = new Map(); // file -> {mtime, items}: a file not open in the editor
+
+// FILE's declaration sites, from tcc: it is read as the editor holds it, and
+// only a file the project counts (a yasc one) has any.
+async function sitesFor(root, file) {
+  const open = vscode.workspace.textDocuments.find((d) => d.uri.scheme === 'file' && d.uri.fsPath === file);
+  const p = project(root);
+  const info = tcc.classify(p, file, open ? open.getText() : undefined);
+  if (!info) return [];
+  const found = { root, project: p, info };
+  if (open) return await sitesRun(found, file, open.getText());
+  let stat = null;
+  try {
+    stat = fs.statSync(file);
+  } catch (e) {
+    return [];
+  }
+  const cached = sitesCache.get(file);
+  if (cached && cached.mtime === stat.mtimeMs) return cached.items;
+  let items = [];
+  try {
+    items = await sitesRun(found, file, fs.readFileSync(file, 'utf8'));
+  } catch (e) {
+    return [];
+  }
+  sitesCache.set(file, { mtime: stat.mtimeMs, items });
+  return items;
+}
+
+async function sitesRun(found, file, text) {
+  const exe = compilerPath(found.root);
+  const args = tcc.checkArgs(found.project, file, found.info, ['-fdump-decls']);
+  const out = await new Promise((resolve) => {
+    const child = cp.spawn(exe, args, { cwd: found.root });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', (b) => (stdout += b));
+    child.stderr.on('data', (b) => (stderr += b));
+    child.on('error', (e) => {
+      output.appendLine(`yasc: ${exe}: ${e.message}`);
+      resolve('');
+    });
+    child.on('close', () => {
+      if (!stdout && /nvalid option/.test(stderr) && !noDumpWarned) {
+        noDumpWarned = true;
+        output.appendLine(`yasc: ${exe} has no -fdump-decls: Ctrl+click in yasc stays with the C/C++ extension. Rebuild it (./build_rootfs.sh).`);
+      }
+      resolve(stdout);
+    });
+    child.stdin.on('error', () => {});
+    child.stdin.end(tcc.stdinFor(file, text));
+  });
+  return symbols.parseDump(out, found.root);
+}
+
+// The yasc files under ROOT's counted directories that write NAME: reading
+// them is cheap, so only those few are compiled.
+function candidates(root, name) {
+  const out = [];
+  const walk = (dir, depth) => {
+    if (depth > 4 || out.length >= 400) return;
+    let names = [];
+    try {
+      names = fs.readdirSync(dir);
+    } catch (e) {
+      return;
+    }
+    for (const n of names) {
+      if (n.startsWith('.')) continue;
+      const f = path.join(dir, n);
+      if (fs.lstatSync(f, { throwIfNoEntry: false })?.isDirectory()) walk(f, depth + 1);
+      else if (n.endsWith('.yc') && textOf(f).includes(name)) out.push(f);
+    }
+  };
+  for (const d of project(root).dirs) walk(path.join(root, d.dir), 0);
+  return out;
+}
+
+// A dump item as a place the editor can open.  A name whose column tcc could
+// not give is found on its line instead of guessed at.
+function locationFor(item, fallbackFile) {
+  const file = item.file === '-' ? fallbackFile : item.file;
+  const text = textOf(file);
+  if (!text) return null;
+  const lines = text.split('\n');
+  const line = item.line - 1;
+  if (line < 0 || line >= lines.length) return null;
+  let character = item.col ? item.col - 1 : symbols.findInLine(lines[line], item.name);
+  if (character === null) return null;
+  return {
+    key: `${file}:${line}:${character}`,
+    location: new vscode.Location(vscode.Uri.file(file), new vscode.Position(line, character)),
+  };
+}
+
+// The sources of the modules FILE imports, then of what those import (an
+// umbrella re-exports its parts), nearest first: a dotted name is a path
+// (`a.b` is `a/b.yc`) under the directories the file's compile searches.
+function moduleFiles(found, file, depth = 3) {
+  const out = [];
+  let level = [file];
+  for (let d = 0; d < depth && level.length; d++) {
+    const next = [];
+    for (const f of level) {
+      const text = textOf(f);
+      if (!text) continue;
+      const dirs = tcc.projectIncludes(found.project, f, found.info);
+      for (const mod of symbols.importedModules(text)) {
+        const rel = mod.split('.').join(path.sep) + '.yc';
+        for (const dir of dirs) {
+          const src = path.join(dir, rel);
+          if (src === file || out.includes(src) || !fs.existsSync(src)) continue;
+          out.push(src);
+          next.push(src);
+          break;
+        }
+      }
+    }
+    level = next;
+  }
+  return out;
+}
+
+// What a Ctrl+click on the name at POSITION means: first this file's own
+// declaration, then the modules it imports, then the yasc files that write
+// the same name.
+async function definitionsFor(uri, position) {
+  const text = textOf(uri.fsPath);
+  const name = symbols.symbolAt(text, position.line, position.character);
+  if (!name) return [];
+  const root = folderOf(uri);
+  if (!root) return [];
+  // a C file may ask about a name a yasc file defines, so the clicked file
+  // only joins when tcc reads it at all
+  const found = lookup(uri, text);
+  const imported = found ? moduleFiles(found, uri.fsPath).filter((f) => textOf(f).includes(name)) : [];
+  const files = imported.concat(
+    candidates(root, name).filter((f) => f !== uri.fsPath && !imported.includes(f)));
+  if (found) files.unshift(uri.fsPath);
+  const seen = new Set();
+  const hits = [];
+  for (const file of files.slice(0, 12)) {
+    for (const item of await sitesFor(root, file)) {
+      if (item.name !== name) continue;
+      const at = locationFor(item, file);
+      if (!at || seen.has(at.key)) continue;
+      seen.add(at.key);
+      hits.push({ order: (file === uri.fsPath ? -1 : 0) + (item.kind === 'f' ? 0 : 1), at });
+    }
+  }
+  hits.sort((a, b) => a.order - b.order);
+  return hits.slice(0, 10).map((h) => h.location);
+}
+
+// The outline of a yasc file: what tcc says it declares.
+async function outlineFor(document) {
+  const uri = document.uri;
+  const found = lookup(uri);
+  if (!found) return [];
+  const out = [];
+  for (const item of await sitesFor(found.root, uri.fsPath)) {
+    // the dump also lists what the file's headers and modules declare: their
+    // lines are not this file's
+    if (item.file !== '-' && item.file !== uri.fsPath) continue;
+    const at = locationFor(item, uri.fsPath);
+    if (!at) continue;
+    const p = at.location.range.start;
+    const range = new vscode.Range(p, new vscode.Position(p.line, p.character + item.name.length));
+    out.push(new vscode.DocumentSymbol(item.name, '', KIND[item.kind], range, range));
+  }
+  return out;
+}
+
+function registerSymbols(context) {
+  const selector = [{ language: 'c', scheme: 'file' }];
+  context.subscriptions.push(
+    vscode.languages.registerDefinitionProvider(selector, {
+      async provideDefinition(uri, position, ctx) {
+        if (cfg(uri).get('intellisense.enable') === false) return [];
+        return await definitionsFor(uri, position);
+      },
+    }),
+    vscode.languages.registerDocumentSymbolProvider(selector, {
+      async provideDocumentSymbols(document, ctx) {
+        if (cfg(document.uri).get('intellisense.enable') === false) return [];
+        return await outlineFor(document);
+      },
+    }),
+  );
+}
+
 // ---- formatting ---------------------------------------------------------
 
 let noFormatWarned = false;
@@ -495,6 +704,7 @@ async function activate(context) {
   if (filter) context.subscriptions.push(filter);
   else output.appendLine('yasc: cannot filter IntelliSense errors (unexpected DiagnosticCollection)');
   registerFormatting(context);
+  registerSymbols(context);
 
   let cpptools = null;
   try {

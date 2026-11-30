@@ -31,7 +31,10 @@ Highlights tinycc's **yasc** dialect of C in ordinary `.c`/`.h` files
   stays C
 - tagged unions: `union(k) { long i when(V_INT); ... } u;`
 - register fields: `uint32_t irq:1 w1c;`, `volatile uint32_t id ro;`, `... wo;`
-- modules: `module a.b;`, `import a.b;`, `export DECL`
+- `@` words: `@noreturn`, `@unimplemented("why")`, `@deprecated("msg")` and
+  `@discard` before a declaration; the builtins `@min(`, `@max(`, `@src(`,
+  `@discard(`
+- modules: `module a.b;` (`module public a.b;`, `module private a.b;`), `import a.b;` (`as c`, `*`, `: x, y`), `export DECL`
 - C23 / GNU words VSCode's C grammar does not know: `constexpr`, `nullptr`,
   `typeof`, `typeof_unqual`, `__typeof__`, `alignof`, `__auto_type`
 
@@ -69,6 +72,7 @@ the language stays `c` and the C/C++ extension's IntelliSense keeps working.
   `variable.parameter.capture.yasc.c` (`|e|`),
   `storage.modifier.errunion.yasc.c` (`!`), `support.function.yasc.c`,
   `entity.name.namespace.yasc.c` (a module's name),
+  `storage.modifier.visibility.yasc.c` (`module public` / `private`),
   `storage.modifier.export.yasc.c`, `keyword.control.unsafe.yasc.c`,
   `storage.modifier.when.yasc.c`, `storage.modifier.register.yasc.c`,
   `storage.modifier.slice.yasc.c` (`[]`, `[:0]`), `keyword.operator.slice.yasc.c`
@@ -151,6 +155,13 @@ The extension fixes that in two parts:
   copies of foreign trees out with `C_Cpp.files.exclude` (newlib under
   `libs/tinycc/tests/ir_tests/qemu/*/libs`, Python venvs, `sdcard`,
   `rootfs/usr/share`).
+- **Definitions inside yasc**: what that tag parser cannot see is what yasc's
+  own syntax hides from it, so the extension asks tcc instead: `tcc -fsyntax-only
+  -fdump-decls` (`libs/tinycc/docs/yasc_editor.md`) prints every name a file
+  declares as `file:line:col:kind:name`, and that is what answers Ctrl+click and
+  the outline of a yasc file. A file is compiled this way only when something
+  asks about a name it writes, and the answer is kept until the file changes;
+  an open buffer is asked about as its own text.
 - **IntelliSense errors only where tcc agrees**: what no macro can erase --
   `@min(a, b)`/`@max` ('unrecognized token' at the `@`), `cast<...>(x)`, slices (`[]const
   char s`, `p[0:n]`, then every `s` is 'undefined'), `owned(dealloc)`,

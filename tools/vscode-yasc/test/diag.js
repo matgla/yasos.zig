@@ -9,6 +9,7 @@ const os = require('os');
 const path = require('path');
 const tcc = require('../tcc');
 const squiggles = require('../squiggles');
+const symbols = require('../symbols');
 
 const root = path.resolve(__dirname, '../../..');
 let failed = 0;
@@ -61,6 +62,15 @@ test('module files: export erased, module/import as typedefs, imported headers',
   assert.deepStrictEqual(tcc.moduleDefines('module m;\nint f(int export) { return export; }\n', [dir]).defines,
     ['module=typedef int']);
   assert.deepStrictEqual(tcc.moduleDefines('int x;\n', [dir]), { defines: [], includes: [] });
+  // `export public` / `export private`: the level word erased
+  assert.deepStrictEqual(tcc.moduleDefines('module stdlib;\nexport public int f(void);\n', [dir]).defines,
+    ['export=', 'module=typedef int', 'public=']);
+  assert.deepStrictEqual(tcc.moduleDefines('module lib.vec export private {\n}\nexport public {\n}\n', [dir]).defines,
+    ['module=typedef int', 'public=', 'private=']);
+  // ... unless the file uses it as a name too
+  assert.deepStrictEqual(tcc.moduleDefines('module m;\nexport public int f(void);\nint public = 1;\n', [dir]).defines,
+    ['export=', 'module=typedef int']);
+  assert.deepStrictEqual(tcc.moduleDefines('module m;\nint private;\n', [dir]).defines, ['module=typedef int']);
 });
 
 test('messages, notes, include chains', () => {
@@ -327,6 +337,22 @@ if (fmtExe) {
 } else {
   console.log('skip a real format (no tcc with -format)');
 }
+
+test('imported modules: plain, list, as, export block; prose skipped', () => {
+  const text = [
+    '/* import not.this; */',
+    '// import nor.this',
+    'const char *s = "import no.string";',
+    'module m;',
+    'export public {',
+    '  import stdlib.alloc: free, malloc;',
+    '  import stdlib . conv;',
+    '}',
+    'import io as c; import io;',
+    'int important;',
+  ].join('\n');
+  assert.deepStrictEqual(symbols.importedModules(text), ['stdlib.alloc', 'stdlib.conv', 'io']);
+});
 
 if (failed) {
   console.log(failed + ' failed');

@@ -333,6 +333,9 @@ function paramWordDefines(text) {
 //  - `export` erased, `module`/`import` made a typedef (`module byteswap;`
 //    and `import stdint *;` are then declarations), each only when the file
 //    uses the word nowhere but at the start of such a line;
+//  - `public` / `private` erased when the file uses them only after `export`
+//    (`export public { ... }`, `export private int f(void);`, and after
+//    `module NAME export`);
 //  - the C header of every imported module (`a.b` -> a/b.h, the header
 //    -fmodule-header writes and libc keeps in include/), found in DIRS, as a
 //    forced include: an `import stdint *;` file names uint16_t plainly, with
@@ -352,6 +355,20 @@ function moduleDefines(text, dirs) {
       else name = true;
     }
     if (word && !name) defines.push(def);
+  }
+  if (defines.includes('module=typedef int') || defines.includes('export=')) {
+    for (const w of ['public', 'private']) {
+      let word = false;
+      let name = false;
+      for (const m of code.matchAll(new RegExp('\\b' + w + '\\b', 'g'))) {
+        const lineStart = code.lastIndexOf('\n', m.index - 1) + 1;
+        if (/^[ \t]*(?:module[ \t]+[A-Za-z_][\w.]*[ \t]+)?export[ \t]+$/.test(code.slice(lineStart, m.index)) &&
+            /^(?:[ \t]*\{|[ \t]+[A-Za-z_])/.test(code.slice(m.index + w.length)))
+          word = true;
+        else name = true;
+      }
+      if (word && !name) defines.push(w + '=');
+    }
   }
   for (const m of code.matchAll(/(?:^|\n)[ \t]*import[ \t]+([A-Za-z_][\w.]*)[^;\n]*;/g)) {
     const rel = m[1].split('.').join(path.sep) + '.h';
