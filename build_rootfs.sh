@@ -965,7 +965,10 @@ build_ctags()
     # 0.45 MB. It also shrinks the GOT from ~13 KB to ~3.5 KB, back within
     # the 4 KB reach of `ldr Rt,[r9,#imm12]`, so -mno-sb-relative-got is no
     # longer needed (a GOT that outgrows it again fails the link loudly).
-    CPPFLAGS="-DGNULIB_MBRTOWC_SINGLE_THREAD=1 -UHAVE_PACKCC -I$SCRIPT_DIR/apps/ctags_config -DEXTERNAL_PARSER_LIST_FILE='\"yasos_parsers.h\"'" \
+    # -include strings.h: ctags' general.h counts on <string.h> declaring
+    # strcasecmp; libc keeps that to <strings.h>, as POSIX does (the submodule
+    # tracks upstream, so the include comes from here).
+    CPPFLAGS="-include strings.h -DGNULIB_MBRTOWC_SINGLE_THREAD=1 -UHAVE_PACKCC -I$SCRIPT_DIR/apps/ctags_config -DEXTERNAL_PARSER_LIST_FILE='\"yasos_parsers.h\"'" \
       CFLAGS="$TARGET_BUILD_EXTRA_CFLAGS $DEBUG_CFLAGS" LDFLAGS="-stack-size=$CTAGS_STACK_SIZE" \
       CC="$CC" CC_FOR_BUILD=gcc ./configure --host=arm-none-eabi --prefix=$PREFIX \
       --disable-xml --disable-json --disable-yaml --disable-seccomp --disable-pcre2 \

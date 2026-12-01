@@ -21,6 +21,7 @@
 #include <libs/libc/include/termios.h>
 #include <libs/libc/include/dirent.h>
 #include <libs/libc/include/fcntl.h>
+#include <libs/libc/include/poll.h>
 #include <libs/libc/include/errno.h>
 #include <libs/libc/include/sys/stat.h>
 #include <libs/libc/include/sys/sysinfo.h>
