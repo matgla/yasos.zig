@@ -65,6 +65,12 @@ once — prefer that when a bug class repeats.
   same on the rig's board over SSH (`.cache/remote_smoke_runner.json`): rsync
   mirror on the Pi, the sync runs there under the board lock, state kept apart from
   a local probe's.
+- **RP2350 flashing: `scripts/openocd/yasos_flash.tcl`** (+ `yasos_flash_prep.sh`), used by
+  `flash.sh`, `hw_flash.sh`, `rig/reflash.sh` and the TUI: clk_sys to 150 MHz first (the
+  boot ROM clocks the flash at clk_sys/12; after a rescue/power-on that is the ring
+  oscillator, ~40-68 KiB/s writes), then only the 64 KiB rootfs blocks whose on-target
+  checksum differs are erased + written. Unchanged board ~8 s, full 8 MB ~80 s (erase is
+  the W25Q128JV's own ~234 ms/64 KiB). The rig's OpenOCD has no `rp2xxx rom_api_call`.
 - **Several boards on the rig: `scripts/rig/boards.py`** ([`docs/rig_boards.md`](docs/rig_boards.md)) —
   registry on the Pi (`~/.config/yasos-rig/boards.json`): each board's Debug Probe
   serial, pools (`ci` = CI may use it, `dev` = personal work), power ports, lock.
