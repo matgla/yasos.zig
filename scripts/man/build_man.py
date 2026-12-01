@@ -251,7 +251,7 @@ def archive_symbols(path):
         elif body.startswith(b"\x7fELF"):
             syms |= elf_symbols(body)
         else:
-            # libc's Makefile archives arm/*.S as source text; their symbols
+            # an assembly source archived as text: its symbols
             # are still in libc.so, so take them from the .global lines.
             syms |= set(re.findall(r"^\s*\.glob(?:a)?l\s+(\w+)", body.decode("latin-1"), re.M))
         pos += 60 + size + (size & 1)

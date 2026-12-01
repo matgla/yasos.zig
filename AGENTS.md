@@ -65,6 +65,12 @@ once — prefer that when a bug class repeats.
   same on the rig's board over SSH (`.cache/remote_smoke_runner.json`): rsync
   mirror on the Pi, the sync runs there under the board lock, state kept apart from
   a local probe's.
+- **RP2350 flashing: `scripts/openocd/yasos_flash.tcl`** (+ `yasos_flash_prep.sh`), used by
+  `flash.sh`, `hw_flash.sh`, `rig/reflash.sh` and the TUI: clk_sys to 150 MHz first (the
+  boot ROM clocks the flash at clk_sys/12; after a rescue/power-on that is the ring
+  oscillator, ~40-68 KiB/s writes), then only the 64 KiB rootfs blocks whose on-target
+  checksum differs are erased + written. Unchanged board ~8 s, full 8 MB ~80 s (erase is
+  the W25Q128JV's own ~234 ms/64 KiB). The rig's OpenOCD has no `rp2xxx rom_api_call`.
 - **Several boards on the rig: `scripts/rig/boards.py`** ([`docs/rig_boards.md`](docs/rig_boards.md)) —
   registry on the Pi (`~/.config/yasos-rig/boards.json`): each board's Debug Probe
   serial, pools (`ci` = CI may use it, `dev` = personal work), power ports, lock.
@@ -158,6 +164,11 @@ once — prefer that when a bug class repeats.
   `libs/tinycc/scripts/yaff_debug_to_elf.py` makes an ELF of it for gdb/readelf.
   `ptrace(2)` (stops, UDF #1 breakpoints, registers, memory, ATTACH to
   descendants; `apps/ptracetest` on the device) -- a traced exec runs from RAM.
+- **`tcc -format [-i|-n] FILES`** (tinycc `docs/tcc_format.md`) — lays out C and
+  yasc (clang-format's LLVM style, the yasc words understood), on the host and
+  the board. Opt-in per directory with `.tcc-format` (libc has one; vendored files
+  and line-sensitive fixtures in `.tcc-format-ignore`); the VSCode extension
+  formats those files on save. It re-lexes its output and refuses any token change.
 - **`scripts/md2txt.py IN.md [-o OUT.txt] [-w 78]`** — Markdown as ASCII text for the
   board's console (`more`): underlined headings, `+---+` tables with wrapped cells.
   pandoc via `pypandoc_binary` in `yasos_venv` (`scripts/requirements.txt`, installed by
@@ -217,6 +228,13 @@ rm -rf .zig-cache && zig build -Doptimize=ReleaseSafe   # kernel (re-embeds root
 - tinycc-internal build/test details: [`libs/tinycc/CLAUDE.md`](libs/tinycc/CLAUDE.md).
 
 ## Gotchas (these waste time)
+
+- **yasc sources are `.yc`** (libc: `libs/libc/*.yc`, tests `*_tests.yc`). tcc compiles a
+  `.yc` as yasc even under `-ccompat` (build_rootfs.sh passes it to all of libc), and
+  `-x yc` for stdin; gcc/clang never see them. A cross older than this rule takes a `.yc`
+  for a linker input: rebuild it (`./build_rootfs.sh`, or `make cross` in libs/tinycc).
+  Module interfaces (`.ymi`) are installed next to the headers in `/usr/include`;
+  tinycc `docs/yasc_modules.md` "File names".
 
 - **`pkill -f qemu-system-arm` self-kills the shell** (its own cmdline matches the
   pattern). Kill QEMU by `comm`:

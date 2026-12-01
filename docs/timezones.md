@@ -2,7 +2,7 @@
 
 The kernel keeps UTC and has no idea of zones: `gettimeofday` reports
 `tz_minuteswest` 0 and `settimeofday` ignores its `tz`, as on Linux. Local time
-is libc's work (`libs/libc/localtime.c`): `localtime`, `mktime`, `strftime`'s
+is libc's work (`libs/libc/localtime.yc`): `localtime`, `mktime`, `strftime`'s
 `%z`/`%Z`, `ctime` and everything built on them (`date`, `ls -l`, `make`'s
 messages) follow the zone the process finds.
 

@@ -21,14 +21,8 @@
 #pragma once
 
 #include <limits.h>
-
-#ifndef FP_ILOGB0
-#define FP_ILOGB0 (-INT_MAX)
-#endif
-
-#ifndef FP_ILOGBNAN
-#define FP_ILOGBNAN INT_MAX
-#endif
+/* FP_ILOGB0 and FP_ILOGBNAN: libc's, which has ilogb() */
+#include <math_runtime.h>
 
 // C99 floating-point classification (values match newlib)
 #define FP_NAN 0
@@ -76,6 +70,16 @@ double pow(double base, double exponent);
 double sqrt(double x);
 double cbrt(double x);
 double ldexp(double x, int exp);
+
+// Minimum and maximum (C99): a NaN on one side is ignored, the other value is
+// the answer; of two zeros fmax gives +0 and fmin -0. libc's math_runtime has
+// these six.
+double fmax(double x, double y);
+float fmaxf(float x, float y);
+long double fmaxl(long double x, long double y);
+double fmin(double x, double y);
+float fminf(float x, float y);
+long double fminl(long double x, long double y);
 
 // Rounding functions
 double round(double x);

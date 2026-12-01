@@ -1,7 +1,7 @@
 # tzdata.zi — the IANA time zone database, as zic input
 
 `build_rootfs.sh` compiles this file with the host's `zic -b slim` into
-`/usr/share/zoneinfo` in the image (libc reads it: `libs/libc/localtime.c`,
+`/usr/share/zoneinfo` in the image (libc reads it: `libs/libc/localtime.yc`,
 [`docs/timezones.md`](../../docs/timezones.md)). It is kept in the tree so
 every build ships the same zones whatever tzdata the build machine has; only
 `zic` comes from the host (glibc's libc-bin / glibc-common).

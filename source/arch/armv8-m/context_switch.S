@@ -29,7 +29,7 @@
 // collects that into the RAM region it copies at boot.
 .section .time_critical, "ax", %progbits
 
-#include "libs/libc/sys/syscall_ids.h"
+#include "libs/libc/include/private/internal/__syscall_ids.h"
 
 // ─── DCP (RP2350 double coprocessor, CP4) context ───────────────────────────
 //
@@ -217,7 +217,7 @@ dispatch_syscall:
 irq_svcall:
   // this is processed in irq
   // r0 in 0..4 is the kernel's own SVC protocol, which is why the SystemCall
-  // enum in sys/syscall.h starts at 5. Two numbers are live:
+  // enum in internal/syscall/core.yc starts at 5. Two numbers are live:
   //
   //   r0 == 0  return from the syscall trampoline (issued by dispatch_syscall);
   //   r0 == 1  no-op, issued by userspace `vfork` on its way out. It must not
@@ -554,7 +554,7 @@ process_get_back_to_parent_vfork:
 // Release a freshly vforked child, which continues on its parent's stack.
 //
 // r0 - the child's register frame, as libc's vfork() left it: {r4-r11, lr},
-//      with {s0-s31} above them when r3 says so. libs/libc/arm/vfork.S builds
+//      with {s0-s31} above them when r3 says so. libs/libc/arm/vfork.yc builds
 //      it; the two have to agree on the layout, because unwinding it is what
 //      recovers the caller's stack pointer.
 // r1 - got for the child (unused: it inherits the parent's r9 with the frame)
