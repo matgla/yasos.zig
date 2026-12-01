@@ -805,8 +805,14 @@ build_gnumake()
   # configure is slow (~40 s) and its answers only depend on the compiler and
   # the flags, so re-run it when the generated Makefile is missing or stale
   # rather than on every rootfs build.
+  # CPPFLAGS=-ccompat: configure runs the preprocessor ($CPP = tcc -E) with
+  # CPPFLAGS only, not CFLAGS.  Without it tcc preprocesses as yasc, where the
+  # module-generated libc headers are `#pragma yasc import`, so the egrep-style
+  # type checks (AC_TYPE_UID_T) miss uid_t, confdefs gets `#define gid_t int`,
+  # and every later check including <sys/types.h> fails with "too many basic
+  # types".
   if [ ! -f Makefile ] || [ configure -nt Makefile ] || [ "$SCRIPT_DIR/build_rootfs.sh" -nt Makefile ]; then
-    CFLAGS="$TARGET_BUILD_EXTRA_CFLAGS $DEBUG_CFLAGS" LDFLAGS="-stack-size=$GNUMAKE_STACK_SIZE -slow-memory" \
+    CPPFLAGS="-ccompat" CFLAGS="$TARGET_BUILD_EXTRA_CFLAGS $DEBUG_CFLAGS" LDFLAGS="-stack-size=$GNUMAKE_STACK_SIZE -slow-memory" \
       CC="$CC" ./configure --host=arm-none-eabi --prefix=$PREFIX
     if [ $? -ne 0 ]; then
       exit -1;
@@ -968,7 +974,8 @@ build_ctags()
     # -include strings.h: ctags' general.h counts on <string.h> declaring
     # strcasecmp; libc keeps that to <strings.h>, as POSIX does (the submodule
     # tracks upstream, so the include comes from here).
-    CPPFLAGS="-include strings.h -DGNULIB_MBRTOWC_SINGLE_THREAD=1 -UHAVE_PACKCC -I$SCRIPT_DIR/apps/ctags_config -DEXTERNAL_PARSER_LIST_FILE='\"yasos_parsers.h\"'" \
+    # -ccompat: $CPP (tcc -E) sees CPPFLAGS only; see build_gnumake.
+    CPPFLAGS="-ccompat -include strings.h -DGNULIB_MBRTOWC_SINGLE_THREAD=1 -UHAVE_PACKCC -I$SCRIPT_DIR/apps/ctags_config -DEXTERNAL_PARSER_LIST_FILE='\"yasos_parsers.h\"'" \
       CFLAGS="$TARGET_BUILD_EXTRA_CFLAGS $DEBUG_CFLAGS" LDFLAGS="-stack-size=$CTAGS_STACK_SIZE" \
       CC="$CC" CC_FOR_BUILD=gcc ./configure --host=arm-none-eabi --prefix=$PREFIX \
       --disable-xml --disable-json --disable-yaml --disable-seccomp --disable-pcre2 \
