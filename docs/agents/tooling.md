@@ -164,3 +164,11 @@ specifics: [`board.md`](board.md).
   the RP2350 timing plugin (the disk remains RAM-backed). For the boards'
   cache-off FAT path, configure `configs/qemu_mps3_an524_nofatcache_defconfig`,
   build, then use the smoke runner's `--no-build` so it retains that config.
+
+## Build knobs
+
+- Native tcc rebuild ~3-5 min; kernel re-embed ~1 min.
+- Force rebuilds: `rm libs/tinycc/.yasos-build/{cross,native-stage1,native-stage2}.stamp`
+  (drop `cross` only when a file compiled into the cross changed).
+- `NATIVE_TCC_OPT_OVERRIDE=-O0 ./build_rootfs.sh …` overrides the native opt
+  level (default `-O1`).
