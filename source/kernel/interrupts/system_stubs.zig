@@ -37,7 +37,7 @@ const FileType = @import("../fs/ifile.zig").FileType;
 const handlers = @import("syscall_handlers.zig");
 
 // Issue a system call via the SVC trap so the work runs in the privileged
-// kernel handler. These libc porting hooks (libs/libc/noos/syscalls.c) are resolved into user processes,
+// kernel handler. These libc porting hooks (libs/libc/noos/syscalls.yc) are resolved into user processes,
 // which run unprivileged when kernel MPU protection is enabled; calling kernel
 // code directly from them would fault on the protected kernel RAM, so they must
 // trap instead. Mirrors libc's trigger_syscall (libs/libc/syscalls.c).
@@ -226,7 +226,7 @@ pub fn process_sbrk(incr: usize) *allowzero anyopaque {
     return prev_heap_end;
 }
 
-// libc (libs/libc/noos/malloc.c) guards its free list with
+// libc (libs/libc/noos/malloc.yc) guards its free list with
 // __malloc_lock/__malloc_unlock, weak no-ops unless the program supplies its
 // own. The KERNEL heap is that malloc (used by the dynamic loader during execve
 // / lazy PLT resolve), so without a real lock the free list has NO protection

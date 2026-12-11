@@ -1,0 +1,30 @@
+MKFS.FAT(8)                      YasOS Manual                      MKFS.FAT(8)
+
+NAME
+       mkfs.fat - make a FAT filesystem
+
+SYNOPSIS
+       mkfs.fat [-n LABEL] [-F 12|16|32] [-s SECTORS] [-p N] DEVICE
+
+DESCRIPTION
+       Makes a FAT filesystem on DEVICE (a partition, a disk or an image
+       file) with FatFs's f_mkfs. EVERYTHING ON IT IS LOST.
+
+OPTIONS
+       -n LABEL
+              Volume label, up to 11 characters (LABEL= in /etc/fstab).
+
+       -F BITS
+              32 for FAT32; 12 or 16 lets FatFs pick FAT12 or FAT16 by
+              size. Default: FAT32 from 512 MiB up, what fits below.
+
+       -s SECTORS
+              Sectors per cluster, a power of two (default: by size).
+
+       -p N   Format partition N of DEVICE's MBR instead of all of it.
+
+EXAMPLES
+       mkfs.fat -n YASBOOT -p 1 /dev/mmc0
+
+SEE ALSO
+       mkfs.ext4(8), fdisk(8), cardreformat(8), fatfs(3)

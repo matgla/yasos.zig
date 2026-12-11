@@ -1,0 +1,20 @@
+FBDEMO(1)                        YasOS Manual                        FBDEMO(1)
+
+NAME
+       fbdemo - framebuffer and input test
+
+SYNOPSIS
+       fbdemo
+
+DESCRIPTION
+       Draws a colour field on /dev/fb0 with a box that moves with the
+       arrow keys or the mouse, so both directions of the display path
+       show at once: pixels out, input back. Under QEMU the display is
+       scripts/fbview.py (in yasos.zig) showing the shared framebuffer; on
+       a board it is a display extension. q or Esc quits.
+
+FILES
+       /dev/fb0       the framebuffer
+
+SEE ALSO
+       tv(1)

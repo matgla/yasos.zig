@@ -1,0 +1,36 @@
+MDCAT(1)                         YasOS Manual                         MDCAT(1)
+
+NAME
+       mdcat - show Markdown in the terminal
+
+SYNOPSIS
+       mdcat [-p] [-c|-n] [-w COLS] [FILE...]
+
+DESCRIPTION
+       Renders Markdown for the terminal; with no FILE it reads stdin.
+       Headings are bold and coloured (H1 and H2 underlined with = and -),
+       paragraphs and list items are reflowed to the width, **bold**,
+       *italic*, ~~strike~~, `code` and [links](url) become ANSI
+       attributes, fenced and indented code stays as it is, block quotes
+       get a "| " bar, and GFM pipe tables are drawn as +---+ grids whose
+       cells wrap when the table is wider than the screen.
+
+OPTIONS
+       -p     Page the result through $PAGER (default more). cmd | more
+              does not page on YasOS -- the keyboard is stdin -- so -p
+              renders into a file in /tmp and gives that to the pager.
+
+       -c     Colour even when stdout is not a terminal.
+
+       -n     No colour. Also when NO_COLOR is set, TERM=dumb, or stdout
+              is not a terminal.
+
+       -w COLS
+              Width (at least 10). Default: $COLUMNS, else what the
+              terminal reports, else 80.
+
+EXAMPLES
+       mdcat -p README.md
+
+SEE ALSO
+       more(1), ccat(1)

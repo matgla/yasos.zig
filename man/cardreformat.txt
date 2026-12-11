@@ -1,0 +1,44 @@
+CARDREFORMAT(8)                  YasOS Manual                  CARDREFORMAT(8)
+
+NAME
+       cardreformat - partition and format an SD card for YasOS
+
+SYNOPSIS
+       cardreformat [-y] [DEVICE]
+
+DESCRIPTION
+       Wipes DEVICE (default /dev/mmc0) and lays it out the way /etc/fstab
+       expects:
+
+           1  YASBOOT  FAT    64M   /boot (the bootloader reads it)
+           2  YASVAR   ext4  256M   /var
+           3  (swap)   82    128M   swap: the kernel writes waiting
+                                    processes there, no filesystem
+           4  YASHOME  ext4  rest   /home (/root lives in /home/root)
+
+       fdisk writes the table, then mkfs.fat and mkfs.ext4 format the
+       partitions. EVERYTHING ON THE CARD IS LOST. The kernel makes
+       /var/log, /var/tmp and /home/root when it first needs them.
+
+       It refuses a device that is mounted: cd / and unmount it first
+       (/root before /home, it is bound into it). Run mount -a afterwards.
+
+OPTIONS
+       -y     Do not ask; otherwise it waits for YES to be typed.
+
+       -h, --help
+              Show the usage.
+
+ENVIRONMENT
+       BOOT_SIZE, VAR_SIZE, SWAP_SIZE
+              fdisk "Last sector" answers for the first three partitions
+              (default +64M, +256M, +128M).
+
+       FDISK, MKFS_FAT, MKFS_EXT4
+              The programs to run.
+
+FILES
+       /etc/fstab, /proc/mounts
+
+SEE ALSO
+       fdisk(8), mkfs.fat(8), mkfs.ext4(8), mount(8)

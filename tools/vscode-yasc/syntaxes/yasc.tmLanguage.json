@@ -7,7 +7,19 @@
       "include": "#module"
     },
     {
+      "include": "#qualifier-with-list"
+    },
+    {
       "include": "#qualifier-after-star"
+    },
+    {
+      "include": "#qualifier-in-brackets"
+    },
+    {
+      "include": "#qualifier-after-type"
+    },
+    {
+      "include": "#unused-statement"
     },
     {
       "include": "#qualifier-before-type"
@@ -16,10 +28,22 @@
       "include": "#statement"
     },
     {
+      "include": "#cast"
+    },
+    {
+      "include": "#unsafe"
+    },
+    {
       "include": "#try"
     },
     {
       "include": "#catch"
+    },
+    {
+      "include": "#unreachable"
+    },
+    {
+      "include": "#undefined"
     },
     {
       "include": "#error-set"
@@ -34,47 +58,202 @@
       "include": "#error-builtin"
     },
     {
+      "include": "#ownership-operator"
+    },
+    {
       "include": "#error-union"
+    },
+    {
+      "include": "#slice-type"
+    },
+    {
+      "include": "#slice-colon"
+    },
+    {
+      "include": "#tagged-union"
+    },
+    {
+      "include": "#register-field"
+    },
+    {
+      "include": "#c23"
+    },
+    {
+      "include": "#at-builtin"
+    },
+    {
+      "include": "#at-word"
     }
   ],
   "repository": {
     "module": {
-      "$comment": "module a.b; import a.b; export DECL -- at the start of a file-scope declaration",
+      "$comment": "module a.b; module a.b export public {; import a.b; import a.b as c; import a.b *; import a.b: x, y; export DECL; export public { / export private { -- at the start of a file-scope declaration. public / private are no module names (tcc module.c yasc_module_decl)",
       "patterns": [
         {
-          "match": "^\\s*(module|import)\\s+([A-Za-z_][\\w.]*)\\s*(?=;)",
+          "match": "^\\s*(module)\\s+(?!(?:public|private)\\b)([A-Za-z_][\\w.]*)\\s*(?:(?=;)|(export)(?:\\s+(public|private))?(?=\\s*\\{))",
           "captures": {
             "1": {
               "name": "keyword.control.import.yasc.c"
             },
             "2": {
               "name": "entity.name.namespace.yasc.c"
+            },
+            "3": {
+              "name": "storage.modifier.export.yasc.c"
+            },
+            "4": {
+              "name": "storage.modifier.visibility.yasc.c"
             }
           }
         },
         {
-          "match": "^\\s*(export)\\b(?=\\s+[A-Za-z_])",
+          "match": "^\\s*(import)\\s+([A-Za-z_][\\w.]*)(?:\\s+(as)\\s+([A-Za-z_]\\w*)|\\s*(\\*)|\\s*(:)\\s*[A-Za-z_]\\w*(?:\\s*,\\s*[A-Za-z_]\\w*)*)?\\s*(?=;)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.import.yasc.c"
+            },
+            "2": {
+              "name": "entity.name.namespace.yasc.c"
+            },
+            "3": {
+              "name": "keyword.control.import.as.yasc.c"
+            },
+            "4": {
+              "name": "entity.name.namespace.yasc.c"
+            },
+            "5": {
+              "name": "keyword.operator.import.all.yasc.c"
+            },
+            "6": {
+              "name": "punctuation.separator.import.list.yasc.c"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(export)\\b(?:\\s+(public|private)\\b(?=\\s*\\{|\\s+[A-Za-z_]))?(?=\\s+[A-Za-z_]|\\s*\\{)",
           "captures": {
             "1": {
               "name": "storage.modifier.export.yasc.c"
+            },
+            "2": {
+              "name": "storage.modifier.visibility.yasc.c"
             }
           }
         }
       ]
     },
     "qualifier-after-star": {
-      "$comment": "owned / view / maybe qualify a pointer: they follow its '*' (or another of them): char * owned maybe p, f(char * view)",
-      "match": "(?<=\\*|\\* |\\*  |\\*\\t|\\bowned |\\bview |\\bmaybe )(owned|view|maybe)\\b(?=\\s*(?:[A-Za-z_*),]|$))",
-      "name": "storage.modifier.yasc.c"
+      "$comment": "a pointer's word goes against its '*', ? (may be null) first: char *?owned p, const char *view *view argv, f(char *view), FILE *?owned(fclose) f, char *?p; two or more in @( ): char *@(const, owned) p",
+      "patterns": [
+        {
+          "begin": "(?<=\\*)(\\?)?(@)(\\()",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.modifier.yasc.c"
+            },
+            "2": {
+              "name": "storage.modifier.yasc.c"
+            },
+            "3": {
+              "name": "punctuation.definition.qualifiers.begin.yasc.c"
+            }
+          },
+          "end": "\\)",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.qualifiers.end.yasc.c"
+            }
+          },
+          "patterns": [
+            {
+              "match": "\\b(owned|borrows|takes|c_api)(?=\\()",
+              "captures": {
+                "1": {
+                  "name": "storage.modifier.yasc.c"
+                }
+              }
+            },
+            {
+              "begin": "\\(",
+              "end": "\\)",
+              "patterns": [
+                {
+                  "include": "source.c"
+                }
+              ]
+            },
+            {
+              "match": "\\b(owned|view)\\b",
+              "name": "storage.modifier.yasc.c"
+            },
+            {
+              "match": "\\b(const|restrict|volatile|_Atomic)\\b",
+              "name": "storage.modifier.c"
+            }
+          ]
+        },
+        {
+          "match": "(?<=\\*)(\\?)?(owned|view)\\b(?!\\s*\\()",
+          "captures": {
+            "1": {
+              "name": "storage.modifier.yasc.c"
+            },
+            "2": {
+              "name": "storage.modifier.yasc.c"
+            }
+          }
+        },
+        {
+          "match": "(?<=\\*)\\?",
+          "name": "storage.modifier.yasc.c"
+        }
+      ]
     },
     "qualifier-before-type": {
-      "$comment": "out / drop come before a parameter's type: out int * view n, drop struct s * owned p",
-      "match": "(?<!\\.|->)\\b(out|drop)\\b(?=\\s+[A-Za-z_])",
-      "name": "storage.modifier.yasc.c"
+      "$comment": "?out / out / inout / in / drop / unused where a parameter's declaration starts -- after ( or , (or first on a line: the parameters go on) or another of them -- with its type after them: out int *view n, inout FILE *view f, drop struct s *owned p, unused int arg, ?out FILE *f (?out glued, only after ( or , as tcc lexes it); out / inout / drop also before an int handle's ?owned / view: int drop ?owned(close) fd. Names everywhere else, as the compiler reads them: out char *out, struct out x",
+      "match": "(?:^|(?<=[(,]))\\s*(\\?out)\\b(?=\\s+[A-Za-z_])|(?:^|(?<=[(,])|(?<=\\b(?:out|inout|in|drop|unused)\\s))\\s*\\b(out|inout|in|drop|unused)\\b(?=\\s+[A-Za-z_])|(?<!\\.|->)\\b(out|inout|drop)\\b(?=\\s+\\??(?:owned|view)\\b)",
+      "captures": {
+        "1": {
+          "name": "storage.modifier.yasc.c"
+        },
+        "2": {
+          "name": "storage.modifier.yasc.c"
+        },
+        "3": {
+          "name": "storage.modifier.yasc.c"
+        }
+      }
+    },
+    "unused-statement": {
+      "$comment": "the statements unused(a, b); and unsafe_suppress(leak, p); at a statement's start: unused(user, group); (x = unused(1) stays a call)",
+      "match": "(?:^|(?<=[;{}]))\\s*\\b(unused|unsafe_suppress)\\b(?=\\s*\\()",
+      "captures": {
+        "1": {
+          "name": "keyword.control.defer.yasc.c"
+        }
+      }
     },
     "statement": {
       "match": "(?<!\\.|->)\\b(defer|errdefer)\\b(?=\\s*(?:[A-Za-z_*{(]|$))",
       "name": "keyword.control.defer.yasc.c"
+    },
+    "unreachable": {
+      "$comment": "unreachable is an expression of its own: unreachable;, default: unreachable;, f() catch unreachable -- first on its line, after ; { } : ), else or catch, and before ; , ) or }; not a name being declared (int unreachable;), called or assigned",
+      "match": "(?:^|(?<=[;{}:)])|(?<=\\belse|\\bcatch)(?=\\s))\\s*\\b(unreachable)\\b(?=\\s*[;,)}])",
+      "captures": {
+        "1": {
+          "name": "keyword.control.unreachable.yasc.c"
+        }
+      }
+    },
+    "undefined": {
+      "$comment": "`T x = undefined;`, `int a = undefined, b = 1;`: the whole initializer of a local, a value like nullptr -- after a plain = (not == != <= >= or a compound assignment) and before ; or ,; not `int undefined;`, `undefined;` or `f(undefined)`",
+      "match": "(?<![=!<>+\\-*/%&|^]=)(?<==)\\s*\\b(undefined)\\b(?=\\s*[;,])",
+      "captures": {
+        "1": {
+          "name": "constant.language.undefined.yasc.c"
+        }
+      }
     },
     "try": {
       "match": "(?<!\\.|->)\\btry\\b(?=\\s*[A-Za-z_(*&])",
@@ -205,8 +384,20 @@
       }
     },
     "error-builtin": {
-      "match": "(?<!\\.|->)\\b(error_name|error_from|move|borrow)\\b(?=\\s*\\()",
+      "match": "(?<!\\.|->)\\b(error_name|error_from)\\b(?=\\s*\\()",
       "name": "support.function.yasc.c"
+    },
+    "ownership-operator": {
+      "$comment": "move(x) / borrow(x): operators like sizeof, not calls -- support.function would color them as any function name",
+      "match": "(?<!\\.|->)\\b(?:(move)|(borrow))\\b(?=\\s*\\()",
+      "captures": {
+        "1": {
+          "name": "keyword.operator.expression.move.yasc.c"
+        },
+        "2": {
+          "name": "keyword.operator.expression.borrow.yasc.c"
+        }
+      }
     },
     "error-union": {
       "$comment": "!T, a T or an error: '!' before a type (no expression puts one there), or before NAME NAME( -- a function returning !typedef_t",
@@ -216,8 +407,196 @@
           "name": "storage.modifier.errunion.yasc.c"
         },
         {
-          "match": "!(?=\\s*(?!sizeof\\b|defined\\b|return\\b)[A-Za-z_]\\w*(?:\\s*\\*\\s*(?:(?:owned|view|maybe)\\b\\s*)*)*\\s+[A-Za-z_]\\w*\\s*\\()",
+          "match": "!(?=\\s*(?!sizeof\\b|defined\\b|return\\b)[A-Za-z_]\\w*(?:\\s*\\*\\??(?:(?:owned|view)\\b|(?:owned|borrows|takes|c_api)\\([^()]*\\)|@\\((?:[^()]|\\([^()]*\\))*\\))?)*\\s+[A-Za-z_]\\w*\\s*\\()",
           "name": "storage.modifier.errunion.yasc.c"
+        }
+      ]
+    },
+    "qualifier-with-list": {
+      "$comment": "owned(dealloc) / borrows(x, ...) / takes(p): against a '*' (after its ?), or after a type when the declaration goes on: FILE *?owned(fclose) f, int ?owned(close) fd, regex_t owned(regfree) re, struct tokenizer borrows(text) {",
+      "patterns": [
+        {
+          "match": "(?<=\\*|\\*\\?)(?<!\\.|->)\\b(owned|borrows|takes|c_api)(?=\\()",
+          "captures": {
+            "1": {
+              "name": "storage.modifier.yasc.c"
+            }
+          }
+        },
+        {
+          "match": "(?<=\\b[A-Za-z_]\\w*\\s+|\\b[A-Za-z_]\\w*\\s+\\?)(?<!\\b(?:struct|union|enum|typedef|const|volatile|static|extern|register|inline|restrict|return|case|goto|else|do|sizeof|typeof|alignof|if|while|for|switch|break|continue|default)\\s+)(?<![.>]\\s*\\b\\w+\\s+)\\b(owned|borrows)\\s*(?=\\([^()]*\\)\\s*(?:[A-Za-z_*{]|$))",
+          "captures": {
+            "1": {
+              "name": "storage.modifier.yasc.c"
+            }
+          }
+        },
+        {
+          "$comment": "takes(p) / takes(p, ok: 0) after a result's type, when the function's name follows: !void takes(item) push(...), int takes(item, ok: >= 0) q_add(...); int takes(int v) is a function called takes",
+          "begin": "(?<=\\b[A-Za-z_]\\w*\\s+)(?<!\\b(?:struct|union|enum|typedef|return|case|goto|else|do|sizeof)\\s+)(?<![.>]\\s*\\b\\w+\\s+)\\b(takes)\\s*(\\()(?=[^()]*\\)\\s*[A-Za-z_]\\w*\\s*\\()",
+          "beginCaptures": {
+            "1": {
+              "name": "storage.modifier.yasc.c"
+            },
+            "2": {
+              "name": "punctuation.definition.qualifiers.begin.yasc.c"
+            }
+          },
+          "end": "\\)",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.qualifiers.end.yasc.c"
+            }
+          },
+          "patterns": [
+            {
+              "match": "\\bok(?=\\s*:)",
+              "name": "storage.modifier.yasc.c"
+            }
+          ]
+        },
+        {
+          "match": "(?<=[A-Za-z_0-9]\\s)\\?(?=(?:owned|view)\\b)",
+          "name": "storage.modifier.yasc.c"
+        }
+      ]
+    },
+    "qualifier-after-type": {
+      "$comment": "int handles: int view fd, int ?view fd, pid_t view p -- after a type name, before the declared name",
+      "match": "(?<=\\b[A-Za-z_]\\w*\\s+|\\b[A-Za-z_]\\w*\\s+\\?)(?<!\\b(?:struct|union|enum|typedef|const|volatile|static|extern|register|inline|restrict|return|case|goto|else|do|sizeof|typeof|alignof|if|while|for|switch|break|continue|default)\\s+)(?<![.>]\\s*\\b\\w+\\s+)\\b(view)\\b(?=\\s+[A-Za-z_])",
+      "name": "storage.modifier.yasc.c"
+    },
+    "unsafe": {
+      "$comment": "unsafe { ... } and unsafe(expr): the strict lifetime errors are not said there",
+      "match": "(?<!\\.|->)\\bunsafe\\b(?=\\s*[{(])",
+      "name": "keyword.control.unsafe.yasc.c"
+    },
+    "tagged-union": {
+      "$comment": "long i when(V_INT); in a tagged union union(k) { ... }: after a member declarator",
+      "match": "(?<=[\\w\\]]\\s+)(?<!\\b(?:struct|union|enum|typedef|const|volatile|static|extern|register|inline|restrict|return|case|goto|else|do|sizeof|typeof|alignof|if|while|for|switch|break|continue|default)\\s+)\\b(when)\\b(?=\\s*\\()",
+      "captures": {
+        "1": {
+          "name": "storage.modifier.when.yasc.c"
+        }
+      }
+    },
+    "register-field": {
+      "$comment": "register fields: uint32_t irq:1 w1c; volatile uint32_t id ro; -- after a member's declarator: a name after a type (not int ro; struct s ro; return ro;), *p, a bit-field width or an array",
+      "match": "(?:(?<=\\]\\s+)|(?<=:\\s*\\d\\w*\\s+)|(?<=\\*\\s*[A-Za-z_]\\w*\\s+)|(?<=\\b[A-Za-z_]\\w*\\s+[A-Za-z_]\\w*\\s+)(?<!\\b(?:struct|union|enum|typedef|const|volatile|static|extern|register|inline|restrict|return|case|goto|else|do|sizeof|typeof|alignof|if|while|for|switch|break|continue|default)\\s+[A-Za-z_]\\w*\\s+))(?<!\\b(?:struct|union|enum|typedef|const|volatile|static|extern|register|inline|restrict|return|case|goto|else|do|sizeof|typeof|alignof|if|while|for|switch|break|continue|default|void|char|short|int|long|float|double|signed|unsigned|_Bool|bool|u?int(?:8|16|32|64|ptr)_t|s?size_t)\\s+)\\b(ro|wo|w1c)\\b(?=\\s*[;,])",
+      "captures": {
+        "1": {
+          "name": "storage.modifier.register.yasc.c"
+        }
+      }
+    },
+    "c23": {
+      "$comment": "C23 / GNU words tcc takes that VSCode's C grammar does not know",
+      "patterns": [
+        {
+          "match": "(?<!\\.|->)\\bconstexpr\\b",
+          "name": "storage.modifier.constexpr.yasc.c"
+        },
+        {
+          "match": "^\\s*(?:export\\s+(?:public\\s+|private\\s+)?)?\\b(alias)\\b(?=\\s+[A-Za-z_])",
+          "captures": { "1": { "name": "storage.modifier.alias.yasc.c" } }
+        },
+        {
+          "match": "(?<!\\.|->)\\bnullptr\\b",
+          "name": "constant.language.nullptr.yasc.c"
+        },
+        {
+          "match": "(?<!\\.|->)\\b(?:typeof_unqual|typeof|__typeof__|__typeof|alignof)\\b(?=\\s*\\()",
+          "name": "keyword.operator.typeof.yasc.c"
+        },
+        {
+          "match": "(?<!\\.|->)\\b(?:__auto_type|auto)\\b",
+          "name": "storage.type.auto.yasc.c"
+        }
+      ]
+    },
+    "qualifier-in-brackets": {
+      "$comment": "a parameter array's outermost brackets qualify the pointer it becomes, as C99's a[const]: char *view argv[owned], int a[?4], char *view a[view restrict]",
+      "patterns": [
+        {
+          "match": "(?<=\\b[A-Za-z_]\\w*\\s*\\[(?:\\s*(?:\\?|owned|view|restrict|const|volatile|static)\\b)*\\s*)(owned|view)\\b(?=[\\s\\w:]*\\])",
+          "name": "storage.modifier.yasc.c"
+        },
+        {
+          "match": "(?<=\\b[A-Za-z_]\\w*\\s*\\[)\\?",
+          "name": "storage.modifier.yasc.c"
+        }
+      ]
+    },
+    "at-builtin": {
+      "comment": "@min / @max / @bswap / @src / @assert / @discard(: tinycc's short builtins, in plain C files too",
+      "match": "(@)(min|max|bswap|src|assert|discard)\\b(?=\\s*\\()",
+      "name": "support.function.builtin.yasc.c",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.builtin.yasc.c"
+        }
+      }
+    },
+    "at-word": {
+      "comment": "declaration words spelled with '@': @noreturn void exit(int); @unimplemented(\"why\") / @deprecated(\"msg\") (the message is C's string); @discard before a declaration (@discard( is the builtin)",
+      "match": "(@)(noreturn|unimplemented|deprecated|discard(?!\\s*\\())\\b",
+      "name": "storage.modifier.attribute.yasc.c",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.attribute.yasc.c"
+        }
+      }
+    },
+    "slice-type": {
+      "$comment": "[]T / [:0]T / [][]T: a slice prefix goes before the type, as !T. A '[' that follows a name, ')' or ']' indexes (int a[] __attribute__((x))), except after a storage-class word (static []const char s)",
+      "patterns": [
+        {
+          "match": "(?<![\\w)\\]\\\"']\\s*)((?:\\[\\s*(?::\\s*0\\s*)?\\]\\s*)+)(?=[A-Za-z_])",
+          "captures": {
+            "1": {
+              "name": "storage.modifier.slice.yasc.c"
+            }
+          }
+        },
+        {
+          "match": "(?<=\\b(?:static|extern|register|typedef|inline|auto|constexpr|_Thread_local|thread_local)\\s+)((?:\\[\\s*(?::\\s*0\\s*)?\\]\\s*)+)(?=[A-Za-z_])",
+          "captures": {
+            "1": {
+              "name": "storage.modifier.slice.yasc.c"
+            }
+          }
+        }
+      ]
+    },
+    "slice-colon": {
+      "$comment": "x[a:b], x[a:], x[:b], x[a:b:0]: a ':' inside one pair of brackets with no '?' there (a[c ? 1 : 2] is a conditional) no quote (case '[': ... ']') and not '::' ([[gnu::unused]])",
+      "match": "(?<=\\[[^\\[\\]?;{}'\\\"]*)(?<!:)(:)(?!:)(?=[^\\[\\]?;{}'\\\"]*\\])",
+      "name": "keyword.operator.slice.yasc.c"
+    },
+    "cast": {
+      "$comment": "cast<PERMISSION(TYPE), MODIFIER, ...>(EXPR) and unsafe_cast<...>(EXPR): the word, its '<' '>' and the permissions (int/float/enum there are permissions, the type in their parentheses stays C). Only when a permission follows the '<': cast < 3 compares a variable; one line only",
+      "patterns": [
+        {
+          "match": "(?<!\\.|->)\\b(?:(unsafe_cast)|(cast))\\s*(<)(?=\\s*(?:as|int|trunc|bits|float|enum|ptr|align|addr|qual|const|fn)\\s*[(,>])",
+          "captures": {
+            "1": {
+              "name": "keyword.operator.cast.unsafe.yasc.c"
+            },
+            "2": {
+              "name": "keyword.operator.cast.yasc.c"
+            },
+            "3": {
+              "name": "punctuation.definition.cast.begin.yasc.c"
+            }
+          }
+        },
+        {
+          "match": "(?<=\\b(?:unsafe_)?cast\\s*<\\s*|\\b(?:unsafe_)?cast\\s*<[^<>;{}\\\"']*,\\s*)(?:as|int|trunc|bits|float|enum|ptr|align|addr|qual|const|fn)\\b(?=\\s*[(,>])",
+          "name": "storage.modifier.cast.yasc.c"
+        },
+        {
+          "match": "(?<=\\b(?:unsafe_)?cast\\s*<\\s*(?:as|int|trunc|bits|float|enum|ptr|align|addr|qual|const|fn)\\s*(?:[(,][^<>;{}\\\"']*)?)(?<!-)>",
+          "name": "punctuation.definition.cast.end.yasc.c"
         }
       ]
     }

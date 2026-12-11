@@ -1,0 +1,31 @@
+COWSAY(1)                        YasOS Manual                        COWSAY(1)
+
+NAME
+       cowsay - a cow (or another creature) saying something
+
+SYNOPSIS
+       cowsay [-c COW] [-e EYES] [-t] WORDS...
+       cowsay -l
+
+DESCRIPTION
+       Prints WORDS in a speech bubble above an ASCII cow. ccowsay, a C
+       rewrite of the Perl program. Flags come before the words.
+
+OPTIONS
+       -c, --cow COW
+              Draw COW instead (-l lists them).
+
+       -e, --eyes C
+              The character used for the eyes (one character).
+
+       -t, --thought
+              A thought bubble instead of a speech bubble.
+
+       -l, --list
+              List the cows.
+
+       -h, --help
+              Show the help.
+
+EXAMPLES
+       cowsay -e o Hello from YasOS

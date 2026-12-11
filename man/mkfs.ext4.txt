@@ -1,0 +1,24 @@
+MKFS.EXT4(8)                     YasOS Manual                     MKFS.EXT4(8)
+
+NAME
+       mkfs.ext4 - make an ext4 filesystem
+
+SYNOPSIS
+       mkfs.ext4 [-L LABEL] [-p N] DEVICE
+
+DESCRIPTION
+       Makes an ext4 filesystem on DEVICE (a partition, a disk or an image
+       file) with lwext4: 1 KiB blocks, no journal. EVERYTHING ON IT IS
+       LOST.
+
+OPTIONS
+       -L LABEL
+              Volume label, up to 16 characters (LABEL= in /etc/fstab).
+
+       -p N   Format partition N of DEVICE's MBR instead of all of it.
+
+EXAMPLES
+       mkfs.ext4 -L YASHOME -p 4 /dev/mmc0
+
+SEE ALSO
+       mkfs.fat(8), fdisk(8), cardreformat(8)

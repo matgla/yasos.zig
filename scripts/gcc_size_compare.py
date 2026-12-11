@@ -93,7 +93,7 @@ def parse_compile(line):
             skip = True
         elif t == "-c":
             pass
-        elif t.endswith(".c") and src is None:
+        elif t.endswith((".c", ".yc")) and src is None:
             src = t
         else:
             flags.append(t)
@@ -211,7 +211,9 @@ def main():
                                             # instead of it.
                                             ("gccos", GCC, gflags, ["-Os"])):
                     obj = f"{OUT}/{tag}.{who}.o"
-                    p = subprocess.run([cc] + extra + lvl + ["-c", src, "-o", obj],
+                    # gcc takes a .yc for a linker input: say it is C
+                    lang = ["-x", "c"] if cc == GCC and src.endswith(".yc") else []
+                    p = subprocess.run([cc] + extra + lvl + ["-c"] + lang + [src, "-o", obj],
                                        cwd=cwd, capture_output=True, text=True)
                     if p.returncode != 0 or not os.path.exists(obj):
                         failures.append((who, d, src, p.stderr.strip()[:300]))

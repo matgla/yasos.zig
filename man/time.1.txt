@@ -1,0 +1,29 @@
+TIME(1)                          YasOS Manual                          TIME(1)
+
+NAME
+       time - how long a command takes
+
+SYNOPSIS
+       time [-p] COMMAND [ARG...]
+
+DESCRIPTION
+       Runs COMMAND, then prints on stderr how long it took by the wall
+       clock:
+
+           real    1.234s
+
+       Only real time: the kernel keeps no per-process CPU time (times(2)
+       is not implemented), so there is no user or sys line. The clock is
+       gettimeofday's microsecond counter since boot.
+
+       COMMAND is looked up in $PATH and run directly, not through sh.
+
+OPTIONS
+       -p     POSIX format: "real 1.23", seconds with two decimals.
+
+EXIT STATUS
+       COMMAND's own; 127 if it was not found, 126 if it could not be run,
+       1 for a usage error.
+
+SEE ALSO
+       prun(1), sh-builtins(1)
