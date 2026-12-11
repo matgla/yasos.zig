@@ -419,6 +419,10 @@ tinycc_sources_newer_than()
   # nothing and silently shipped the previous archive -- the change appears to
   # have no effect at all, which is a bad way to spend a device test cycle.
   # Its build/ subdirectory holds the generated objects and stays pruned.
+  # libtcc1's own sources are the files directly in lib/.
+  find "$TINYCC_DIR/lib" -maxdepth 1 \
+    -type f \( -name '*.c' -o -name '*.h' -o -name '*.S' -o -name 'Makefile' \) \
+    -newer "$stamp_file" -print -quit | grep -q . && return 0
   find "$TINYCC_DIR/lib/fp" \
     -path "$TINYCC_DIR/lib/fp/build" -prune -o \
     -type f \( -name '*.c' -o -name '*.h' -o -name '*.S' -o -name 'Makefile' \) \
@@ -859,12 +863,15 @@ build_gnumake()
 # bump, a codegen fix) left every app as it was: 25 programs, rz/sz and fdisk
 # among them, kept YAFF v4 binaries the loader refuses ("UnsupportedYaffVersion").
 # Each app remembers which cross built it and starts clean when that changes.
+# So do libtcc1 (linked into every program), the flags and the app's Makefile.
 clean_if_compiler_changed()
 {
   # Kept under .cache, not in the app directory: several apps are submodules.
   local stamp="$SCRIPT_DIR/.cache/cc-stamps/$(basename "$PWD")"
   local id
-  id=$(sha256sum "$(command -v "$CC")" 2>/dev/null | cut -d' ' -f1)
+  [ -n "$(command -v "$CC")" ] &&
+    id=$({ cat "$(command -v "$CC")" "$SCRIPT_DIR/libs/tinycc/lib/tcc/armv8m-libtcc1.a" Makefile 2>/dev/null
+           echo "$TARGET_BUILD_EXTRA_CFLAGS $DEBUG_CFLAGS"; } | sha256sum | cut -d' ' -f1)
   if [ -n "$id" ] && [ "$(cat "$stamp" 2>/dev/null)" != "$id" ]; then
     make clean > /dev/null 2>&1
     mkdir -p "$(dirname "$stamp")"
@@ -1257,7 +1264,15 @@ if $BUILD_IMAGE; then
   [ -n "$ZIG_DOC_SOURCE" ] && MAN_ZIG_ARGS+=(--zig-source "$ZIG_DOC_SOURCE")
   [ -n "$ZIG_DOC_SOURCE" ] && [ -x .cache/zig-build/host-st/bin/zig ] && \
     MAN_ZIG_ARGS+=(--zig .cache/zig-build/host-st/bin/zig)
-  if ! python3 scripts/man/build_man.py rootfs/usr/share/man --rootfs rootfs "${MAN_ZIG_ARGS[@]}"; then
+  # --check: every program in the image has a page (section 1, 6 or 8) and no
+  # YasOS page's SEE ALSO names a missing one -- exit 3, with the pages
+  # written.  A new program needs man/NAME.txt (or a generator in build_man.py).
+  python3 scripts/man/build_man.py rootfs/usr/share/man --rootfs rootfs --check "${MAN_ZIG_ARGS[@]}"
+  man_rc=$?
+  if [ $man_rc -eq 3 ]; then
+    echo "ERROR: programs without a man page (UNDOCUMENTED lines above); add man/NAME.txt."
+    exit 1
+  elif [ $man_rc -ne 0 ]; then
     echo "WARNING: scripts/man/build_man.py failed; the image has no man pages."
     rm -rf rootfs/usr/share/man
   fi

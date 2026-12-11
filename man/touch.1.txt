@@ -1,0 +1,37 @@
+TOUCH(1)                         YasOS Manual                         TOUCH(1)
+
+NAME
+       touch - change a file's timestamps, or create it
+
+SYNOPSIS
+       touch [-acm] [-r REF | -d DATE | -t STAMP] FILE...
+
+DESCRIPTION
+       Sets the access and modification times of each FILE to now (or the
+       time given), creating an empty FILE that does not exist. An existing
+       file's contents are never touched.
+
+       On the romfs it fails with "Read-only file system": the image has no
+       timestamps to write. On FAT the time is rounded down to an even
+       second -- the format keeps no more.
+
+OPTIONS
+       -a     Change only the access time.
+
+       -m     Change only the modification time.
+
+       -c     Do not create a FILE that does not exist.
+
+       -r REF Use REF's times.
+
+       -d DATE
+              Use DATE: @SECONDS, "YYYY-MM-DD[ |T]hh:mm[:ss[.frac]]",
+              "YYYY-MM-DD", "hh:mm[:ss]" (today), or date(1)'s own output
+              ("Tue Jul  1 12:34:56 CEST 2025"). Local time unless followed
+              by Z or +hh[:mm] / -hh[:mm].
+
+       -t STAMP
+              Use POSIX's [[CC]YY]MMDDhhmm[.ss], in local time.
+
+SEE ALSO
+       date(1), ls(1), utimensat(3)

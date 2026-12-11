@@ -31,7 +31,8 @@ and shows it with `more` (apps/more).  --compress gzip writes NAME.txt.gz,
 
 Pages, all generated on the PC (nothing is converted on the board):
 
-  man/*.txt (in-tree)   hand-written: pio, pioasm, rp2350-pio, ...
+  man/*.txt (in-tree)   hand-written: yaff, pio, pioasm, fdisk, ...
+                        (NAME.1.txt for a name libc has: time.1, touch.1)
   libc                  one page per header (what yasos libc declares,
                         and which of it is really implemented), and the
                         Linux man-pages section 3 page of every function
@@ -45,8 +46,19 @@ Pages, all generated on the PC (nothing is converted on the board):
                         --zig-source, one page per chapter) and the CLI
                         help of --zig; skipped without them
   fatfs                 FatFs's HTML documentation (libs/zfat vendor)
+  programs              every toybox command in the image from toybox's
+                        own help text (apps/toybox/generated/help.h), the
+                        shell builtins as sh-builtins, vi from yasvi's
+                        :help table, make and zork from their roff pages,
+                        ctags from its rst (pandoc: PATH or yasos_venv)
 
-Missing tools or sources skip their part with a message; the build goes on.
+A command whose name libc already has a page for (kill, printf) becomes
+NAME.1 (or .8); usr/bin/man tries NAME.1, NAME.8, NAME.6 before NAME.
+
+--check makes it exit 3 (pages still written) when a program in the image
+has no section 1/6/8 page or a YasOS page's SEE ALSO names a missing page;
+build_rootfs.sh fails then.  Missing tools or sources skip their part with
+a message; the build goes on.
 """
 
 import argparse
@@ -619,6 +631,294 @@ def tcc_pages(pages):
     handwritten(pages, tinycc / "docs/man")
 
 
+# ------------------------------------------------------------------- programs
+
+PROGRAM_DIRS = ("usr/bin", "usr/sbin", "usr/games", "bin", "sbin")
+
+
+def c_string(body):
+    """The value of a C string literal sequence ("a" "b"), escapes undone."""
+    out = []
+    for lit in re.findall(r'"((?:[^"\\]|\\.)*)"', body, re.S):
+        out.append(lit.encode("latin-1").decode("unicode_escape"))
+    return "".join(out)
+
+
+def toybox_tables(toybox):
+    """help.h's HELP_x texts, and every command name -> (help name, flags,
+    enabled) from the NEWTOY/OLDTOY lines of toys/."""
+    helps = {}
+    for m in re.finditer(r'^#define HELP_(\w+) (".*")$', (toybox / "generated/help.h").read_text(), re.M):
+        helps[m.group(1)] = c_string(m.group(2))
+    config = toybox / "generated/config.h"
+    enabled = set(re.findall(r"^#define CFG_(\w+) 1$", config.read_text(), re.M)) if config.exists() else None
+    names = {}
+    for src in sorted((toybox / "toys").rglob("*.c")):
+        for m in re.finditer(r"^USE_(\w+)\((NEWTOY|OLDTOY)\(([^,]+),\s*([^,]+),\s*([^)]*)\)",
+                             src.read_text(errors="replace"), re.M):
+            use, kind, name, second, flags = m.groups()
+            name = name.strip()
+            if kind == "NEWTOY":
+                flags, target = second + flags, name
+            else:
+                target = second.strip()
+            on = enabled is None or use in enabled
+            names.setdefault(name, (target, flags, on, src))
+    return helps, names
+
+
+def help_text(helps, name, depth=0):
+    text = helps.get(re.sub(r"\W", "_", name))
+    if text is None:
+        return None
+    m = re.match(r"see: (\S+)$", text.strip())
+    if m and depth < 3:
+        return help_text(helps, m.group(1), depth + 1)
+    return text
+
+
+# Where toybox's help text has no usable first sentence.
+TOYBOX_DESC = {
+    "awk": "pattern scanning and processing language",
+    "toybox": "the shell commands in one program",
+}
+
+
+def help_to_page(name, section, text, note):
+    """A toybox help text ("usage: ...\\n\\nWhat it does.\\n\\n-a ...") in man layout."""
+    name = name.split(".")[0] if re.search(r"\.\d$", name) else name
+    paras = text.expandtabs(8).strip("\n").split("\n\n")
+    usage = []
+    if paras and paras[0].lstrip().startswith("usage:"):
+        usage = [re.sub(r"^\s*usage:\s*", "", l) if i == 0 else l.strip()
+                 for i, l in enumerate(paras.pop(0).splitlines())]
+    desc = ""
+    for p in paras:
+        if not p.lstrip().startswith("-"):
+            desc = re.split(r"(?<=[.!?])\s", " ".join(p.split()), maxsplit=1)[0].rstrip(".")
+            break
+    if not desc and not usage:
+        desc, paras = text.strip().split("\n")[0].rstrip("."), paras[1:]
+    desc = (desc[:1].lower() + desc[1:]) if desc[:2] != desc[:2].upper() else desc
+    desc = TOYBOX_DESC.get(name, desc)
+    out = [header_line(name, section), "", "NAME", f"{' ' * BODY}{name} - {desc or name}"]
+    if usage:
+        out += ["", "SYNOPSIS"] + [" " * BODY + l for l in usage]
+    if paras:
+        out += ["", "DESCRIPTION"]
+        for p in paras:
+            out += [" " * BODY + l if l.strip() else "" for l in p.splitlines()] + [""]
+        out.pop()
+    out += ["", "NOTES"] + wrap(note)
+    return "\n".join(out)
+
+
+def toybox_pages(pages, rootfs):
+    """A page per toybox command in the image, from the help text toybox
+    itself prints (generated/help.h of the configured build)."""
+    toybox = REPO / "apps/toybox"
+    if not (toybox / "generated/help.h").exists():
+        log("no apps/toybox/generated/help.h (toybox not built): skipping its pages")
+        return
+    helps, names = toybox_tables(toybox)
+    done = {}
+    for d in PROGRAM_DIRS:
+        for path in sorted((rootfs / d).glob("*")) if (rootfs / d).is_dir() else ():
+            if not path.is_symlink() or Path(os.readlink(path)).name != "toybox":
+                continue
+            cmd = path.name
+            section = 8 if d.endswith("sbin") else 1
+            if cmd in done or program_page(pages, cmd):
+                continue
+            target = names.get(cmd, (cmd,))[0]
+            if target != cmd and target in done:
+                alias_program(pages, cmd, section, done[target])
+                done[cmd] = done[target]
+                continue
+            text = help_text(helps, target)
+            if text is None:
+                continue
+            note = (f"{cmd} is part of toybox (toybox {cmd} runs it too); this is its own "
+                    f"help text, which {cmd} --help prints.")
+            if target != cmd:
+                note += f" {cmd} is {target} under another name."
+            # A name libc has a page for (kill, sleep, printf) gets NAME.1;
+            # man(1) tries NAME.1, NAME.8 and NAME.6 before NAME.
+            page = target if target not in pages.whatis else f"{target}.{section}"
+            pages.add(page, help_to_page(page, section, text, note))
+            if page != cmd:
+                alias_program(pages, cmd, section, page)
+            done[target] = done[cmd] = page
+    if "toybox" not in pages.whatis and help_text(helps, "toybox"):
+        pages.add("toybox", help_to_page("toybox", 1, help_text(helps, "toybox"),
+                                         "The commands linked to it are listed by toybox with no "
+                                         "arguments; each has its own page."))
+    # The shell's builtins share one page: their names (read, exit, wait, ...)
+    # are libc's pages too.
+    builtins = sorted(n for n, (t, flags, on, src) in names.items()
+                      if on and t == n and "NOFORK" in flags and src.name == "sh.c"
+                      and help_text(helps, n))
+    if builtins and names.get("sh", (0, 0, False))[2]:
+        out = [header_line("sh-builtins", 1), "", "NAME",
+               f"{' ' * BODY}sh-builtins - the commands sh runs itself: {', '.join(builtins)}",
+               "", "DESCRIPTION"]
+        out += wrap("These run inside the shell (toysh), not as programs, so they can change "
+                    "the shell's own state: its directory, variables, options and jobs.")
+        for b in builtins:
+            out += ["", b.upper()] + [" " * BODY + l if l.strip() else ""
+                                      for l in help_text(helps, b).expandtabs(8).strip().splitlines()]
+        out += ["", "SEE ALSO", f"{' ' * BODY}sh(1)"]
+        pages.add("sh-builtins", "\n".join(out))
+        for b in builtins:
+            pages.alias(b, "sh-builtins")
+    log(f"{len(done)} toybox command(s)")
+
+
+def render_roff(raw):
+    proc = subprocess.run(
+        ["groff", "-t", "-e", "-mandoc", "-Tascii", "-P-cbu", f"-rLL={WIDTH}n", "-rcR=1", "-rHY=0"],
+        input=raw, capture_output=True)
+    if proc.returncode != 0 or not proc.stdout:
+        return None
+    col = subprocess.run(["col", "-bx"], input=proc.stdout, capture_output=True)
+    return col.stdout.decode("ascii", "replace")
+
+
+def find_pandoc():
+    found = shutil.which("pandoc")
+    if found:
+        return found
+    for cand in sorted(REPO.glob("yasos_venv/lib/python*/site-packages/pypandoc/files/pandoc")):
+        return str(cand)
+    return None
+
+
+def app_pages(pages):
+    """Programs that come with their own documentation: make and zork as
+    roff, ctags as reStructuredText, vi from its :help table."""
+    have_groff = shutil.which("groff") and shutil.which("col")
+    for name, src, also in (("make", "apps/make/doc/make.1", ()),
+                            ("zork", "apps/zork/dungeon.6", ("dungeon",))):
+        path = REPO / src
+        text = render_roff(path.read_bytes()) if have_groff and path.exists() else None
+        if text:
+            pages.add(name, text)
+            for other in also:
+                pages.alias(other, name)
+        else:
+            log(f"no {src} or groff: skipping {name}")
+
+    rst = REPO / "apps/ctags/docs/man/ctags.1.rst"
+    pandoc = find_pandoc()
+    if rst.exists():
+        text = None
+        if pandoc and have_groff:
+            proc = subprocess.run([pandoc, "-f", "rst", "-t", "man", "-s", "-M", "title=ctags",
+                                   "-M", "section=1", "-M", "header=Universal Ctags", str(rst)],
+                                  capture_output=True)
+            if proc.returncode == 0:
+                text = render_roff(proc.stdout)
+            if text:
+                # The rst has its one-line description as a subtitle, no NAME.
+                lines = text.splitlines()
+                lines = [l for l in lines if l.strip() != "Generate tag files for source code"]
+                text = "\n".join(lines[:1] + ["", "NAME", f"{' ' * BODY}ctags - generate tag "
+                                               "files for source code"] + lines[1:])
+        if not text:
+            log("no pandoc or groff: ctags(1) is its reStructuredText")
+            text = "\n".join([header_line("ctags", 1), "", "NAME",
+                              f"{' ' * BODY}ctags - Generate tag files for source code", "",
+                              "DESCRIPTION"] + [" " * BODY + l if l.strip() else ""
+                                                for l in rst.read_text().splitlines()])
+        pages.add("ctags", text)
+
+    help_c = REPO / "apps/yasvi/help.c"
+    if help_c.exists():
+        m = re.search(r"g_help_lines\[\]\s*=\s*\{(.*?)\n\};", help_c.read_text(), re.S)
+        if m:
+            lines = [c_string(l) for l in m.group(1).splitlines() if '"' in l]
+            out = [header_line("vi", 1), "", "NAME", f"{' ' * BODY}vi - yasvi, the text editor", "",
+                   "SYNOPSIS", f"{' ' * BODY}vi [FILE]", f"{' ' * BODY}vi -S SESSION", "",
+                   "DESCRIPTION"]
+            out += wrap("A vi-like editor with syntax colours, completion, tags, a terminal "
+                        "panel and make integration. vi -S restores a saved session. What "
+                        "follows is its built-in help, which :help shows in the editor.")
+            body = lines[1:] if lines and lines[0].endswith("help") else lines
+            while body and not body[0].strip():
+                body = body[1:]
+            out += [""]
+            for l in body:
+                if l and not l.startswith(" "):
+                    out.append(l.upper())
+                else:
+                    out.append(" " * (BODY - 2) + l if l.strip() else "")
+            out += ["", "FILES"] + wrap("~/.config/vi.conf ($XDG_CONFIG_HOME/vi.conf), then .yasvirc "
+                                        "in the working directory: settings, see above")
+            out += ["", "SEE ALSO", f"{' ' * BODY}man(1), ctags(1), make(1)"]
+            pages.add("vi", "\n".join(out))
+        else:
+            log("no g_help_lines in apps/yasvi/help.c: skipping vi(1)")
+
+
+def program_page(pages, name):
+    """The page `man NAME` shows for a program: NAME.1/.8/.6, else NAME (or
+    the page it is an alias of) when that is a section 1, 6 or 8 page."""
+    for sec in (1, 8, 6):
+        if f"{name}.{sec}" in pages.whatis or f"{name}.{sec}" in pages.aliases:
+            return f"{name}.{sec}"
+    page = name if name in pages.whatis else pages.aliases.get(name)
+    if page:
+        path = pages.out / f"{page}.txt"
+        if path.exists() and re.match(r"\S+\([168]\)", path.read_text()[:80]):
+            return page
+    return None
+
+
+def alias_program(pages, cmd, section, page):
+    """`man CMD` opens PAGE; NAME.SECTION when libc already has CMD (prlimit)."""
+    taken = cmd in pages.whatis or cmd in pages.aliases
+    pages.alias(f"{cmd}.{section}" if taken else cmd, page)
+
+
+def link_aliases(pages, rootfs):
+    """A program that is a link to another (cc -> tcc) opens that page."""
+    for d in PROGRAM_DIRS:
+        for path in sorted((rootfs / d).glob("*")) if (rootfs / d).is_dir() else ():
+            if path.is_symlink() and not program_page(pages, path.name):
+                target = program_page(pages, Path(os.readlink(path)).name)
+                if target:
+                    alias_program(pages, path.name, 1, target)
+
+
+def check(pages, rootfs):
+    """Every program in the image has a page, and every page reference in a
+    YasOS page's SEE ALSO names a page there is.  Returns the problems."""
+    problems = []
+    known = set(pages.whatis) | set(pages.aliases)
+    for d in PROGRAM_DIRS:
+        if not (rootfs / d).is_dir() or (rootfs / d).is_symlink():
+            continue
+        for path in sorted((rootfs / d).iterdir()):
+            if path.is_dir() or not os.access(path, os.X_OK):
+                continue
+            if not program_page(pages, path.name):
+                problems.append(f"/{d}/{path.name} has no man page (section 1, 6 or 8)")
+    for name in sorted(pages.whatis):
+        page = pages.out / f"{name}.txt"
+        if not page.exists():
+            continue
+        text = page.read_text()
+        if "YasOS Manual" not in text.split("\n", 1)[0]:
+            continue
+        m = re.search(r"^SEE ALSO\n((?:[ \t].*\n?|\n)*)", text, re.M)
+        if not m:
+            continue
+        for ref in re.findall(r"([\w.+-]+)\((\d)\)", m.group(1)):
+            if ref[0] not in known:
+                problems.append(f"{name}: SEE ALSO {ref[0]}({ref[1]}): no such page")
+    return problems
+
+
 # ------------------------------------------------------------------ HTML -> text
 
 class Html2Text(HTMLParser):
@@ -1018,6 +1318,9 @@ def main():
     ap.add_argument("--compress", choices=("xz", "gzip", "none"), default="xz",
                     help="xz: 64 KB blocks + index (default); gzip: NAME.txt.gz; "
                          "none: NAME.txt")
+    ap.add_argument("--check", action="store_true",
+                    help="exit 3 (pages still written) when a program in the image has no "
+                         "page or a YasOS page's SEE ALSO names a missing page")
     args = ap.parse_args()
 
     if args.out.exists():
@@ -1028,10 +1331,19 @@ def main():
     tcc_pages(pages)
     fatfs_pages(pages)
     zig_pages(pages, args.zig_source, args.zig)
-    handwritten(pages, args.handwritten)  # last: a hand-written page wins
+    handwritten(pages, args.handwritten)  # a hand-written page wins
+    toybox_pages(pages, args.rootfs)
+    app_pages(pages)
+    link_aliases(pages, args.rootfs)
+    problems = check(pages, args.rootfs)
     pages.finish(compress=args.compress)
     size = sum(p.stat().st_size for p in args.out.iterdir())
     log(f"{len(pages.whatis)} pages, {len(pages.aliases)} aliases, {size // 1024} KB in {args.out}")
+    for p in problems:
+        log(f"UNDOCUMENTED: {p}")
+    if problems and args.check:
+        log(f"{len(problems)} problem(s); write the page in man/ (or fix the reference)")
+        return 3
     return 0
 
 

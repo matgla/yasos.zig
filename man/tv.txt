@@ -1,0 +1,17 @@
+TV(1)                            YasOS Manual                            TV(1)
+
+NAME
+       tv - ASCII animations
+
+SYNOPSIS
+       tv NAME
+
+DESCRIPTION
+       Plays the animation NAME in the terminal. The animations:
+
+           rain        falling rain
+
+       With no NAME it lists them.
+
+SEE ALSO
+       textvaders(6), fbdemo(1)

@@ -1,0 +1,24 @@
+CCAT(1)                          YasOS Manual                          CCAT(1)
+
+NAME
+       ccat - cat with C syntax colours
+
+SYNOPSIS
+       ccat [-p] [-n] FILE...
+
+DESCRIPTION
+       Prints each FILE like cat, with C coloured in: strings, character
+       literals, both kinds of comment, preprocessor lines, numbers and
+       keywords. It is not a parser -- it knows no types, scopes or macros
+       -- so a construct it misreads costs a colour, never text.
+
+       The colours are the terminal's own sixteen ANSI colours, so they
+       follow its colour scheme.
+
+OPTIONS
+       -p     Plain: no colour.
+
+       -n     Number the lines.
+
+SEE ALSO
+       cat(1), more(1), mdcat(1)

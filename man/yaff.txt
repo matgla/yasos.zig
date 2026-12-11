@@ -1,0 +1,258 @@
+YAFF(5)                          YasOS Manual                          YAFF(5)
+
+NAME
+       yaff - YasOS executable and shared library file format
+
+DESCRIPTION
+       Every program and shared library on YasOS is a YAFF module ("Yet
+       Another File Format"): what tcc writes when it links, and what the
+       kernel's loader (yasld) runs. It is a small, position independent
+       relative of ELF, made so a module can run where it lies -- in the
+       romfs in flash (XIP) -- with only its writable data copied into RAM,
+       and so one copy of a library's code serves every process.
+
+       The code is Thumb-2, built position independent: code reaches its
+       own data and everything outside the module through the GOT, whose
+       address is in r9. Each process gets its own data region and GOT; the
+       code and the read-only data are shared.
+
+       Everything is little-endian. Offsets in the header are from the start
+       of the file. All structures are packed (no padding between fields).
+
+LAYOUT
+       In file order:
+
+           YaffHeader                  144 bytes, at offset 0
+           module name                 NUL-terminated, padded to alignment
+           architecture section        arch_section_offset
+           imported library names      imported_libraries_offset
+           relocations                 relocations_offset: symbol table,
+                                       local, data, copy -- in that order
+           imported symbols            imported_symbols_offset
+           exported symbols            exported_symbols_offset
+           imported symbol lookup      imported_symbols_lookup_offset
+           exported symbol lookup      exported_symbols_lookup_offset
+           imported symbol hash        imported_symbols_hash_table_offset
+           exported symbol hash        exported_symbols_hash_table_offset
+           (padding to 16)
+           .text                       text_offset, code_length bytes
+           .plt                        plt_length bytes
+           .rodata, .data              data_length bytes (rodata first)
+           GOT                         got_length bytes
+           debug data                  debug_offset, debug_length bytes
+                                       (tcc -g only, see DEBUG DATA)
+
+       The loader checks that the offsets come in this order, each within
+       the file and aligned, and that every table ends where the next
+       begins, before it trusts any of it.
+
+       Names (module, libraries, symbols) are padded with zeros to the
+       header's alignment (4).
+
+HEADER
+       Offset  Size  Field
+       0       4     magic: "YAFF"
+       4       1     module_type: 1 executable, 2 shared library
+       5       2     arch: 4 ARMv8-M (Cortex-M23/M33/M55), 1 ARMv6-M;
+                     2 ARMv7-M and 3 ARMv7E-M are reserved
+       7       1     yaff_version: 6 (see VERSIONS)
+       8       4     code_length: bytes of .text
+       12      4     init_length: 0 (.init_array is merged into .data)
+       16      4     data_length: .rodata, the padding after it, and .data
+       20      4     bss_length: .bss, with the padding before and after
+                     it, so the GOT sits where the linker put it
+       24      4     entry: offset of _start in .text (0 for a library)
+       28      2     external_libraries_amount
+       30      1     alignment: of names and tables, 4
+       31      1     text_and_data_separation: 1 -- code reaches its data
+                     through r9, not pc-relative (always 1 on YasOS; the
+                     loader does not read it)
+       32      2     version_major (0)
+       34      2     version_minor (0)
+       36      4     symbol_table_relocations_amount
+       40      4     local_relocations_amount
+       44      4     data_relocations_amount
+       48      4     copy_relocations_amount (tcc writes 0)
+       52      4     exported_symbols_amount   } both count the empty
+       56      4     imported_symbols_amount   } entry 0
+       60      4     got_length: bytes, 8 per entry
+       64      4     got_plt_length: 0
+       68      4     plt_length
+       72      40    the ten table offsets of LAYOUT, from
+                     arch_section_offset to exported_symbols_hash_table_offset
+                     (text_offset at 92)
+       112     4     stack_size  } bytes the program asks for (-stack-size=,
+       116     4     heap_size   } -heap-size=); 0xFFFFFFFF = system default
+       120     4     const_rodata_length: bytes at the start of .rodata
+                     that stay in the shared image (-share-rodata); 0 when
+                     all of .rodata is copied per process
+       124     4     data_alignment: the largest alignment in the data
+                     region, a power of two (at least 4)
+       128     4     data_alignment_offset: the loader starts the data
+                     region at an address A with
+                     A % data_alignment == data_alignment_offset
+       132     4     memory_flags: 1 = YAFF_MEMORY_SLOW (-slow-memory): put
+                     the process's stack and data in the slowest memory
+                     with room (PSRAM on boards that have it)
+       136     4     debug_offset  } the debug data; both 0 without -g or
+       140     4     debug_length  } after a bare strip
+
+ARCHITECTURE SECTION
+       Checked first, so an image built for other hardware is refused
+       before anything else in it is read:
+
+       Offset  Size  Field
+       0       2     size: bytes in this section; a newer writer appends
+                     fields and grows it, a loader reads what it knows
+       2       1     arch: the same as the header's
+       3       1     fpu: what -mfpu named. 0 none, 1 fpv4-sp-d16,
+                     2 fpv5-sp-d16, 3 fpv5-d16, 4 rp2350 (FPv5-SP plus the
+                     DCP double coprocessor), 5-10 vfp/neon variants
+       4       1     float_abi: 0 soft, 1 softfp, 2 hard
+       5       1     flags: 0x01 EXACT_THUMB -- every code address carries
+                     its Thumb bit already; without it the loader sets bit 0
+                     on every code address
+       6       2     reserved
+       8       4     required_features: bit 0 single-precision FPU, bit 1
+                     double-precision FPU, bit 2 the RP2350 DCP. Includes
+                     what the linked FP runtime needs.
+       12      8     (size 20, --hot-text only) hot_text_offset and
+                     hot_text_length: a block of .text, 8-aligned, the
+                     loader may run from a copy in fast RAM
+
+       The loader refuses a module whose arch is not the machine's, whose
+       float ABI does not match the system's, or that requires a feature
+       the CPU lacks; exec fails with ENOEXEC.
+
+IMPORTED LIBRARIES
+       external_libraries_amount names, such as "libc.so". The loader
+       finds each in /lib, loads it (it must be a shared library) and
+       resolves imports against the whole tree.
+
+RELOCATIONS
+       Every relocation patches the GOT or the data region, never code.
+
+       Symbol table relocation (8 bytes): a GOT entry that holds a symbol
+       of another module, or an exported symbol of this one.
+           bit 0       is_exported_symbol: index into the exported table,
+                       else the imported table
+           bits 1-31   index: the GOT entry
+           bit 32      function_pointer: the address is handed out as a
+                       pointer, so it gets a thunk (see GOT)
+           bit 33      plt_call: the entry serves a .plt stub
+           bits 34-63  symbol_index
+       A symbol that is not found is an error, unless it is weak: then the
+       entry is 0.
+
+       Local relocation (8 bytes): a GOT entry that points into this
+       module.
+           bits 0-1    section: 0 code, 1 data, 2 init
+           bits 2-31   index: the GOT entry
+           bits 32-63  target_offset: in that section
+       A code target is a function pointer and gets a thunk.
+
+       Data relocation (8 bytes): a pointer stored in .data.
+           bits 0-31   to: offset of the word to patch, in the data region
+           bits 32-33  section: 0 code, 1 data, 2 init -- or 3: from is a
+                       GOT index, and the word gets that entry's address
+                       (an imported function pointer in data)
+           bits 34-63  from: the offset the pointer has in that section
+
+       Copy relocation (12 bytes): bss_offset, symbol_index (imported),
+       size -- copy an imported object into .bss. tcc does not write them;
+       the loader supports them.
+
+       Data and rodata offsets are linker offsets: from the start of
+       .rodata. An offset below const_rodata_length is in the shared
+       rodata, anything above it in the process's copy.
+
+SYMBOLS
+       Both tables begin with an empty entry (index 0, 8 bytes of zeros);
+       a symbol entry is
+           bits 0-1    section: 0 code, 1 data
+           bit 2       weak
+           bits 3-31   offset: in that section (Thumb bit set for code
+                       with EXACT_THUMB)
+           name        NUL-terminated, padded to alignment
+       Imported entries have section 0 and offset 0.
+
+       The lookup tables hold one 16-bit offset per symbol: where its
+       entry starts, from the start of its table. So a symbol table is
+       limited to 64 KiB.
+
+       The hash tables are the ELF ones:
+           nbucket, nchain           (uint32 each; nbucket = symbols + 1)
+           bucket[nbucket]           first symbol index for h % nbucket
+           chain[nchain]             next index in the same bucket
+       with the ELF hash of the name; index 0 ends a chain.
+
+GOT
+       8 bytes per entry: the address, then the r9 value -- the GOT base of
+       the module that address belongs to. A .plt stub loads both and
+       switches r9, so a call into a library runs with the library's GOT.
+
+       Entries 0-2 belong to the loader. Entry 3 is the rodata anchor: the
+       address of the shared .rodata. With --hot-text, entry 4 holds .text
+       in flash and entry 5 where the hot block runs.
+
+       A pointer to a function cannot carry r9, so the loader gives every
+       function whose address escapes a 16-byte thunk in the process's
+       memory: it loads the right r9 and jumps. Two pointers to one
+       function get the same thunk.
+
+MEMORY
+       At run time the module is two regions:
+
+       code    .text, .plt and the shared part of .rodata, used where
+               they lie (XIP in flash, or the file's copy in RAM). One
+               copy for every process.
+
+       data    per process: the rest of .rodata, .data, .bss, then the
+               GOT -- data_length + bss_length + got_length bytes, placed
+               by data_alignment and data_alignment_offset. .data comes
+               from the file, .bss is zeroed.
+
+       /proc/PID/maps shows where both are.
+
+DEBUG DATA
+       tcc -g appends a blob at debug_offset (4-aligned), after everything
+       the loader reads; a loader copying the image reads only
+       [0, debug_offset). The blob:
+
+           YaffDebugHeader        28 bytes: "YDBG", version (uint16, 1),
+                                  section_count (uint16), size,
+                                  sections_offset, names_offset,
+                                  names_size, image_crc
+           section table          section_count entries of 40 bytes,
+                                  laid out like an Elf32_Shdr
+           section names          NUL-terminated
+           section contents       each 4-aligned
+
+       Its offsets are from the start of the blob, so strip -f copies it
+       out as it is. Entry 0 is the null section. The SHT_NOBITS entries
+       .text .plt .rodata .data .bss .got give the regions' link-time
+       addresses (.text at 0); then the DWARF .debug_* sections and a full
+       .symtab/.strtab, static functions included. A stripped image keeps
+       a .yaff_debuglink (type 0x80000001) naming the debug file instead.
+       image_crc is the CRC-32 of the image's [0, debug_offset), with
+       debug_offset and debug_length counted as 0; 0 in a blob still in
+       its image.
+
+VERSIONS
+       A loader refuses a version it does not know.
+           1  the first layout
+           2  the architecture section
+           3  table offsets and counts 32-bit (16-bit ones wrapped past
+              64 KiB without an error)
+           4  data_alignment, data_alignment_offset
+           5  memory_flags
+           6  debug_offset, debug_length
+
+FILES
+       libs/tinycc/source/obj/tccyaff.h     the structures (the reference)
+       libs/tinycc/source/obj/tccyaff.c     the writer
+       dynamic_loader/source/               the loader (yasld)
+       in yasos.zig.
+
+SEE ALSO
+       yaffdump(1), strip(1), tcc(1)

@@ -1,0 +1,21 @@
+HEXDUMP(1)                       YasOS Manual                       HEXDUMP(1)
+
+NAME
+       hexdump - print a file as 16-bit hex words
+
+SYNOPSIS
+       hexdump FILE
+
+DESCRIPTION
+       Prints FILE 16 bytes to a line: the offset (7 hex digits), then
+       eight 16-bit words in hex, each read little-endian -- the layout of
+       a plain hexdump on Linux. A relative FILE is taken from the current
+       directory. There are no options.
+
+       For bytes, characters or other formats use od(1).
+
+EXAMPLES
+       hexdump /etc/fstab
+
+SEE ALSO
+       od(1), yaffdump(1)
