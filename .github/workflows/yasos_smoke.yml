@@ -77,11 +77,14 @@ jobs:
       # 2026-11-27: 2250000 -> 2300000. @src() and default arguments, fortify
       # from sized parameters, the yasc view-by-default / in-const rules:
       # 2256512.
+      # 2026-12-14: 2300000 -> 2500000. Accumulated growth the gate never saw
+      # (earlier jobs failed before it): the review/bugfix batches' correctness
+      # fixes, half floats. 2458368.
       - name: tcc .text size gate
         if: always()
         shell: bash
         run: |
-          BUDGET=2300000
+          BUDGET=2500000
           ELF=libs/tinycc/bin/armv8m-tcc.elf
           # Also covers the known "build_rootfs.sh exits 0 when make failed" trap:
           # without this, a missing ELF would silently skip the gate.

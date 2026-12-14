@@ -24,6 +24,13 @@
 /* FP_ILOGB0 and FP_ILOGBNAN: libc's, which has ilogb() */
 #include <math_runtime.h>
 
+/* C99 7.12: the values of an overflow and of no number */
+#define HUGE_VAL __builtin_huge_val()
+#define HUGE_VALF __builtin_huge_valf()
+#define HUGE_VALL __builtin_huge_vall()
+#define INFINITY __builtin_inff()
+#define NAN __builtin_nanf("")
+
 // C99 floating-point classification (values match newlib)
 #define FP_NAN 0
 #define FP_INFINITE 1

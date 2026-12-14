@@ -214,6 +214,16 @@ NATIVE_TARGET_SKIP_TESTS = {
     "abi_hfa_main": "gcc-built companion object (HFA interop)",
     # the host test builds yasc_src_gcc.c with arm-none-eabi-gcc (test_yasc_src_gcc_interop)
     "yasc_src_gcc_main": "gcc-built companion object (yasc_src interop)",
+    # #pragma comment(option, "-mfloat-abi=hard"): the loader rejects the program
+    "1000_struct_arg_split_later_arg_redefines_word": "hard-float ABI test; device userspace is softfp",
+    "yasc_module_cycle_main": "yasc modules: built in two steps (host suite: test_yasc_module_cycle_run)",
+    "bug_bitint_wide": "_BitInt wider than 64 is not implemented (strict xfail in the host suite)",
+    # 10000 nested structs, as compile/limits-structnest: MiBs of compiler stack
+    "bug_struct_nesting_deep": "compile-time process stack overflow on target",
+    "1007_asm_balign_pads_code_with_zeros": "allocated section of its own name: YAFF has no place for it",
+    "harness_custom_section_data": "allocated section of its own name: YAFF has no place for it",
+    "1008_asm_file_directive_keeps_strings": "allocated section of its own name: YAFF has no place for it",
+    "1008_asm_long_symbol_plus_const": "ldr r0, =sym in .text: YAFF rejects R_ARM_ABS32 outside data",
     # naked asm returning in s0-s3: AAPCS-VFP only; device userspace is softfp
     "fp_hard_hfa_ret_regs_exec": "hard-float ABI test; device userspace is softfp",
     # cpsid/msr PRIMASK/BASEPRI are ignored (and mrs reads 0) in unprivileged thread mode
@@ -312,6 +322,7 @@ COMPILE_STACK_KIB_TESTS = {
     # 26 KiB, depth 4 needs 36 KiB, so the 32 KiB default STKOFs; -O1 stays at
     # 24 KiB at any depth.
     "711_nested_funcs_grow_while_compiling": 64,
+    # ~thousands of nested struct levels: the parser's recursion overflows 32 KiB
     # Still skipped (NATIVE_TARGET_SKIP_TESTS): limits-exprparen and
     # limits-structnest need ~8 MiB of compiler stack on the host, far above
     # the 1 MiB CONFIG_PROCESS_MAX_STACK_SIZE hard limit; limits-declparen
@@ -982,6 +993,8 @@ IR_EXTRA_CFLAGS = {
     "bug_regpair_extern_inline.c": ("-fgnu89-inline",),
     # the hooks it counts exist only with the flag (test_instrument_functions.py)
     "bug_instrument_functions_exit.c": ("-finstrument-functions",),
+    # test_qemu.py test_wrapv: the expected values are the wrapping ones
+    "949_vrp_upper_wrapv.c": ("-fwrapv",),
 }
 
 
@@ -989,6 +1002,9 @@ IR_EXTRA_CFLAGS = {
 IR_TAGGED_TESTS = {
     "bug_union_cast_member_type_errors.c",
     "bug_union_fam_init_shared_struct_type_errors.c",
+    "bug_member_access_non_struct_errors.c",
+    "bug_struct_nesting_error_cleanup.c",
+    "bug_asm_int64_no_reg_pair_errors.c",
 }
 
 
