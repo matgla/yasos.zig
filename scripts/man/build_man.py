@@ -124,6 +124,10 @@ class Pages:
         self.out = out
         self.whatis = {}
         self.aliases = {}
+        # Pages this host cannot render (no groff / man-pages, as in the CI
+        # image): check() does not ask for them.
+        self.unrendered = set()
+        self.no_function_pages = False
 
     def add(self, name, text, desc=None):
         text = ascii_only(text).rstrip() + "\n"
@@ -504,6 +508,7 @@ def libc_pages(pages, rootfs):
     have_groff = shutil.which("groff") and shutil.which("col")
     if not have_groff or not MAN3.is_dir():
         log("no groff/col or /usr/share/man/man3: skipping the function pages")
+        pages.no_function_pages = True
     rendered = {}  # page file -> page name
     nopage = []
     for name in sorted(where):
@@ -807,6 +812,8 @@ def app_pages(pages):
                 pages.alias(other, name)
         else:
             log(f"no {src} or groff: skipping {name}")
+            if path.exists():  # the host cannot render it: not a missing page
+                pages.unrendered.update((name, *also))
 
     rst = REPO / "apps/ctags/docs/man/ctags.1.rst"
     pandoc = find_pandoc()
@@ -894,14 +901,14 @@ def check(pages, rootfs):
     """Every program in the image has a page, and every page reference in a
     YasOS page's SEE ALSO names a page there is.  Returns the problems."""
     problems = []
-    known = set(pages.whatis) | set(pages.aliases)
+    known = set(pages.whatis) | set(pages.aliases) | pages.unrendered
     for d in PROGRAM_DIRS:
         if not (rootfs / d).is_dir() or (rootfs / d).is_symlink():
             continue
         for path in sorted((rootfs / d).iterdir()):
             if path.is_dir() or not os.access(path, os.X_OK):
                 continue
-            if not program_page(pages, path.name):
+            if path.name not in pages.unrendered and not program_page(pages, path.name):
                 problems.append(f"/{d}/{path.name} has no man page (section 1, 6 or 8)")
     for name in sorted(pages.whatis):
         page = pages.out / f"{name}.txt"
@@ -914,6 +921,8 @@ def check(pages, rootfs):
         if not m:
             continue
         for ref in re.findall(r"([\w.+-]+)\((\d)\)", m.group(1)):
+            if pages.no_function_pages and ref[1] in "23":
+                continue
             if ref[0] not in known:
                 problems.append(f"{name}: SEE ALSO {ref[0]}({ref[1]}): no such page")
     return problems
