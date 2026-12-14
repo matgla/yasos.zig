@@ -3,99 +3,99 @@
   "dirs": {
     "apps/ccat": {
       "errors": 10,
-      "warnings": 5
+      "warnings": 6
     },
     "apps/coreutils": {
-      "errors": 24,
-      "warnings": 18
+      "errors": 28,
+      "warnings": 23
     },
     "apps/fbdemo": {
       "errors": 17,
-      "warnings": 3
+      "warnings": 9
     },
     "apps/fdisk": {
-      "errors": 99,
-      "warnings": 21
+      "errors": 102,
+      "warnings": 39
     },
     "apps/fpbench": {
       "errors": 39,
-      "warnings": 4
+      "warnings": 10
     },
     "apps/hello_world": {
       "errors": 0,
       "warnings": 0
     },
     "apps/hexdump": {
-      "errors": 5,
-      "warnings": 0
+      "errors": 4,
+      "warnings": 6
     },
     "apps/longjump_tester": {
       "errors": 3,
-      "warnings": 0
+      "warnings": 2
     },
     "apps/mkfs": {
-      "errors": 64,
-      "warnings": 44
+      "errors": 62,
+      "warnings": 70
     },
     "apps/more": {
       "errors": 43,
-      "warnings": 16
+      "warnings": 24
     },
     "apps/pioasm": {
-      "errors": 371,
-      "warnings": 48
+      "errors": 372,
+      "warnings": 60
     },
     "apps/prun": {
       "errors": 16,
-      "warnings": 10
+      "warnings": 24
     },
     "apps/ptracetest": {
-      "errors": 54,
-      "warnings": 6
+      "errors": 53,
+      "warnings": 26
     },
     "apps/rzsz": {
-      "errors": 115,
-      "warnings": 56
+      "errors": 112,
+      "warnings": 88
     },
     "apps/sdbench": {
       "errors": 28,
-      "warnings": 6
+      "warnings": 17
     },
     "apps/sha": {
-      "errors": 52,
-      "warnings": 13
+      "errors": 51,
+      "warnings": 21
     },
     "apps/strip": {
-      "errors": 55,
-      "warnings": 38
+      "errors": 54,
+      "warnings": 48
     },
     "apps/syscallbench": {
       "errors": 16,
-      "warnings": 2
+      "warnings": 4
     },
     "apps/time": {
-      "errors": 18,
-      "warnings": 18
+      "errors": 17,
+      "warnings": 28
     },
     "apps/yaffdump": {
-      "errors": 295,
-      "warnings": 222
+      "errors": 297,
+      "warnings": 255
     },
     "apps/yasdisk": {
-      "errors": 79,
-      "warnings": 64
+      "errors": 82,
+      "warnings": 225
     },
     "apps/yasvi": {
-      "errors": 4490,
-      "warnings": 3366
+      "errors": 4896,
+      "warnings": 6772
     },
     "apps/zig": {
-      "errors": 127,
-      "warnings": 118
+      "errors": 129,
+      "warnings": 109
     },
     "libs/libc": {
-      "errors": 1777,
-      "warnings": 1995
+      "errors": 581,
+      "warnings": 631
     },
     "libs/libdl": {
       "errors": 0,
@@ -115,7 +115,7 @@
     },
     "libs/yasos_curses": {
       "errors": 109,
-      "warnings": 58
+      "warnings": 149
     }
   },
   "flags": {
