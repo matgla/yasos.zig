@@ -2,6 +2,7 @@
 # man - show a manual page
 #
 #   man NAME        the page for NAME (printf, stdio.h, tcc, f_open, pio)
+#   man SECTION NAME  NAME's page in that section (man 1 kill, man 2 kill)
 #   man -k WORD     search the one-line descriptions
 #   man -w NAME     print the page's path
 #   man             list every page
@@ -12,7 +13,9 @@
 # its block (0.1 s on the Pico Plus 2) and cuts the page out into /tmp.
 # NAME.txt and NAME.txt.gz files are found too (pages written on the
 # board, or a --compress gzip build).  /usr/share/man/aliases lists
-# names that share a page (fprintf -> printf).  More directories can be
+# names that share a page (fprintf -> printf).  A command whose name a
+# libc page has too is NAME.1 (or .8, .6): man NAME tries those first,
+# as man on Linux shows section 1 before 2 and 3.  More directories can be
 # put in front with MANPATH (colon-separated), e.g. pages on the card:
 # MANPATH=/var/lib/man:/usr/share/man.  The pager is $PAGER, else more.
 #
@@ -45,7 +48,17 @@ in_dir() {
     fi
 }
 
+# find_page NAME [SECTION]: with a SECTION, NAME.SECTION and then NAME;
+# without, NAME.1, NAME.8, NAME.6 and then NAME.
 find_page() {
+    local s
+    for s in ${2:-1 8 6}; do
+        find_one "$1.$s" && return 0
+    done
+    find_one "$1"
+}
+
+find_one() {
     local d alias
     IFS=:
     for d in $MANPATH; do
@@ -111,7 +124,12 @@ case "$1" in
         fi
         ;;
     -h|--help)
-        sed -n '2,15p' "$0"
+        sed -n '2,19p' "$0"
+        ;;
+    [0-9])
+        [ -n "$2" ] || { echo "usage: man SECTION NAME" >&2; exit 2; }
+        find_page "$2" "$1" || { echo "man: no page for $2 (try man -k $2)" >&2; exit 1; }
+        show "$PAGE"
         ;;
     *)
         find_page "$1" || { echo "man: no page for $1 (try man -k $1)" >&2; exit 1; }

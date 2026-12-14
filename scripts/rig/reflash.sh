@@ -1,7 +1,6 @@
 #!/bin/bash
 # reflash.sh ROOTFS_SHA KERNEL_SHA, on the rig, holding the board lock.  Same steps as
-# remote_smoke_tui.py's flash, except that the rootfs is erased in 64 KiB chunks, each timed
-# and retried: failing erases come in bursts ("failed erasing sectors").
+# remote_smoke_tui.py's flash (scripts/openocd/yasos_flash.tcl).
 #
 # The hashes are checked at the start only and write_image reads the files later, so
 # whoever calls this must keep them from changing: run_selfhost.sh checks again after.
@@ -19,44 +18,28 @@ R=$IMG/rootfs.img; K=$IMG/yasos_kernel
 # 0x20000 and carries the partition table for offset 0 (hal/source/raspberry/rp2350/partitions).
 [ "$(sha256sum < $R | cut -d' ' -f1)" = "$1" ] || { echo "rootfs sha mismatch"; exit 8; }
 [ "$(sha256sum < $K | cut -d' ' -f1)" = "$2" ] || { echo "kernel sha mismatch"; exit 8; }
-SZ=$(stat -c %s $R); CH=$((64*1024))
+# scripts/openocd/yasos_flash.tcl (copied next to this script, or in the checkout):
+# clk_sys to 150 MHz, then only the 64 KiB rootfs blocks whose checksum differs are
+# erased (6 tries each: failing erases come in bursts, "failed erasing sectors") and
+# written, the written ones checked; the kernel is programmed with verify unless the
+# flash holds it already.
+PREP=$HERE/yasos_flash_prep.sh; [ -x "$PREP" ] || PREP=$HERE/../openocd/yasos_flash_prep.sh
+PD=${TCL%.tcl}.d
+"$PREP" "$PD" rootfs "$R" $ADDR || exit 8
 {
-cat <<'TCL'
-set retries 0
-set slow 0
-proc erase_chunk {addr size} {
-    global retries slow
-    for {set i 1} {$i <= 6} {incr i} {
-        set t0 [ms]
-        set rc [catch {flash erase_address pad $addr $size} err]
-        set dt [expr {[ms]-$t0}]
-        if {$rc == 0} {
-            if {$dt > 1000} { incr slow; echo [format "CHUNK 0x%08x try=%d %d ms" $addr $i $dt] }
-            return
-        }
-        incr retries
-        echo [format "CHUNK 0x%08x try=%d FAILED after %d ms" $addr $i $dt]
-    }
-    error [format "erase of 0x%08x failed 6 times" $addr]
-}
-TCL
+  echo "source {$PD/delta.tcl}"
+  echo 'yasos_fast_clocks'
   echo 'set t0 [ms]'
-  for ((o=0; o<SZ; o+=CH)); do n=$((SZ-o<CH?SZ-o:CH)); printf 'erase_chunk 0x%x %d\n' $((ADDR+o)) $n; done
-  echo 'echo [format "STEP rootfs erased in %.1fs retries=%d slow_chunks=%d" [expr {([ms]-$t0)/1000.0}] $retries $slow]'
+  echo 'yasos_flash_images'
+  echo 'echo [format "STEP rootfs flashed in %.1fs" [expr {([ms]-$t0)/1000.0}]]'
   echo 'set t0 [ms]'
-  printf 'flash write_image %s 0x%x bin\n' "$R" $ADDR
-  echo 'echo [format "STEP rootfs written in %.1fs" [expr {([ms]-$t0)/1000.0}]]'
-  echo 'set t0 [ms]'
-  printf 'verify_image %s 0x%x bin\n' "$R" $ADDR
-  echo 'echo [format "STEP rootfs verified in %.1fs" [expr {([ms]-$t0)/1000.0}]]'
-  echo 'set t0 [ms]'
-  echo "program $K verify"
-  echo 'echo [format "STEP kernel flashed+verified in %.1fs" [expr {([ms]-$t0)/1000.0}]]'
+  echo "yasos_flash_kernel {$K} \$yasos_ff"
+  echo 'echo [format "STEP kernel flashed in %.1fs" [expr {([ms]-$t0)/1000.0}]]'
 } > $TCL
 # A flash that stops half way leaves the board holding neither image.
 rm -f "$ST/kernel.sha256" "$ST/rootfs.sha256"
 # Both cores: a running core 1 writes into the work area being programmed from (AGENTS.md).
-openocd -f interface/cmsis-dap.cfg -f target/rp2350.cfg -c "adapter speed 5000" -c init -c "reset halt" -c "source $TCL" -c exit 2>&1 | grep -vE "^(Open On|Licensed|For bug|\s+http|Info : (CMSIS|Using|SWCLK|Hardware|Listening|starting)|cortex_m|0$)"
+openocd -f interface/cmsis-dap.cfg -f target/rp2350.cfg -c "adapter speed 5000" -c init -c "reset halt" -c "source $TCL" -c exit 2>&1 | grep -vE "^(Open On|Licensed|For bug|\s+http|Info : (CMSIS|Using|SWCLK|Hardware|Listening|starting)|cortex_m|0$|Error: checksum mismatch$)"
 rc=${PIPESTATUS[0]}
 echo "openocd rc=$rc"
 [ $rc = 0 ] || exit $rc

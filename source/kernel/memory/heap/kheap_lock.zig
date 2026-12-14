@@ -14,7 +14,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 // The kernel heap lock -- `__malloc_lock` / `__malloc_unlock`, rank `kheap`.
-// The kernel heap is libc's malloc (libs/libc/noos/malloc.c): the dynamic
+// The kernel heap is libc's malloc (libs/libc/noos/malloc.yc): the dynamic
 // loader allocates through it during execve and lazy PLT resolve, and so does
 // every kernel structure.
 //

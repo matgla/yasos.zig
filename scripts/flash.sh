@@ -2,15 +2,16 @@
 #
 # flash.sh — program the locally attached RP2350 board over SWD with OpenOCD.
 #
-# Default flashes rootfs.img at the rootfs address, then the kernel ELF
-# (verified), then reset-runs. Each image is first checked against what the board
-# already holds with an on-target CRC (verify_image_checksum: ~2 s for the rootfs,
-# ~0.2 s for the kernel) and is only programmed when it differs, so an unchanged
-# rootfs no longer costs its ~28 s erase+write. The check is checksum-only on
-# purpose: `program ... preverify` uses verify_image, which on a mismatch falls
-# back to a byte compare that reads the whole image back (~10 s for the rootfs).
-# --force programs regardless. --kernel-only leaves the rootfs partition alone
-# without even checking it. --restart programs nothing and only resets the board.
+# Default flashes rootfs.img at the rootfs address, then the kernel ELF, then
+# reset-runs, through scripts/openocd/yasos_flash.tcl: clk_sys goes to PLL_SYS at
+# 150 MHz first (the boot ROM clocks the flash at clk_sys / 12: on the ring oscillator
+# a power-on or rescue leaves, writes crawl at ~68 KiB/s, at 150 MHz ~190 KiB/s), then
+# only the rootfs's 64 KiB blocks whose on-target checksum differs are erased and
+# written (~6 s to compare 6 MB; a full rewrite runs at ~105 KiB/s, bound by the
+# chip's erase), and the kernel is programmed (with verify) only when its checksum
+# differs. --force programs both images whole regardless. --kernel-only leaves the
+# rootfs partition alone without even checking it. --restart programs nothing and
+# only resets the board.
 #
 # Before flashing, the kernel is built with `zig build -Doptimize=ReleaseFast`
 # (--optimize picks another mode, --no-build skips the build, --kernel PATH
@@ -23,8 +24,8 @@
 # Every attempt is the plain local invocation
 #   openocd -f interface/cmsis-dap.cfg -f target/rp2350.cfg -c "adapter speed N"
 # plus the program commands. Programming starts at 15000 kHz. Past ~15 MHz the
-# write is no longer clock-bound (15.6, 20 and 25 MHz all erase+write the rootfs
-# in ~28 s), and 25000, the fastest SWCLK the Debug Probe (firmware
+# write is no longer SWCLK-bound (15.6, 20 and 25 MHz all erase+write the rootfs
+# equally fast: the flash chip sets the pace), and 25000, the fastest SWCLK the Debug Probe (firmware
 # debugprobe-v2.3.1) connects at at all (31250 cannot read the DP IDR), failed
 # intermittently; --speed still accepts up to 25000. Older probe firmware
 # desyncs above 8000 kHz
@@ -195,17 +196,17 @@ rescue_dp() {
     sleep 1
 }
 
-# Program FILE (at ADDR, empty for an ELF) with program's OPTS unless the board's
-# flash already matches it. A mismatch also prints OpenOCD's own
-# "Error: checksum mismatch" line; that is the check failing, not the flash.
-TCL_FLASH_IF_CHANGED='proc flash_if_changed {name file addr opts} {
-    if {[catch {verify_image_checksum $file {*}$addr}] == 0} {
-        echo ">> $name unchanged on the board, skipped"
-    } else {
-        echo ">> $name differs from the board, programming"
-        program $file {*}$addr {*}$opts
-    }
-}'
+# The rootfs split into 64 KiB parts and delta.tcl (scripts/openocd/yasos_flash_prep.sh).
+PREP_DIR=""
+if [ "$RESTART" = 0 ]; then
+    PREP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/yasos_flash.XXXXXX")
+    trap 'rm -rf "$PREP_DIR"' EXIT
+    if [ "$KERNEL_ONLY" = 0 ]; then
+        "$SCRIPT_DIR/openocd/yasos_flash_prep.sh" "$PREP_DIR" rootfs "$ROOTFS" "$ROOTFS_ADDR"
+    else
+        "$SCRIPT_DIR/openocd/yasos_flash_prep.sh" "$PREP_DIR"
+    fi
+fi
 
 if [ "$RESTART" = 1 ]; then
     what=Restart
@@ -227,15 +228,13 @@ for attempt in 1 2 3 4; do
     if [ "$RESTART" = 1 ]; then
         cmd+=( -c "reset run" )
     else
-        cmd+=( -c "reset halt" )
+        cmd+=( -c "reset halt" -c "source {$PREP_DIR/delta.tcl}" -c "yasos_fast_clocks" )
         [ "$FULL_ERASE" = 1 ] && cmd+=( -c "flash erase_address 0x10000000 0" )
         if [ "$FORCE" = 1 ]; then
             [ "$KERNEL_ONLY" = 0 ] && cmd+=( -c "program {$ROOTFS} $ROOTFS_ADDR" )
             cmd+=( -c "program {$KERNEL} verify" )
         else
-            cmd+=( -c "$TCL_FLASH_IF_CHANGED" )
-            [ "$KERNEL_ONLY" = 0 ] && cmd+=( -c "flash_if_changed rootfs {$ROOTFS} $ROOTFS_ADDR {}" )
-            cmd+=( -c "flash_if_changed kernel {$KERNEL} {} verify" )
+            cmd+=( -c "yasos_flash_images" -c "yasos_flash_kernel {$KERNEL} \$yasos_ff" )
         fi
         [ "$RESET" = 1 ] && cmd+=( -c "reset run" )
     fi

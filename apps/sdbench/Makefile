@@ -3,6 +3,8 @@ CFLAGS = $(ROOTFS_DEBUG_CFLAGS) -fvisibility=hidden -I../../rootfs/usr/include -
 # tcc is safe by default (yasc, -Wall, unsafe C as errors); this code is
 # regular C until it is ported, so -ccompat whenever CC is a tcc.
 CFLAGS += $(if $(findstring tcc,$(notdir $(firstword $(CC)))),-ccompat)
+# -O2 also when built by hand, not by build_rootfs.sh
+ROOTFS_OPT_CFLAGS ?= -O2
 CFLAGS += $(ROOTFS_OPT_CFLAGS)
 LDFLAGS = -fvisibility=hidden $(ROOTFS_DEBUG_CFLAGS) -L../../rootfs/lib
 SRCS = $(wildcard *.c)

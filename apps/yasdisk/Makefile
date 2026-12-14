@@ -8,6 +8,9 @@ CFLAGS = -g -fvisibility=hidden -Wall -Wextra
 # tcc is safe by default (yasc, -Wall, unsafe C as errors); this code is
 # regular C until it is ported, so -ccompat whenever CC is a tcc.
 CFLAGS += $(if $(findstring tcc,$(notdir $(firstword $(CC)))),-ccompat)
+# -O2 also when built by hand, not by build_rootfs.sh
+ROOTFS_OPT_CFLAGS ?= -O2
+CFLAGS += $(ROOTFS_OPT_CFLAGS)
 LDFLAGS = -g -fvisibility=hidden
 
 SRCS = main.c mbr.c ui.c

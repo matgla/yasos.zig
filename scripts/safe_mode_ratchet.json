@@ -2,108 +2,108 @@
   "about": "tcc's safe default over our C, per directory: warnings and errors may only go down. scripts/safe_mode_ratchet.py checks (CI smoke), --update keeps a new floor, --add DIR starts counting a directory; 'flags' are a directory's extra compiler options (from its Makefile).",
   "dirs": {
     "apps/ccat": {
-      "errors": 7,
-      "warnings": 4
+      "errors": 10,
+      "warnings": 6
     },
     "apps/coreutils": {
-      "errors": 4,
-      "warnings": 0
+      "errors": 28,
+      "warnings": 23
     },
     "apps/fbdemo": {
-      "errors": 1,
-      "warnings": 7
+      "errors": 17,
+      "warnings": 9
     },
     "apps/fdisk": {
-      "errors": 56,
-      "warnings": 13
+      "errors": 102,
+      "warnings": 39
     },
     "apps/fpbench": {
-      "errors": 2,
-      "warnings": 0
+      "errors": 39,
+      "warnings": 10
     },
     "apps/hello_world": {
       "errors": 0,
       "warnings": 0
     },
     "apps/hexdump": {
-      "errors": 2,
-      "warnings": 2
+      "errors": 4,
+      "warnings": 6
     },
     "apps/longjump_tester": {
-      "errors": 4,
-      "warnings": 0
+      "errors": 3,
+      "warnings": 2
     },
     "apps/mkfs": {
-      "errors": 49,
-      "warnings": 13
+      "errors": 62,
+      "warnings": 70
     },
     "apps/more": {
-      "errors": 4,
-      "warnings": 0
+      "errors": 43,
+      "warnings": 24
     },
     "apps/pioasm": {
-      "errors": 231,
-      "warnings": 25
+      "errors": 372,
+      "warnings": 60
     },
     "apps/prun": {
       "errors": 16,
-      "warnings": 7
+      "warnings": 24
     },
     "apps/ptracetest": {
-      "errors": 19,
-      "warnings": 5
+      "errors": 53,
+      "warnings": 26
     },
     "apps/rzsz": {
-      "errors": 30,
-      "warnings": 16
+      "errors": 112,
+      "warnings": 88
     },
     "apps/sdbench": {
-      "errors": 8,
-      "warnings": 13
-    },
-    "apps/sha": {
-      "errors": 8,
-      "warnings": 4
-    },
-    "apps/strip": {
-      "errors": 7,
-      "warnings": 0
-    },
-    "apps/syscallbench": {
-      "errors": 1,
-      "warnings": 2
-    },
-    "apps/time": {
-      "errors": 16,
-      "warnings": 5
-    },
-    "apps/yaffdump": {
-      "errors": 115,
+      "errors": 28,
       "warnings": 17
     },
-    "apps/yasdisk": {
-      "errors": 58,
-      "warnings": 41
-    },
-    "apps/yasvi": {
-      "errors": 2124,
-      "warnings": 526
-    },
-    "apps/zig": {
+    "apps/sha": {
       "errors": 51,
+      "warnings": 21
+    },
+    "apps/strip": {
+      "errors": 54,
+      "warnings": 48
+    },
+    "apps/syscallbench": {
+      "errors": 16,
       "warnings": 4
     },
+    "apps/time": {
+      "errors": 17,
+      "warnings": 28
+    },
+    "apps/yaffdump": {
+      "errors": 297,
+      "warnings": 255
+    },
+    "apps/yasdisk": {
+      "errors": 82,
+      "warnings": 225
+    },
+    "apps/yasvi": {
+      "errors": 4896,
+      "warnings": 6772
+    },
+    "apps/zig": {
+      "errors": 129,
+      "warnings": 109
+    },
     "libs/libc": {
-      "errors": 1775,
-      "warnings": 371
+      "errors": 581,
+      "warnings": 631
     },
     "libs/libdl": {
       "errors": 0,
       "warnings": 0
     },
     "libs/libm": {
-      "errors": 3,
-      "warnings": 0
+      "errors": 119,
+      "warnings": 25
     },
     "libs/pthread": {
       "errors": 0,
@@ -114,8 +114,8 @@
       "warnings": 0
     },
     "libs/yasos_curses": {
-      "errors": 59,
-      "warnings": 18
+      "errors": 109,
+      "warnings": 149
     }
   },
   "flags": {
@@ -143,6 +143,9 @@
     ],
     "apps/yaffdump": [
       "-Ilibs/tinycc/source/obj"
+    ],
+    "libs/libc": [
+      "-fmodule-dir=libs/libc/build/modules"
     ]
   }
 }

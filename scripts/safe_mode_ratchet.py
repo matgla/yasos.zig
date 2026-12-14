@@ -4,7 +4,7 @@ when a count grows.
 
 Every build passes -ccompat for now (regular C); our code moves to the safe
 default directory by directory.  This keeps the way there one-directional:
-each listed directory's tracked .c files go through
+each listed directory's tracked .c and .yc files go through
 
     armv8m-tcc -fsyntax-only -fmax-errors=0 -I<the file's dir> -I<the directory> [-I<dir>/include] [flags]
 
@@ -44,14 +44,15 @@ NOT_COUNTED = ("/tests/annotations/",)
 
 
 def tracked_c_files(directory):
-    """The .c files git tracks under DIRECTORY, a submodule's too."""
+    """The .c and .yc files git tracks under DIRECTORY, a submodule's too."""
     path = ROOT / directory
     if (path / ".git").exists():
-        out = subprocess.run(["git", "-C", str(path), "ls-files", "*.c"], capture_output=True, text=True, check=True)
+        out = subprocess.run(["git", "-C", str(path), "ls-files", "*.c", "*.yc"], capture_output=True, text=True, check=True)
         files = [f"{directory}/{f}" for f in out.stdout.split()]
     else:
         out = subprocess.run(
-            ["git", "-C", str(ROOT), "ls-files", "--", f"{directory}/*.c", f"{directory}/**/*.c"],
+            ["git", "-C", str(ROOT), "ls-files", "--", f"{directory}/*.c", f"{directory}/**/*.c",
+             f"{directory}/*.yc", f"{directory}/**/*.yc"],
             capture_output=True,
             text=True,
             check=True,

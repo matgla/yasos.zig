@@ -64,10 +64,10 @@ def test_vi_completes_zig_words_and_builtins(request):
         _vi_feed(session, "const x = coun")
         _vi_feed(session, CTRL_N)
         _vi_feed(session, "();" + ENTER)
-        # A builtin: "@int" has several, so the menu lists the ones Ctrl-N has
-        # not put in the line yet.
-        _vi_feed(session, "_ = @int")
-        painted = _vi_feed_output(session, CTRL_N)
+        # A builtin: "@int" has several. The menu opens on its own while the
+        # word is typed, and Ctrl-N repaints only what it changes.
+        painted = _vi_feed_output(session, "_ = @int")
+        painted += _vi_feed_output(session, CTRL_N)
         _vi_feed(session, "(x);" + ENTER)
         # A keyword, and Ctrl-P from the other end then Ctrl-E back to "comp".
         _vi_feed(session, "comp")

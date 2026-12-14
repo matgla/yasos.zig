@@ -1,5 +1,5 @@
 CC ?= tcc
-CFLAGS = -std=c11 -Wall -gdwarf -fpic -pedantic -nostdlib -nostdinc -I. -I../../rootfs/usr/include -L../../rootfs/lib
+CFLAGS = -std=c11 -Wall -gdwarf -fpic -pedantic -nostdlib -nostdinc -I../../rootfs/usr/include -L../../rootfs/lib
 # tcc is safe by default (yasc, -Wall, unsafe C as errors); this code is
 # regular C until it is ported, so -ccompat whenever CC is a tcc.
 CFLAGS += $(if $(findstring tcc,$(notdir $(firstword $(CC)))),-ccompat)
@@ -40,8 +40,6 @@ install: $(TARGET_SHARED) $(TARGET_STATIC)
 	mkdir -p $(LIBDIR)
 	cp $(TARGET_SHARED) $(LIBDIR)
 	cp $(TARGET_STATIC) $(LIBDIR)
-
-	cp include/*.h $(INCLUDEDIR)
 
 clean:
 	rm -rf build

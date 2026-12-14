@@ -1,0 +1,20 @@
+TEXTVADERS(6)                    YasOS Manual                    TEXTVADERS(6)
+
+NAME
+       textvaders - shoot the invaders, in the terminal
+
+SYNOPSIS
+       textvaders
+
+DESCRIPTION
+       A text-mode shooting game: rows of enemies march across the screen
+       and down, and you shoot them before they land. Each cleared wave
+       brings a faster one.
+
+KEYS
+       Left, Right    move
+       Space          fire
+       q              quit
+
+SEE ALSO
+       zork(6), tv(1)

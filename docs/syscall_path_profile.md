@@ -104,9 +104,10 @@ SVCall vector itself pointing into XIP flash. On the QEMU boards
 stub paid a call — push/pop of a frame pointer and link register around three
 instructions of lookup — and *both* paths paid it, the trampoline included,
 before it had been decided they were slow. It is now a bounds check and one
-`ldrb` against `syscall_fast_table`. The bound lives in `sys/syscall_ids.h` as
+`ldrb` against `syscall_fast_table`. The bound lives in libc's
+`internal/syscall_ids.yc` (header `include/private/internal/__syscall_ids.h`) as
 `YASOS_SYSCALL_COUNT` because the assembler cannot read a C enum;
-`sys/syscall.h` fails to compile if the two drift.
+`internal/syscall/core.yc` fails to compile if the two drift.
 
 The measured effect splits in an instructive way:
 

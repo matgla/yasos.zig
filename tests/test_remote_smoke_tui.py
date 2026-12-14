@@ -4,6 +4,7 @@ import importlib.util
 import os
 import re
 import shlex
+import shutil
 import subprocess
 from pathlib import Path
 import sys
@@ -696,35 +697,124 @@ def test_erase_chunk_lines_are_hidden_and_progress_is_not():
     assert not remote_smoke_tui.is_flash_noise(
         "Erasing rootfs: 3.0/14.6 MiB (20%), 250 KiB/s, 12s elapsed, ETA 46s\n")
     assert not remote_smoke_tui.is_flash_noise("Warn : Adding extra erase range, 0x10f99800 .. 0x10f99fff\n")
+    assert remote_smoke_tui.is_flash_noise("Error: checksum mismatch\n")
+    assert not remote_smoke_tui.is_flash_noise(
+        "Error: rootfs: flash at 0x10130000 differs from the image after programming\n")
 
 
-def test_rootfs_is_erased_then_written_in_mib_parts_at_consecutive_addresses(tmp_path):
-    """Each part is erased, then written, at rootfs_address + its offset, each
-    step followed by a progress line; a wrong offset would put the image's tail
-    in the wrong place, or on unerased flash, and nothing but the booted board
-    would notice."""
-    script = _smoke_script()
-    function = script[script.index("    write_flash_tcl() {"):script.index('    write_flash_tcl > "$flash_tcl"')]
+FLASH_PREP = REPO_ROOT / "scripts" / "openocd" / "yasos_flash_prep.sh"
+FLASH_TCL = REPO_ROOT / "scripts" / "openocd" / "yasos_flash.tcl"
+
+
+def test_flash_prep_splits_the_rootfs_into_64k_parts(tmp_path):
+    """yasos_flash_delta takes block i at ADDR + i * 64 KiB: the parts must be the
+    image's 64 KiB pieces in order, the last one short."""
     rootfs = tmp_path / "rootfs.img"
-    rootfs.write_bytes(b"\xa5" * (2 * 1048576 + 4096))
-    driver = (
-        "set -euo pipefail\n"
-        f"flash_rootfs=1; flash_kernel=0; remote_rootfs={rootfs}; rootfs_address=0x10100000\n"
-        f"rootfs_parts_dir={tmp_path}/parts\n"
-        + function
-        + "write_flash_tcl\n"
-    )
-    tcl = subprocess.run(["bash", "-c", driver], check=True, capture_output=True,
-                         text=True, encoding="utf-8").stdout
-    erases = re.findall(r"^flash erase_address pad (0x[0-9a-f]+) (\d+)$", tcl, re.MULTILINE)
-    assert erases == [("0x10100000", "1048576"), ("0x10200000", "1048576"), ("0x10300000", "4096")]
-    writes = re.findall(r"^flash write_image \S+/part\.(\d+) (0x[0-9a-f]+) bin$", tcl, re.MULTILINE)
-    assert writes == [("000", "0x10100000"), ("001", "0x10200000"), ("002", "0x10300000")]
-    assert tcl.index("flash erase_address") < tcl.index("flash write_image")
-    assert "write_image erase" not in tcl
-    assert tcl.count(f"flash_progress Erasing rootfs $done {rootfs.stat().st_size} $t0") == 3
-    assert tcl.count(f"flash_progress Writing rootfs $done {rootfs.stat().st_size} $t0") == 3
-    assert "program" not in tcl.split("proc flash_progress", 1)[1].split("}\n", 1)[1]
+    data = bytes(range(256)) * (3 * 256 + 16)
+    rootfs.write_bytes(data)
+    subprocess.run([str(FLASH_PREP), str(tmp_path / "prep"), "rootfs", str(rootfs), "0x10120000"],
+                   check=True)
+    delta = (tmp_path / "prep" / "delta.tcl").read_text()
+    assert f"source {{{FLASH_TCL}}}" in delta
+    parts = re.findall(r"\{(\S+/rootfs/part\.\d{4})\}", delta)
+    assert [Path(p).name for p in parts] == ["part.0000", "part.0001", "part.0002", "part.0003"]
+    assert b"".join(Path(p).read_bytes() for p in parts) == data
+    assert [Path(p).stat().st_size for p in parts] == [65536, 65536, 65536, 4096]
+    assert f"yasos_flash_delta rootfs {{{rootfs}}} 0x10120000 $yasos_ff" in delta
+    assert (tmp_path / "prep" / "ff256.bin").read_bytes() == b"\xff" * 256
+
+
+def test_flash_prep_without_images_still_gives_the_ff_page(tmp_path):
+    subprocess.run([str(FLASH_PREP), str(tmp_path / "prep")], check=True)
+    delta = (tmp_path / "prep" / "delta.tcl").read_text()
+    assert "proc yasos_flash_images {} {" in delta
+    assert "yasos_flash_delta" not in delta
+    assert (tmp_path / "prep" / "ff256.bin").read_bytes() == b"\xff" * 256
+
+
+# OpenOCD's commands, recorded: blocks listed in ::differs fail their checksum until
+# written, writes and erases are logged with their address and size.
+_OPENOCD_STUBS = r"""
+proc ms {} { return 0 }
+proc echo {msg} { puts "ECHO $msg" }
+proc mww {addr value} {}
+proc read_memory {addr width count} { return 0x6000720c }
+set ::written {}
+proc flash {cmd args} {
+    if {$cmd eq "erase_address"} {
+        puts [format "ERASE 0x%08x %d" [lindex $args 1] [lindex $args 2]]
+    } elseif {$cmd eq "write_image"} {
+        lassign $args f a
+        if {[file size $f] != 256} {
+            puts [format "WRITE 0x%08x %d" $a [file size $f]]
+            for {set o 0} {$o < [file size $f]} {incr o 0x10000} { lappend ::written [expr {$a + $o}] }
+        }
+    }
+}
+proc verify_image_checksum {f addr args} {
+    set i [expr {($addr - 0x10120000) / 0x10000}]
+    if {$i in $::differs && ($addr ni $::written)} { error "checksum mismatch" }
+}
+"""
+
+
+def _run_flash_delta(tmp_path, blocks: int, differs: list[int]) -> str:
+    shell = shutil.which("jimsh") or shutil.which("tclsh")
+    if shell is None:
+        pytest.skip("needs jimsh or tclsh")
+    rootfs = tmp_path / "rootfs.img"
+    rootfs.write_bytes(b"\x5a" * (blocks * 65536 - 1000))
+    subprocess.run([str(FLASH_PREP), str(tmp_path / "prep"), "rootfs", str(rootfs), "0x10120000"],
+                   check=True)
+    script = tmp_path / "run.tcl"
+    script.write_text(_OPENOCD_STUBS + f"set ::differs {{{' '.join(map(str, differs))}}}\n"
+                      + f"source {{{tmp_path}/prep/delta.tcl}}\nyasos_flash_images\n")
+    return subprocess.run([shell, str(script)], check=True, capture_output=True,
+                          text=True, encoding="utf-8").stdout
+
+
+def test_flash_delta_writes_only_the_blocks_that_differ_in_runs(tmp_path):
+    """Contiguous changed blocks go out as one erase + one write (each driver call
+    costs ~0.25 s), at most 1 MiB per run, at the blocks' own addresses; the last
+    block is short."""
+    out = _run_flash_delta(tmp_path, 40, [1, 2, 3, 7] + list(range(10, 30)) + [39])
+    ops = re.findall(r"^(ERASE|WRITE) (0x[0-9a-f]+) (\d+)$", out, re.MULTILINE)
+    k = 65536
+    expected = [(0x10120000 + 1 * k, 3 * k), (0x10120000 + 7 * k, k),
+                (0x10120000 + 10 * k, 16 * k), (0x10120000 + 26 * k, 4 * k),
+                (0x10120000 + 39 * k, k - 1000)]
+    assert ops == [(op, f"0x{a:08x}", str(n)) for a, n in expected for op in ("ERASE", "WRITE")]
+    assert "Compared rootfs: 25 of 40 blocks of 64 KiB differ" in out
+    assert "Verified rootfs" in out
+
+
+def test_flash_delta_writes_nothing_when_the_flash_matches(tmp_path):
+    out = _run_flash_delta(tmp_path, 5, [])
+    assert "ERASE" not in out and "WRITE" not in out
+    assert "Compared rootfs: 0 of 5 blocks of 64 KiB differ" in out
+
+
+def test_smoke_flash_tcl_clocks_up_then_flashes_rootfs_and_kernel(tmp_path):
+    """The generated flash.tcl: delta.tcl, 150 MHz clocks before any flash call, the
+    rootfs delta, and the kernel only when it is to be flashed."""
+    script = _smoke_script()
+    block = script[script.index('    flash_tcl="$artifact_state_dir/flash.tcl"'):
+                   script.index('    } > "$flash_tcl"\n') + len('    } > "$flash_tcl"\n')]
+    rootfs = tmp_path / "rootfs.img"
+    rootfs.write_bytes(b"\xa5" * 70000)
+    for flash_kernel in (0, 1):
+        driver = (
+            "set -euo pipefail\n"
+            f"remote_repo={REPO_ROOT}; artifact_state_dir={tmp_path}/state; mkdir -p {tmp_path}/state\n"
+            f"flash_rootfs=1; flash_kernel={flash_kernel}; remote_rootfs={rootfs}\n"
+            "remote_kernel=/k/yasos_kernel; rootfs_address=0x10120000\n"
+            + block
+        )
+        subprocess.run(["bash", "-c", driver], check=True)
+        lines = (tmp_path / "state" / "flash.tcl").read_text().splitlines()
+        assert lines[:3] == [f"source {{{tmp_path}/state/rootfs-parts/delta.tcl}}",
+                             "yasos_fast_clocks", "yasos_flash_images"]
+        assert lines[3:] == (["yasos_flash_kernel {/k/yasos_kernel} $yasos_ff"] if flash_kernel else [])
 
 
 def test_flash_speed_backs_off_only_after_a_link_failure():

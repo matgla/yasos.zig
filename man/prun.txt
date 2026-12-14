@@ -1,0 +1,35 @@
+PRUN(1)                          YasOS Manual                          PRUN(1)
+
+NAME
+       prun - run a batch of commands in parallel
+
+SYNOPSIS
+       prun [-j N] [-o LOGDIR] BATCHFILE
+
+DESCRIPTION
+       Runs the commands of BATCHFILE, up to N at once, and prints one line
+       per finished job:
+
+           PRUN INDEX STATUS
+
+       in the order they finish. INDEX counts the commands from 0 in file
+       order; STATUS is the exit code, 128+signal if it was killed, or -1
+       if it could not start. Each job's stdout and stderr go to
+       LOGDIR/INDEX.log.
+
+       The batch file has one command per line as a plain argv, split on
+       whitespace: no pipes, redirection or variables. Blank lines and
+       lines starting with # are skipped. Jobs are executed directly, with
+       an empty environment, not through sh.
+
+       Made for the test suite, which drives a board over one console:
+       a whole batch costs one round trip.
+
+OPTIONS
+       -j N   Jobs at once (default 4).
+
+       -o LOGDIR
+              Where the logs go (default /tmp).
+
+SEE ALSO
+       sh(1), xargs(1)

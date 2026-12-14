@@ -119,7 +119,8 @@ def main():
     w.parent.mkdir(parents=True, exist_ok=True)
     w.write_text(wrap)
     scp([REPO / "scripts/rig/reflash.sh", REPO / "scripts/rig/boot_check.py", w,
-         REPO / "scripts/rig/boards.py", REPO / "scripts/rig/openocd"], f"{D}/rig/")
+         REPO / "scripts/rig/boards.py", REPO / "scripts/rig/openocd",
+         REPO / "scripts/openocd/yasos_flash.tcl", REPO / "scripts/openocd/yasos_flash_prep.sh"], f"{D}/rig/")
     flash = ["NOFLASH", "-", "-"]
     if a.flash:
         rootfs, kernel = REPO / "rootfs.img", REPO / "zig-out/bin/yasos_kernel"

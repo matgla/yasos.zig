@@ -1,0 +1,56 @@
+YAFFDUMP(1)                      YasOS Manual                      YAFFDUMP(1)
+
+NAME
+       yaffdump - show and disassemble a YAFF program or library
+
+SYNOPSIS
+       yaffdump [-fhltrdxa] [-j REGION] [--no-pool] FILE
+
+DESCRIPTION
+       yaffdump reads a YAFF module (see yaff(5)) on the board: its header,
+       its regions, the libraries it needs, its symbols and relocations, and
+       a Thumb-2 disassembly of its code. Everything comes from the module
+       itself: which bytes are code, which pc-relative words are literal
+       pools, what the functions are called and which .plt stub belongs to
+       which import -- so it shows more than objdump of the raw bytes on a
+       PC can.
+
+       With no option it prints the header and the region table (-f -h).
+
+OPTIONS
+       -f     The module header: version, type, entry, alignment, stack
+              and heap, the architecture section (fpu, float ABI,
+              required features) and the debug data, if any.
+
+       -h     The region table: each region's place in the module and in
+              the file, and whether they account for every byte of it.
+
+       -l     The libraries the module imports.
+
+       -t     The imported and exported symbols.
+
+       -r     The relocation tables.
+
+       -d     Disassemble the executable regions.
+
+       -j REGION
+              Disassemble only REGION: code or plt (the region names
+              -h prints: code, init, plt, rodata, data, bss, got).
+
+       -x     Everything but the disassembly.
+
+       -a     Everything.
+
+       --no-pool
+              Disassemble literal pools as code, as a host objdump of the
+              raw bytes has to.
+
+       Options combine: yaffdump -lt FILE.
+
+EXAMPLES
+       yaffdump /bin/hello
+       yaffdump -t /lib/libc.so | grep printf
+       yaffdump -j code prog | more
+
+SEE ALSO
+       yaff(5), strip(1), tcc(1)

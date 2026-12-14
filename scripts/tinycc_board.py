@@ -267,7 +267,8 @@ class Rig:
             sys.exit(f"cannot reach the rig {self.target}")
         self.copy([HERE / "tinycc_board.py", HERE / "yasos_device.py"], f"{d}/py/")
         self.copy([HERE / "rig/reflash.sh", HERE / "rig/boot_check.py", HERE / "rig/tinycc_board.sh",
-                   HERE / "rig/boards.py", HERE / "rig/openocd"], f"{d}/rig/")
+                   HERE / "rig/boards.py", HERE / "rig/openocd", HERE / "openocd/yasos_flash.tcl",
+                   HERE / "openocd/yasos_flash_prep.sh"], f"{d}/rig/")
 
     def flash_args(self):
         if self.args.flash and not self.flashed:
