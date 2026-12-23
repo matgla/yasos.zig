@@ -244,7 +244,9 @@ def configure_and_build(tinycc: Path, tree: Path, opt: str, work: Path) -> Path:
     # build_rootfs.sh does before its native stages.
     sh("rm -rf armv8m-arch armv8m-ir armv8m-source armv8m-*.o *.o armv8m-tcc", cwd=tree)
     log = work / "build.log"
-    sh(["make", "armv8m-tcc", f"-j{os.cpu_count() or 4}", "VERBOSE=1", "AR=ar",
+    # parse_log reads the commands back: without --output-sync two jobs can write
+    # into one line of the log.
+    sh(["make", "armv8m-tcc", f"-j{os.cpu_count() or 4}", "--output-sync=line", "VERBOSE=1", "AR=ar",
         f"LIBS={HOST_LIBTCC1} -lpthread -ldl -lc -lm", "INC-armv8m=/usr/include:{B}/include"]
        + githash_overrides(tinycc), cwd=tree, log=log, env=env)
     return log
