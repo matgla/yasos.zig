@@ -656,7 +656,8 @@ Executed on QEMU in vi's own code without the libtcc1 helpers (`-g` builds), mil
 | `b` backwards | 6.0 | 5.6 | 14.4 | 13.8 |
 | `nop` | 0.3 | 0.3 | 5.6 | 5.5 |
 
-Each of the six is reported in tinycc, `docs/bugs/perf-*.md`, with a small example.
+Each is described in tinycc, `docs/plans/perf/perf-*.md`, with a small example; the loads (5) are fixed since
+(2026-12-24), so their file is gone.
 
 Not all of it is waste (gcc has stack loads and moves too). In `complete` yasc runs
 20.3 M more `mov` than C, and 26.2 M more instructions in all.
