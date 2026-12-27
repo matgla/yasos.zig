@@ -160,7 +160,8 @@ pub const Parser = struct {
             if (rel.index >= h.got_length / 8 or rel.section == 3) return error.InvalidImageLayout;
         }
         for (parser.data_relocations.relocations) |rel| {
-            if (rel.to < h.const_rodata_length or rel.to % 4 != 0) return error.InvalidImageLayout;
+            // Any alignment: a pointer in a packed struct sits where it falls.
+            if (rel.to < h.const_rodata_length) return error.InvalidImageLayout;
             _ = try span_end(rel.to, 1, 4, data_bss);
             if (rel.section == 3 and rel.from >= h.got_length / 8) return error.InvalidImageLayout;
         }

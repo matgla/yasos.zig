@@ -1029,7 +1029,7 @@ pub const Loader = struct {
                 // resolve_data_offset maps the linker offset (which includes the
                 // shared-rodata prefix) into it (offset - const_rodata_length).
                 const address_to_change: usize = module.resolve_data_offset(rel.to);
-                const target: *usize = @ptrFromInt(address_to_change);
+                const target: *align(1) usize = @ptrFromInt(address_to_change);
 
                 if (got_entry.base_register != @intFromPtr(got.ptr)) {
                     // Cross-module function pointer: create a thunk that
@@ -1070,7 +1070,7 @@ pub const Loader = struct {
 
             // Patch site is in the per-process [data][bss][got] buffer.
             const address_to_change: usize = module.resolve_data_offset(rel.to);
-            const target: *usize = @ptrFromInt(address_to_change);
+            const target: *align(1) usize = @ptrFromInt(address_to_change);
             // Target (pointer value): DATA goes through the rodata-aware resolver
             // (a pointer into shared rodata, e.g. a const string, lands there);
             // CODE/Init keep their base + offset.
