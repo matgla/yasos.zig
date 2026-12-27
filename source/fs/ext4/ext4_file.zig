@@ -53,6 +53,8 @@ pub const Ext4File = interface.DeriveFromBase(kernel.fs.IFile, struct {
     /// `_buffered` bytes that belong right after lwext4's file position. The
     /// buffer comes with the first small write and goes at close.
     _pending: ext4fs.PendingWrites,
+    /// What unlink looks at before it frees the inode under this handle.
+    _open_inode: *ext4fs.OpenInode,
     _buffer: ?[]u8,
     _buffer_allocator: std.mem.Allocator,
     _buffered: usize,
@@ -82,6 +84,8 @@ pub const Ext4File = interface.DeriveFromBase(kernel.fs.IFile, struct {
         @memcpy(mount_point[0..prefix_end], full[0..prefix_end]);
         var file: lwext4.ext4_file = undefined;
         try ext4fs.check(lwext4.ext4_fopen(&file, full.ptr, "r+"));
+        errdefer _ = lwext4.ext4_fclose(&file);
+        const open_inode = try ext4fs.note_open(allocator, &mount_point, file.inode);
         return Ext4File.init(.{
             ._file = file,
             ._allocator = allocator,
@@ -90,6 +94,7 @@ pub const Ext4File = interface.DeriveFromBase(kernel.fs.IFile, struct {
             ._name = filename,
             ._mount_point = mount_point,
             ._pending = ext4fs.PendingWrites{ .flush = &flush_pending_entry },
+            ._open_inode = open_inode,
             ._buffer = null,
             ._buffer_allocator = allocator,
             ._buffered = 0,
@@ -99,7 +104,12 @@ pub const Ext4File = interface.DeriveFromBase(kernel.fs.IFile, struct {
     }
 
     pub fn create_node(allocator: std.mem.Allocator, full: [:0]const u8) anyerror!kernel.fs.Node {
-        const file = try (try create(allocator, full)).interface.new(allocator);
+        var opened = try create(allocator, full);
+        errdefer {
+            ext4fs.note_close(allocator, opened.data()._open_inode);
+            allocator.free(opened.data()._name);
+        }
+        const file = try opened.interface.new(allocator);
         return kernel.fs.Node.create_file(file);
     }
 
@@ -289,6 +299,7 @@ pub const Ext4File = interface.DeriveFromBase(kernel.fs.IFile, struct {
             self._buffer = null;
         }
         _ = lwext4.ext4_fclose(&self._file);
+        ext4fs.note_close(self._allocator, self._open_inode);
         // The last holder letting go writes the volume's dirty blocks.
         if (self._write_back) ext4fs.hold_write_back(&self._mount_point, false);
         self._allocator.free(self._name);
