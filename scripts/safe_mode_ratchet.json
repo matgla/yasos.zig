@@ -11,7 +11,7 @@
     },
     "apps/fbdemo": {
       "errors": 17,
-      "warnings": 9
+      "warnings": 10
     },
     "apps/fdisk": {
       "errors": 102,
@@ -39,14 +39,14 @@
     },
     "apps/more": {
       "errors": 43,
-      "warnings": 24
+      "warnings": 26
     },
     "apps/pioasm": {
-      "errors": 372,
-      "warnings": 60
+      "errors": 373,
+      "warnings": 63
     },
     "apps/prun": {
-      "errors": 16,
+      "errors": 17,
       "warnings": 24
     },
     "apps/ptracetest": {
@@ -55,7 +55,7 @@
     },
     "apps/rzsz": {
       "errors": 112,
-      "warnings": 88
+      "warnings": 89
     },
     "apps/sdbench": {
       "errors": 28,
@@ -79,31 +79,31 @@
     },
     "apps/yaffdump": {
       "errors": 297,
-      "warnings": 255
+      "warnings": 256
     },
     "apps/yasdisk": {
       "errors": 82,
       "warnings": 225
     },
     "apps/yasvi": {
-      "errors": 4896,
-      "warnings": 6772
+      "errors": 4897,
+      "warnings": 6779
     },
     "apps/zig": {
       "errors": 129,
       "warnings": 109
     },
     "libs/libc": {
-      "errors": 581,
-      "warnings": 631
+      "errors": 610,
+      "warnings": 651
     },
     "libs/libdl": {
       "errors": 0,
       "warnings": 0
     },
     "libs/libm": {
-      "errors": 119,
-      "warnings": 25
+      "errors": 123,
+      "warnings": 29
     },
     "libs/pthread": {
       "errors": 0,
@@ -115,7 +115,7 @@
     },
     "libs/yasos_curses": {
       "errors": 109,
-      "warnings": 149
+      "warnings": 151
     }
   },
   "flags": {
