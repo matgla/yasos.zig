@@ -29,6 +29,8 @@ from .timing import (
     add as add_timing,
 )
 from .profiling import profiling_enabled, extract_profile_lines, record_profile, write_results_line
+import ast
+import contextlib
 import random
 import time
 from dataclasses import dataclass, replace
@@ -352,6 +354,8 @@ COMPILE_TIMEOUT_TESTS = {
     "bug_sso_be_runtime_byte_order.c": 30,
     # 73 macro-generated functions; no single hot pass, -O2 just overruns ~6 s
     "886_struct_arg_copy_live_regs.c": 30,
+    # some 340 functions of one compare each: over 14 s at 150 MHz
+    "bug_cmp_quotient_fold.c": 60,
     # 1100 macro-generated functions, each in its own section
     "bug_link_many_function_sections.c": 120,
     # gcc-torture compile: macro/argument-count stress files
@@ -987,25 +991,137 @@ IR_MULTI_FILE_SOURCES = {
 }
 
 
-# Extra flags for IR tests, mirroring how test_qemu.py builds them.
+ir_tests_path = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../libs/tinycc/tests/ir_tests"))
+
+
+def _host_suite_lists():
+    """The literal lists of the host suite (test_qemu.py), read without importing it.
+
+    It is the one place that says how an IR test is built and what it returns;
+    a copy kept here fell behind with every test added there.
+    """
+    lists = {}
+    tree = ast.parse((Path(ir_tests_path) / "test_qemu.py").read_text())
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+            try:
+                lists[node.targets[0].id] = ast.literal_eval(node.value)
+            except ValueError:
+                pass  # computed at import: not one of the lists below
+    return lists
+
+
+_HOST_SUITE = _host_suite_lists() if os.path.exists(ir_tests_path) else {}
+
+# Extra flags for IR tests: test_qemu.py's own, and those its special test
+# functions add.
 IR_EXTRA_CFLAGS = {
+    **{name: tuple(shlex.split(flags)) for name, flags in _HOST_SUITE.get("TEST_FILE_CFLAGS", {}).items()},
     # the GNU extern inline semantics the test exercises need gnu89 inline
     "bug_regpair_extern_inline.c": ("-fgnu89-inline",),
     # the hooks it counts exist only with the flag (test_instrument_functions.py)
     "bug_instrument_functions_exit.c": ("-finstrument-functions",),
     # test_qemu.py test_wrapv: the expected values are the wrapping ones
     "949_vrp_upper_wrapv.c": ("-fwrapv",),
+    # nan() and nanf() of a tag not known at compile time; the host image has libm
+    "1043_builtins_bswap_expect_cimag_nan.c": ("-lm",),
 }
 
 
 # IR tests whose .expect is split into [TAG] sections, each built with -DTAG.
-IR_TAGGED_TESTS = {
-    "bug_union_cast_member_type_errors.c",
-    "bug_union_fam_init_shared_struct_type_errors.c",
-    "bug_member_access_non_struct_errors.c",
-    "bug_struct_nesting_error_cleanup.c",
-    "bug_asm_int64_no_reg_pair_errors.c",
+IR_TAGGED_TESTS = {name for name in _HOST_SUITE.get("TAGGED_TEST_FILES", ()) if "/" not in name}
+
+# The status of a process the kernel ended after a fault.
+EXIT_CODE_KILLED = 255
+
+# IR tests that end with a status of their own (a .expect may say it too).
+IR_EXIT_CODES = {
+    name: code[0] if isinstance(code, tuple) else code  # (code, timeout)
+    for name, code, *_ in _HOST_SUITE.get("TEST_FILES", ())
+    if isinstance(name, str)
 }
+# A failed yasc check ends the program: the host's bare-metal image reports 1,
+# YasOS the status of the kill.
+IR_EXIT_CODES.update(
+    dict.fromkeys(
+        ("bug_yasc_const_enum_slice_reports.c", "bug_yasc_enum_cast_traps.c", "bug_yasc_sentinel_rhs.c"),
+        EXIT_CODE_KILLED,
+    )
+)
+
+# `[compile-error TEXT]` in an .expect: the program must be rejected, with TEXT
+# in the diagnostics, and nothing runs.
+IR_COMPILE_ERROR_PATTERN = re.compile(r"^\[compile-error (.+)\]$")
+
+# IR tests of the bare-metal image that say nothing about a YasOS program.
+IR_NATIVE_SKIP = {
+    **dict.fromkeys(
+        (
+            "1074_mul_deref_const_addr.c",
+            "1075_mul_add_fuse_deref_const.c",
+            "1157_dead_loop_guarded_addr.c",
+            "1161_deref_indexed_deref_const_offset.c",
+            "bug_licm_volatile_reads.c",
+            "bug_put_got_local_abs_branch.c",
+            "bug_sccp_load_through_var_pointer.c",
+            "bug_sccp_store_through_var_pointer.c",
+            "bug_subs_eq_deref_const.c",
+        ),
+        "uses fixed addresses (vector table, SysTick, the board's RAM) a YasOS process may not touch",
+    ),
+    **dict.fromkeys(
+        (
+            "1010_asm_org_thumb_func_symbol.c",
+            "1057_asm_pending_set_thumb_func_off_by_one.c",
+            "1091_coalesce_split_text_func_align.c",
+            "1123_asm_pending_set_thumb_func_regression.c",
+            "bug_thm_pc12_thumb_bit.c",
+        ),
+        "computes with the address of a function, which in a YAFF module is its thunk's",
+    ),
+    **dict.fromkeys(
+        (
+            "1051_c23_attrs_and_chk_builtins.c",
+            "1089_chk_builtin_fixed_args.c",
+            "1175_cse_eq_vreg_deref_memory_store.c",
+            "bug_builtin_libcall_args.c",
+        ),
+        "calls functions of newlib or glibc (__*_chk, __isnanf, bzero) YasOS libc does not have",
+    ),
+}
+
+# What the device tcc says to an IR test it cannot build for YasOS by design.
+IR_UNSUPPORTED_DIAGNOSTIC = re.compile(
+    r"YAFF output cannot represent allocated section"
+    r"|movw/movt of the address of '[^']*' in a YAFF module"
+    r"|'t' needs a target with a VFP unit"
+    r"|missing features: vfp_"
+)
+
+HARD_FLOAT_PRAGMA = re.compile(r"^\s*#pragma comment\(option,.*-mfloat-abi=hard", re.MULTILINE)
+
+
+def _ir_expectation(filename):
+    """What the harness must see of FILENAME, as TccTestCase fields."""
+    lines, exit_code = load_expect_file(filename, ir_tests_path)
+    errors = [m.group(1) for m in map(IR_COMPILE_ERROR_PATTERN.match, lines) if m]
+    if errors:
+        return {
+            "expected_lines": (),
+            "expected_compile_failure": True,
+            "expected_error_patterns": tuple(re.escape(error) for error in errors),
+        }
+    return {"expected_lines": lines, "expected_exit_code": exit_code or IR_EXIT_CODES.get(filename, 0)}
+
+
+def _ir_skip_reason(filename):
+    source = Path(ir_tests_path) / filename
+    reason = _native_skip_reason(source)
+    if reason is None and filename in IR_NATIVE_SKIP:
+        reason = "Native target skip: " + IR_NATIVE_SKIP[filename]
+    if reason is None and HARD_FLOAT_PRAGMA.search(source.read_text(errors="replace")):
+        reason = "Native target skip: hard-float program; device userspace is softfp and the loader rejects it"
+    return reason
 
 
 def build_ir_test_cases():
@@ -1057,7 +1173,8 @@ def build_ir_test_cases():
                 sources=IR_MULTI_FILE_SOURCES.get(filename, (filename,)),
                 cflags=cflags,
                 source_dir=ir_tests_path,
-                skip_reason=_native_skip_reason(Path(ir_tests_path) / filename),
+                skip_reason=_ir_skip_reason(filename),
+                **_ir_expectation(filename),
                 xfail_reason=IR_TESTS_XFAIL.get((filename, opt_level)),
                 timeout=COMPILE_TIMEOUT_TESTS.get(filename),
                 compile_stack_kib=_compile_stack_kib(Path(ir_tests_path) / filename),
@@ -2502,6 +2619,10 @@ def compile_testcase(testcase, session, timing=None, current_item_id=None, temp_
                 runtime_expected_lines.append(expected_line)
 
         compile_output = "\n".join(filtered_compile_lines)
+        if compile_status == 1 and not testcase.expected_compile_failure and testcase.source_dir == ir_tests_path:
+            unsupported = IR_UNSUPPORTED_DIAGNOSTIC.search(compile_output)
+            if unsupported:
+                pytest.skip(f"Native target skip: {unsupported.group(0)}")
         if compile_status != 0 and not testcase.expected_compile_failure:
             # Expected-failure cases are excluded because some of them test the
             # missing-include diagnostic on purpose.
@@ -2630,11 +2751,15 @@ def compile_testcase(testcase, session, timing=None, current_item_id=None, temp_
             data_lines = output_lines + [line for line in data_lines if line.startswith(EXIT_MARKER_PREFIX)]
             run_aborted = run_state["reason"] is not None
         else:
-            session.write_command(f"{run_command}; echo {EXIT_MARKER_PREFIX}$?")
-            _t_execute = start_timer()
-            data_lines, run_aborted = session.wait_for_prompt_streaming(
-                _validate_run_line, timeout=_run_silence_timeout(session, testcase)
-            )
+            # A program that is to be killed makes the kernel print a fault
+            # report, which otherwise reads as a dead target.
+            killed = expected_exit_code == EXIT_CODE_KILLED
+            with session.expect_process_fault() if killed else contextlib.nullcontext():
+                session.write_command(f"{run_command}; echo {EXIT_MARKER_PREFIX}$?")
+                _t_execute = start_timer()
+                data_lines, run_aborted = session.wait_for_prompt_streaming(
+                    _validate_run_line, timeout=_run_silence_timeout(session, testcase)
+                )
             if timing is not None:
                 timing.execute_ms = elapsed_ms(_t_execute)
                 attach_loader_timing(timing, getattr(session, "log_path", ""), output_binary)
@@ -2686,7 +2811,6 @@ def compile_testcase(testcase, session, timing=None, current_item_id=None, temp_
                 session.wait_for_prompt_except_logs()
 
 path = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../libs/tinycc/tests/tests2"))
-ir_tests_path = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../libs/tinycc/tests/ir_tests"))
 gcc_testsuite_path = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../libs/tinycc/tests/gcctestsuite"))
 gcc_compile_path = os.path.join(gcc_testsuite_path, "gcc-testsuite/gcc/testsuite/gcc.c-torture/compile")
 gcc_execute_path = os.path.join(gcc_testsuite_path, "gcc-testsuite/gcc/testsuite/gcc.c-torture/execute")

@@ -80,11 +80,13 @@ jobs:
       # 2026-12-14: 2300000 -> 2500000. Accumulated growth the gate never saw
       # (earlier jobs failed before it): the review/bugfix batches' correctness
       # fixes, half floats. 2458368.
+      # 2026-12-27: 2500000 -> 2650000. The last bug reports: _Float16 constants
+      # of their own type, linker script expressions, more checks. 2584960.
       - name: tcc .text size gate
         if: always()
         shell: bash
         run: |
-          BUDGET=2500000
+          BUDGET=2650000
           ELF=libs/tinycc/bin/armv8m-tcc.elf
           # Also covers the known "build_rootfs.sh exits 0 when make failed" trap:
           # without this, a missing ELF would silently skip the gate.
