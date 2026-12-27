@@ -103,6 +103,9 @@ double remainder(double x, double y);
 double copysign(double x, double y);
 double modf(double value, double *iptr);
 
+// A quiet NaN; the tag says which one, here all are the same (as strtod's)
+double nan(const char *tagp);
+
 // Float variants
 float sinf(float x);
 float cosf(float x);
@@ -131,6 +134,7 @@ float fmodf(float x, float y);
 float remainderf(float x, float y);
 float copysignf(float x, float y);
 float modff(float value, float *iptr);
+float nanf(const char *tagp);
 
 // Long double variants
 long double sinl(long double x);
@@ -160,6 +164,7 @@ long double fmodl(long double x, long double y);
 long double remainderl(long double x, long double y);
 long double copysignl(long double x, long double y);
 long double modfl(long double value, long double *iptr);
+long double nanl(const char *tagp);
 
 // Mathematical constants (if not already defined)
 #ifndef M_PI

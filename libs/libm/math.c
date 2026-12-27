@@ -588,6 +588,13 @@ double modf(double value, double *iptr) {
   return value - ip;
 }
 
+double nan(const char *tagp) {
+  (void)tagp;
+  math_double_bits b;
+  b.bits = 0x7ff8000000000000ULL;
+  return b.value;
+}
+
 // ============================================================================
 // Float variants (cast to double and back)
 // ============================================================================
@@ -699,6 +706,10 @@ float modff(float value, float *iptr) {
   return frac;
 }
 
+float nanf(const char *tagp) {
+  return (float)nan(tagp);
+}
+
 // ============================================================================
 // Long double variants (cast to double and back)
 // ============================================================================
@@ -808,4 +819,8 @@ long double modfl(long double value, long double *iptr) {
   long double frac = (long double)modf((double)value, &ip);
   *iptr = (long double)ip;
   return frac;
+}
+
+long double nanl(const char *tagp) {
+  return (long double)nan(tagp);
 }
