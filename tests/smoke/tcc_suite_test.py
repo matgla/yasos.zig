@@ -1094,7 +1094,7 @@ IR_NATIVE_SKIP = {
 IR_UNSUPPORTED_DIAGNOSTIC = re.compile(
     r"YAFF output cannot represent allocated section"
     r"|movw/movt of the address of '[^']*' in a YAFF module"
-    r"|'t' needs a target with a VFP unit"
+    r"|'[tw]' needs a target with a VFP unit"
     r"|missing features: vfp_"
 )
 
