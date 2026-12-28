@@ -123,7 +123,9 @@ const Ctx = struct {
     /// A compile.  -ccompat: tcc is safe by default (yasc, unsafe C as
     /// errors); the Zig C backend's output and the runtime are regular C.
     fn base(ctx: *Ctx, opt: []const u8) Cmd {
-        return ctx.cmd(&.{ "-ccompat", opt, "-fno-pic", "-ffunction-sections", "-fdata-sections" });
+        // -Wcross-tu, on for a .yc unit, records the source's absolute path in
+        // the object: the same build elsewhere, on the board, would differ.
+        return ctx.cmd(&.{ "-ccompat", "-Wno-cross-tu", opt, "-fno-pic", "-ffunction-sections", "-fdata-sections" });
     }
 
     fn depfile(ctx: *Ctx, c: Cmd) void {
