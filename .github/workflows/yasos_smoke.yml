@@ -13,8 +13,7 @@ jobs:
   # (~45 min) in series. It no longer does: the hardware chain starts at the
   # same time, so the run is now max(qemu, build + hardware) -- roughly the
   # hardware leg alone. The cost of dropping the gate is that a QEMU-visible
-  # break still burns a board run; the board is a single self-hosted runner, so
-  # that is board time, not cloud money.
+  # break still burns a board run: board time, not cloud money.
   qemu_gate:
     runs-on: ubuntu-latest
     container:
@@ -257,8 +256,9 @@ jobs:
     steps:
       # A container of a job that was cancelled may still be writing here, and rm
       # then fails with "Directory not empty". run_container.sh removes it within
-      # seconds; this does not depend on that. One runner, one job at a time: any
-      # container on this workspace is a leftover.
+      # seconds; this does not depend on that. Each runner has its own workspace
+      # and does one job at a time: any container on this one is a leftover, and
+      # the other runner's job is left alone.
       - &cleanup_workspace
         name: Cleanup workspace
         run: |
@@ -329,8 +329,10 @@ jobs:
   # object equal to the host cross's), and the tcc it built rebuilds itself to a
   # byte-identical fixpoint (scripts/tcc_selfhost.py, stage 3; it holds by identity,
   # and stage 3 is skipped, when that tcc is the rootfs tcc byte for byte).  Same
-  # package as hardware_smoke, so hw_flash.sh finds it already on the board and only
-  # resets it; the single board runner runs the two one after the other.
+  # package as hardware_smoke.  The Pi has two runners and pool ci two boards: the
+  # two jobs run at the same time, or one after the other while a board is reserved
+  # or only one runner is up (hw_flash.sh then finds the package on the board and
+  # only resets it).
   hardware_selfhost:
     needs: build_hw
     runs-on: [self-hosted, pimoroni_pico_plus2]

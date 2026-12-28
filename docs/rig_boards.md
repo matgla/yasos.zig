@@ -129,9 +129,16 @@ The hardware jobs in `.github/workflows/yasos_smoke.yml` run their board step
 as `boards.py run --pool ci -- make ...`. `scripts/run_container.sh` then
 passes only that board's UART into the container, along with the probe
 variables and the openocd override. To pin a runner to one board, set
-`YASOS_BOARD=<name>` in its `~/actions-runner/.env`. A second CI board needs
-only `register c --pool ci`, plus a second runner service if two jobs should
-run at once.
+`YASOS_BOARD=<name>` in its `.env`. Another CI board needs only
+`register c --pool ci`.
+
+A runner does one job at a time, so jobs run side by side only with a runner
+for each. The Pi has two for this repository, both labelled
+`pimoroni_pico_plus2`: `~/actions-runner` and
+`~/actions-runner/github_runners/yasos-2`, each with its own workspace and
+systemd service (`systemctl list-units 'actions.runner.*'`). With both boards free, `hardware_smoke` and
+`hardware_selfhost` run at once; with one reserved, the second job waits for
+the board.
 
 ### Tools that know nothing of the registry
 
