@@ -1543,7 +1543,10 @@ def remote_output_path(filename, testcase=None):
 #   * the map is PREBUILT on the host -- every source every collected test case
 #     could upload, hashed in one pass (``_corpus_source_hashes``);
 #   * it lives in ``.cache/smoke_source_manifest.json`` (the remote-runner rsync
-#     excludes ``.cache/``, so it survives on the runner), with a witness token
+#     excludes ``.cache/``, so it survives on the runner) -- or, for a board
+#     taken with scripts/rig/boards.py, in that board's state directory, which
+#     every checkout on the rig shares and a CI job's workspace cleanup does not
+#     touch -- with a witness token
 #     holding the sha256 OF THAT MAP at ``/root/ci/sources/.smoke_manifest_id``;
 #   * one ``cat`` of the token at the first upload of a session says whether the
 #     device is still in the state the map describes. If it is, the whole map
@@ -1582,10 +1585,19 @@ def remote_output_path(filename, testcase=None):
 # starts one QEMU per worker), so each one keeps its own map rather than racing
 # the others for a shared file that could only ever describe one of the devices.
 _XDIST_WORKER = os.environ.get("PYTEST_XDIST_WORKER", "").strip()
-SOURCE_MANIFEST_PATH = REPO_ROOT / ".cache" / (
-    f"smoke_source_manifest.{_XDIST_WORKER}.json" if _XDIST_WORKER
-    else "smoke_source_manifest.json"
-)
+
+
+def source_manifest_path(environ, worker=""):
+    """Where the host keeps the map: with the board it describes, if known."""
+    state = environ.get("YASOS_BOARD_STATE", "").strip()
+    directory = pathlib.Path(state) if state else REPO_ROOT / ".cache"
+    return directory / (
+        f"smoke_source_manifest.{worker}.json" if worker
+        else "smoke_source_manifest.json"
+    )
+
+
+SOURCE_MANIFEST_PATH = source_manifest_path(os.environ, _XDIST_WORKER)
 REMOTE_MANIFEST_ID_PATH = posixpath.join(REMOTE_SOURCES_ROOT, ".smoke_manifest_id")
 REMOTE_MANIFEST_CHECK_PATH = posixpath.join(REMOTE_SOURCES_ROOT, ".smoke_manifest")
 SOURCE_MANIFEST_VERSION = 1
@@ -1941,6 +1953,14 @@ def _push_corpus_to_device(session, corpus, witnessed):
         f"pushing {len(transfers)} of {len(corpus)} sources "
         f"({total_bytes // 1024} KiB) as one archive"
     )
+
+    if witnessed:
+        # From here on the card no longer matches the map. If this run dies
+        # before the new token is written, the old one must not go on vouching
+        # for files that were replaced: a later run of an older commit would
+        # compile the newer copies.
+        session.write_command("rm -f " + shlex.quote(REMOTE_MANIFEST_ID_PATH))
+        session.wait_for_prompt_except_logs(timeout=COMPILE_TIMEOUT)
 
     started = time.monotonic()
     last_report = [started]

@@ -110,6 +110,13 @@ Only jobs run with `--keeps-state` keep those records up to date
 recording it (a CI job, a manual openocd), so taking the board without the flag
 deletes the records, and the next run flashes.
 
+The smoke suite keeps its source map there too (`smoke_source_manifest.json`):
+what the card holds under `/root/ci/sources`. CI and your own runs share it, so
+a run sends only the sources that changed instead of unpacking all 6000 on the
+card (7 minutes). A token on the card holds the map's hash. With another card in
+the slot, or after an interrupted transfer, the two do not match and everything
+is sent again. `scripts/run_container.sh` mounts the directory into the container.
+
 ### From the PC
 
 - `scripts/remote_smoke_tui.py`: the **Rig board** field (`auto` by default),

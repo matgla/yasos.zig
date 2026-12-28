@@ -78,6 +78,11 @@ if [[ -n "${YASOS_PROBE_SERIAL:-}" && "$(uname)" != "Darwin" ]]; then
         CONTAINER_BOARD_ENV="-e SERIAL_DEVICE=$uart"
     fi
     CONTAINER_BOARD_ENV="$CONTAINER_BOARD_ENV -e YASOS_BOARD -e YASOS_BOARD_TYPE -e YASOS_PROBE_SERIAL -e YASOS_POWER_PORTS"
+    # What the board holds, kept across jobs: the smoke suite's source map, so
+    # that it sends only the sources that changed since the last run.
+    if [[ -d "${YASOS_BOARD_STATE:-}" ]]; then
+        CONTAINER_BOARD_ENV="$CONTAINER_BOARD_ENV -v $YASOS_BOARD_STATE:/opt/yasos-board-state -e YASOS_BOARD_STATE=/opt/yasos-board-state"
+    fi
     if [[ -n "${OPENOCD_SCRIPTS:-}" ]]; then
         CONTAINER_BOARD_ENV="$CONTAINER_BOARD_ENV -v $OPENOCD_SCRIPTS:/opt/yasos-rig-openocd:ro -e OPENOCD_SCRIPTS=/opt/yasos-rig-openocd"
     fi
