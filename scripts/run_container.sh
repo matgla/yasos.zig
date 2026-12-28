@@ -101,5 +101,23 @@ if [[ -z "$CONTAINER_INTERACTIVE" && -z "$COMMAND" ]]; then
     exit 1
 fi
 
-podman run $CONTAINER_MOUNT_UART $CONTAINER_BOARD_ENV --userns=keep-id -v $(pwd):/workspace ${CONTAINER_INTERACTIVE} -w /workspace matgla/yasos.zig:${CONTAINER_VERSION} ${COMMAND}
+CONTAINER_NAME="yasos-$$-$(date +%s)"
 
+# The container is not a child of `podman run`: a cancelled CI job (or a lost ssh
+# session) kills this script and the client, and the tests went on in the next
+# job's workspace, on a board whose lock was already free. A guard outside this
+# process tree waits on a pipe that only this script holds open; if it closes
+# without the "done" below, the guard removes the container. It inherits the
+# board's lock (scripts/rig/boards.py run), so the board stays taken until then.
+# RUNNER_TRACKING_ID is how the CI runner finds a job's processes to kill.
+if command -v setsid >/dev/null; then
+    exec 9> >(exec setsid -f env -u RUNNER_TRACKING_ID bash -c '
+        read -r _ || podman rm --force --ignore --time 3 "$1"' guard "$CONTAINER_NAME" >/dev/null 2>&1)
+else
+    exec 9>/dev/null
+fi
+
+podman run --rm --name "$CONTAINER_NAME" $CONTAINER_MOUNT_UART $CONTAINER_BOARD_ENV --userns=keep-id -v $(pwd):/workspace ${CONTAINER_INTERACTIVE} -w /workspace matgla/yasos.zig:${CONTAINER_VERSION} ${COMMAND} 9>&-
+rc=$?
+echo "done" >&9
+exit $rc

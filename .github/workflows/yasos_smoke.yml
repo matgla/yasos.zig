@@ -255,8 +255,14 @@ jobs:
     needs: build_hw
     runs-on: [self-hosted, pimoroni_pico_plus2]
     steps:
-      - name: Cleanup workspace
+      # A container of a job that was cancelled may still be writing here, and rm
+      # then fails with "Directory not empty". run_container.sh removes it within
+      # seconds; this does not depend on that. One runner, one job at a time: any
+      # container on this workspace is a leftover.
+      - &cleanup_workspace
+        name: Cleanup workspace
         run: |
+          podman ps -q --filter "volume=$GITHUB_WORKSPACE" | xargs -r podman rm --force --ignore --time 3
           rm -rf "$GITHUB_WORKSPACE"
           mkdir -p "$GITHUB_WORKSPACE"
       - uses: actions/checkout@v7
@@ -329,10 +335,7 @@ jobs:
     needs: build_hw
     runs-on: [self-hosted, pimoroni_pico_plus2]
     steps:
-      - name: Cleanup workspace
-        run: |
-          rm -rf "$GITHUB_WORKSPACE"
-          mkdir -p "$GITHUB_WORKSPACE"
+      - *cleanup_workspace
       - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
@@ -374,10 +377,7 @@ jobs:
     needs: build_hw_zig
     runs-on: [self-hosted, pimoroni_pico_plus2]
     steps:
-      - name: Cleanup workspace
-        run: |
-          rm -rf "$GITHUB_WORKSPACE"
-          mkdir -p "$GITHUB_WORKSPACE"
+      - *cleanup_workspace
       - uses: actions/checkout@v7
       - name: Download hardware zig package
         uses: actions/download-artifact@v8

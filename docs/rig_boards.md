@@ -52,6 +52,11 @@ boards.py run --pool ci -- make ...         # first free board of pool ci
 boards.py run --board auto -- CMD           # first free board of pool dev, dedicated first
 ```
 
+A command that runs in a container (`scripts/run_container.sh`) keeps the lock
+until the container is gone, also when the job is cancelled or the ssh session
+is lost: the script then removes the container, which `podman run` alone leaves
+running on the board.
+
 ### Reserving a board
 
 ```bash
