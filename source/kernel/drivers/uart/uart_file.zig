@@ -458,10 +458,7 @@ pub fn UartFile(comptime UartType: anytype) type {
                             termios.c_cflag = 0;
                             termios.c_lflag = 0;
                             termios.c_line = 0;
-                            termios.c_cc[0] = 0;
-                            termios.c_cc[1] = 0;
-                            termios.c_cc[2] = 0;
-                            termios.c_cc[3] = 0;
+                            @memset(&termios.c_cc, 0);
                             termios.c_cc[c.VINTR] = interrupt_char;
                             if (isig) termios.c_lflag |= c.ISIG;
                             termios.c_cc[c.VTIME] = self._read_timeout;
@@ -484,6 +481,8 @@ pub fn UartFile(comptime UartType: anytype) type {
                             const ws: *c.struct_winsize = @ptrCast(@alignCast(termios_arg));
                             ws.*.ws_row = 24;
                             ws.*.ws_col = 80;
+                            ws.*.ws_xpixel = 0;
+                            ws.*.ws_ypixel = 0;
                             return 0;
                         },
                         c.FIONREAD => {
@@ -732,17 +731,35 @@ test "UartFile.Ioctl.TCSETS.ShouldSetEchoMode" {
     try std.testing.expect(file.data()._echo);
 }
 
+test "UartFile.Ioctl.TCGETS.ShouldWriteEveryControlCharacter" {
+    MockUart.reset();
+    defer MockUart.reset();
+
+    var file = TestUartFile.InstanceType.create(std.testing.allocator, "uart0");
+    var termios: c.termios = undefined;
+    @memset(std.mem.asBytes(&termios), 0xaa);
+
+    try std.testing.expectEqual(@as(i32, 0), file.data().ioctl(c.TCGETS, @ptrCast(&termios)));
+    for (termios.c_cc, 0..) |value, i| {
+        if (i == c.VINTR or i == c.VMIN or i == c.VTIME) continue;
+        try std.testing.expectEqual(@as(u8, 0), value);
+    }
+}
+
 test "UartFile.Ioctl.TIOCGWINSZ.ShouldReturnWindowSize" {
     MockUart.reset();
     defer MockUart.reset();
 
     var file = TestUartFile.InstanceType.create(std.testing.allocator, "uart0");
     var ws: c.struct_winsize = undefined;
+    @memset(std.mem.asBytes(&ws), 0xaa);
 
     const result = file.data().ioctl(c.TIOCGWINSZ, @ptrCast(&ws));
     try std.testing.expectEqual(@as(i32, 0), result);
     try std.testing.expectEqual(@as(c_ushort, 24), ws.ws_row);
     try std.testing.expectEqual(@as(c_ushort, 80), ws.ws_col);
+    try std.testing.expectEqual(@as(c_ushort, 0), ws.ws_xpixel);
+    try std.testing.expectEqual(@as(c_ushort, 0), ws.ws_ypixel);
 }
 
 test "UartFile.Ioctl.ShouldReturnErrorForInvalidOp" {

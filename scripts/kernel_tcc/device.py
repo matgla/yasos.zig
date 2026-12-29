@@ -119,6 +119,10 @@ class Plan:
         for d in deps:
             for p in parse_depfile(d):
                 p = os.path.normpath(os.path.join(self.root, p))
+                # An import's interface, built beside its source for this compile
+                # and gone since: the depfile names the source too.
+                if p.endswith(".ymi") and not os.path.exists(p):
+                    continue
                 if p not in inputs:
                     inputs.append(p)
         return {"argv": argv, "inputs": inputs, "outputs": outputs}

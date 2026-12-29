@@ -366,14 +366,16 @@ int statx(int dirfd, const char *path, unsigned int flags, unsigned int mask,
 
 /* Positional and vectored I/O, spelled out in terms of what YasOS has. The
  * p-variants save and restore the file offset rather than leaving it moved,
- * which is the whole contract callers rely on. */
+ * which is the whole contract callers rely on. Zig's off_t is 64-bit, the
+ * libc's pread / pwrite take a 32-bit one: zig_c_prelude.h renames Zig's calls
+ * to these. */
 
 struct yz_iovec {
   void *iov_base;
   size_t iov_len;
 };
 
-ssize_t pread(int fd, void *buf, size_t count, int64_t offset) {
+ssize_t yz_pread64(int fd, void *buf, size_t count, int64_t offset) {
   off_t saved = lseek(fd, 0, SEEK_CUR);
   ssize_t n;
   if (saved < 0)
@@ -385,7 +387,7 @@ ssize_t pread(int fd, void *buf, size_t count, int64_t offset) {
   return yz_trace("pread", n);
 }
 
-ssize_t pwrite(int fd, const void *buf, size_t count, int64_t offset) {
+ssize_t yz_pwrite64(int fd, const void *buf, size_t count, int64_t offset) {
   off_t saved = lseek(fd, 0, SEEK_CUR);
   ssize_t n;
   if (saved < 0)
@@ -549,8 +551,6 @@ static void yz_stub_called(const char *name, int *reported) {
 YZ_ENOSYS_STUB(fchdir, (int fd))
 YZ_ENOSYS_STUB(fork, (void))
 YZ_ENOSYS_STUB(setpgid, (int pid, int pgid))
-YZ_ENOSYS_STUB(setregid, (unsigned int r, unsigned int e))
-YZ_ENOSYS_STUB(setreuid, (unsigned int r, unsigned int e))
 YZ_ENOSYS_STUB(accept4, (int s, void *a, void *l, int f))
 YZ_ENOSYS_STUB(listen, (int s, int backlog))
 YZ_ENOSYS_STUB(socketpair, (unsigned int d, unsigned int t, unsigned int p,

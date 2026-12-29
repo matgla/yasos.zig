@@ -29,6 +29,8 @@ from .timing import (
     add as add_timing,
 )
 from .profiling import profiling_enabled, extract_profile_lines, record_profile, write_results_line
+import ast
+import contextlib
 import random
 import time
 from dataclasses import dataclass, replace
@@ -212,6 +214,18 @@ NATIVE_TARGET_SKIP_TESTS = {
     "bug_asm_label_static_toplevel_asm": "top-level asm .word of a symbol in .text: YAFF rejects R_ARM_ABS32 outside data",
     # the host test builds abi_hfa_b.c with arm-none-eabi-gcc; no gcc on the device
     "abi_hfa_main": "gcc-built companion object (HFA interop)",
+    # the host test builds yasc_src_gcc.c with arm-none-eabi-gcc (test_yasc_src_gcc_interop)
+    "yasc_src_gcc_main": "gcc-built companion object (yasc_src interop)",
+    # #pragma comment(option, "-mfloat-abi=hard"): the loader rejects the program
+    "1000_struct_arg_split_later_arg_redefines_word": "hard-float ABI test; device userspace is softfp",
+    "yasc_module_cycle_main": "yasc modules: built in two steps (host suite: test_yasc_module_cycle_run)",
+    "bug_bitint_wide": "_BitInt wider than 64 is not implemented (strict xfail in the host suite)",
+    # 10000 nested structs, as compile/limits-structnest: MiBs of compiler stack
+    "bug_struct_nesting_deep": "compile-time process stack overflow on target",
+    "1007_asm_balign_pads_code_with_zeros": "allocated section of its own name: YAFF has no place for it",
+    "harness_custom_section_data": "allocated section of its own name: YAFF has no place for it",
+    "1008_asm_file_directive_keeps_strings": "allocated section of its own name: YAFF has no place for it",
+    "1008_asm_long_symbol_plus_const": "ldr r0, =sym in .text: YAFF rejects R_ARM_ABS32 outside data",
     # naked asm returning in s0-s3: AAPCS-VFP only; device userspace is softfp
     "fp_hard_hfa_ret_regs_exec": "hard-float ABI test; device userspace is softfp",
     # cpsid/msr PRIMASK/BASEPRI are ignored (and mrs reads 0) in unprivileged thread mode
@@ -241,6 +255,9 @@ NATIVE_TARGET_SKIP_TESTS = {
     # 16384 macro-expanded cleanup blocks need ~60MB of compiler heap (host
     # measurement); the whole on-target process pool is ~7MB → genuine OOM.
     "115_cleanup_macro_unroll": "compile-time OOM: needs ~60MB heap, target pool is 7MB",
+    # > 65536 calls in one function, to wrap the 16-bit call id: the device's
+    # small IR stops at 65536 operands first ("function too large", by design)
+    "bug_yf_call_id_wrap": "needs > 65536 IR operands in a function; the device's small IR holds 65536",
     # ---- RP2350 DCP: no subnormal support in the compare ----
     # Doubles are compared with the DCP's WXUP/WYUP/ADD0/RCMP sequence (exactly
     # what pico-sdk's dcp_dcmp_m emits), and WXUP flushes a subnormal to zero.
@@ -307,6 +324,7 @@ COMPILE_STACK_KIB_TESTS = {
     # 26 KiB, depth 4 needs 36 KiB, so the 32 KiB default STKOFs; -O1 stays at
     # 24 KiB at any depth.
     "711_nested_funcs_grow_while_compiling": 64,
+    # ~thousands of nested struct levels: the parser's recursion overflows 32 KiB
     # Still skipped (NATIVE_TARGET_SKIP_TESTS): limits-exprparen and
     # limits-structnest need ~8 MiB of compiler stack on the host, far above
     # the 1 MiB CONFIG_PROCESS_MAX_STACK_SIZE hard limit; limits-declparen
@@ -336,6 +354,8 @@ COMPILE_TIMEOUT_TESTS = {
     "bug_sso_be_runtime_byte_order.c": 30,
     # 73 macro-generated functions; no single hot pass, -O2 just overruns ~6 s
     "886_struct_arg_copy_live_regs.c": 30,
+    # some 340 functions of one compare each: over 14 s at 150 MHz
+    "bug_cmp_quotient_fold.c": 60,
     # 1100 macro-generated functions, each in its own section
     "bug_link_many_function_sections.c": 120,
     # gcc-torture compile: macro/argument-count stress files
@@ -971,20 +991,137 @@ IR_MULTI_FILE_SOURCES = {
 }
 
 
-# Extra flags for IR tests, mirroring how test_qemu.py builds them.
+ir_tests_path = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../libs/tinycc/tests/ir_tests"))
+
+
+def _host_suite_lists():
+    """The literal lists of the host suite (test_qemu.py), read without importing it.
+
+    It is the one place that says how an IR test is built and what it returns;
+    a copy kept here fell behind with every test added there.
+    """
+    lists = {}
+    tree = ast.parse((Path(ir_tests_path) / "test_qemu.py").read_text())
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+            try:
+                lists[node.targets[0].id] = ast.literal_eval(node.value)
+            except ValueError:
+                pass  # computed at import: not one of the lists below
+    return lists
+
+
+_HOST_SUITE = _host_suite_lists() if os.path.exists(ir_tests_path) else {}
+
+# Extra flags for IR tests: test_qemu.py's own, and those its special test
+# functions add.
 IR_EXTRA_CFLAGS = {
+    **{name: tuple(shlex.split(flags)) for name, flags in _HOST_SUITE.get("TEST_FILE_CFLAGS", {}).items()},
     # the GNU extern inline semantics the test exercises need gnu89 inline
     "bug_regpair_extern_inline.c": ("-fgnu89-inline",),
     # the hooks it counts exist only with the flag (test_instrument_functions.py)
     "bug_instrument_functions_exit.c": ("-finstrument-functions",),
+    # test_qemu.py test_wrapv: the expected values are the wrapping ones
+    "949_vrp_upper_wrapv.c": ("-fwrapv",),
+    # nan() and nanf() of a tag not known at compile time; the host image has libm
+    "1043_builtins_bswap_expect_cimag_nan.c": ("-lm",),
 }
 
 
 # IR tests whose .expect is split into [TAG] sections, each built with -DTAG.
-IR_TAGGED_TESTS = {
-    "bug_union_cast_member_type_errors.c",
-    "bug_union_fam_init_shared_struct_type_errors.c",
+IR_TAGGED_TESTS = {name for name in _HOST_SUITE.get("TAGGED_TEST_FILES", ()) if "/" not in name}
+
+# The status of a process the kernel ended after a fault.
+EXIT_CODE_KILLED = 255
+
+# IR tests that end with a status of their own (a .expect may say it too).
+IR_EXIT_CODES = {
+    name: code[0] if isinstance(code, tuple) else code  # (code, timeout)
+    for name, code, *_ in _HOST_SUITE.get("TEST_FILES", ())
+    if isinstance(name, str)
 }
+# A failed yasc check ends the program: the host's bare-metal image reports 1,
+# YasOS the status of the kill.
+IR_EXIT_CODES.update(
+    dict.fromkeys(
+        ("bug_yasc_const_enum_slice_reports.c", "bug_yasc_enum_cast_traps.c", "bug_yasc_sentinel_rhs.c"),
+        EXIT_CODE_KILLED,
+    )
+)
+
+# `[compile-error TEXT]` in an .expect: the program must be rejected, with TEXT
+# in the diagnostics, and nothing runs.
+IR_COMPILE_ERROR_PATTERN = re.compile(r"^\[compile-error (.+)\]$")
+
+# IR tests of the bare-metal image that say nothing about a YasOS program.
+IR_NATIVE_SKIP = {
+    **dict.fromkeys(
+        (
+            "1074_mul_deref_const_addr.c",
+            "1075_mul_add_fuse_deref_const.c",
+            "1157_dead_loop_guarded_addr.c",
+            "1161_deref_indexed_deref_const_offset.c",
+            "bug_licm_volatile_reads.c",
+            "bug_put_got_local_abs_branch.c",
+            "bug_sccp_load_through_var_pointer.c",
+            "bug_sccp_store_through_var_pointer.c",
+            "bug_subs_eq_deref_const.c",
+        ),
+        "uses fixed addresses (vector table, SysTick, the board's RAM) a YasOS process may not touch",
+    ),
+    **dict.fromkeys(
+        (
+            "1010_asm_org_thumb_func_symbol.c",
+            "1057_asm_pending_set_thumb_func_off_by_one.c",
+            "1091_coalesce_split_text_func_align.c",
+            "1123_asm_pending_set_thumb_func_regression.c",
+            "bug_thm_pc12_thumb_bit.c",
+        ),
+        "computes with the address of a function, which in a YAFF module is its thunk's",
+    ),
+    **dict.fromkeys(
+        (
+            "1051_c23_attrs_and_chk_builtins.c",
+            "1089_chk_builtin_fixed_args.c",
+            "1175_cse_eq_vreg_deref_memory_store.c",
+            "bug_builtin_libcall_args.c",
+        ),
+        "calls functions of newlib or glibc (__*_chk, __isnanf, bzero) YasOS libc does not have",
+    ),
+}
+
+# What the device tcc says to an IR test it cannot build for YasOS by design.
+IR_UNSUPPORTED_DIAGNOSTIC = re.compile(
+    r"YAFF output cannot represent allocated section"
+    r"|movw/movt of the address of '[^']*' in a YAFF module"
+    r"|'[tw]' needs a target with a VFP unit"
+    r"|missing features: vfp_"
+)
+
+HARD_FLOAT_PRAGMA = re.compile(r"^\s*#pragma comment\(option,.*-mfloat-abi=hard", re.MULTILINE)
+
+
+def _ir_expectation(filename):
+    """What the harness must see of FILENAME, as TccTestCase fields."""
+    lines, exit_code = load_expect_file(filename, ir_tests_path)
+    errors = [m.group(1) for m in map(IR_COMPILE_ERROR_PATTERN.match, lines) if m]
+    if errors:
+        return {
+            "expected_lines": (),
+            "expected_compile_failure": True,
+            "expected_error_patterns": tuple(re.escape(error) for error in errors),
+        }
+    return {"expected_lines": lines, "expected_exit_code": exit_code or IR_EXIT_CODES.get(filename, 0)}
+
+
+def _ir_skip_reason(filename):
+    source = Path(ir_tests_path) / filename
+    reason = _native_skip_reason(source)
+    if reason is None and filename in IR_NATIVE_SKIP:
+        reason = "Native target skip: " + IR_NATIVE_SKIP[filename]
+    if reason is None and HARD_FLOAT_PRAGMA.search(source.read_text(errors="replace")):
+        reason = "Native target skip: hard-float program; device userspace is softfp and the loader rejects it"
+    return reason
 
 
 def build_ir_test_cases():
@@ -1036,7 +1173,8 @@ def build_ir_test_cases():
                 sources=IR_MULTI_FILE_SOURCES.get(filename, (filename,)),
                 cflags=cflags,
                 source_dir=ir_tests_path,
-                skip_reason=_native_skip_reason(Path(ir_tests_path) / filename),
+                skip_reason=_ir_skip_reason(filename),
+                **_ir_expectation(filename),
                 xfail_reason=IR_TESTS_XFAIL.get((filename, opt_level)),
                 timeout=COMPILE_TIMEOUT_TESTS.get(filename),
                 compile_stack_kib=_compile_stack_kib(Path(ir_tests_path) / filename),
@@ -1405,7 +1543,10 @@ def remote_output_path(filename, testcase=None):
 #   * the map is PREBUILT on the host -- every source every collected test case
 #     could upload, hashed in one pass (``_corpus_source_hashes``);
 #   * it lives in ``.cache/smoke_source_manifest.json`` (the remote-runner rsync
-#     excludes ``.cache/``, so it survives on the runner), with a witness token
+#     excludes ``.cache/``, so it survives on the runner) -- or, for a board
+#     taken with scripts/rig/boards.py, in that board's state directory, which
+#     every checkout on the rig shares and a CI job's workspace cleanup does not
+#     touch -- with a witness token
 #     holding the sha256 OF THAT MAP at ``/root/ci/sources/.smoke_manifest_id``;
 #   * one ``cat`` of the token at the first upload of a session says whether the
 #     device is still in the state the map describes. If it is, the whole map
@@ -1444,10 +1585,19 @@ def remote_output_path(filename, testcase=None):
 # starts one QEMU per worker), so each one keeps its own map rather than racing
 # the others for a shared file that could only ever describe one of the devices.
 _XDIST_WORKER = os.environ.get("PYTEST_XDIST_WORKER", "").strip()
-SOURCE_MANIFEST_PATH = REPO_ROOT / ".cache" / (
-    f"smoke_source_manifest.{_XDIST_WORKER}.json" if _XDIST_WORKER
-    else "smoke_source_manifest.json"
-)
+
+
+def source_manifest_path(environ, worker=""):
+    """Where the host keeps the map: with the board it describes, if known."""
+    state = environ.get("YASOS_BOARD_STATE", "").strip()
+    directory = pathlib.Path(state) if state else REPO_ROOT / ".cache"
+    return directory / (
+        f"smoke_source_manifest.{worker}.json" if worker
+        else "smoke_source_manifest.json"
+    )
+
+
+SOURCE_MANIFEST_PATH = source_manifest_path(os.environ, _XDIST_WORKER)
 REMOTE_MANIFEST_ID_PATH = posixpath.join(REMOTE_SOURCES_ROOT, ".smoke_manifest_id")
 REMOTE_MANIFEST_CHECK_PATH = posixpath.join(REMOTE_SOURCES_ROOT, ".smoke_manifest")
 SOURCE_MANIFEST_VERSION = 1
@@ -1803,6 +1953,14 @@ def _push_corpus_to_device(session, corpus, witnessed):
         f"pushing {len(transfers)} of {len(corpus)} sources "
         f"({total_bytes // 1024} KiB) as one archive"
     )
+
+    if witnessed:
+        # From here on the card no longer matches the map. If this run dies
+        # before the new token is written, the old one must not go on vouching
+        # for files that were replaced: a later run of an older commit would
+        # compile the newer copies.
+        session.write_command("rm -f " + shlex.quote(REMOTE_MANIFEST_ID_PATH))
+        session.wait_for_prompt_except_logs(timeout=COMPILE_TIMEOUT)
 
     started = time.monotonic()
     last_report = [started]
@@ -2469,15 +2627,22 @@ def compile_testcase(testcase, session, timing=None, current_item_id=None, temp_
             expected_lines, expected_exit_code = load_expect_file(testcase.name, testcase.source_dir if testcase.source_dir else None)
 
         source_basename = os.path.basename(testcase.name)
+        # a diagnostic names the source as `NAME:LINE:`; a program may print
+        # its own name and line (yasc_src.c's @src(), 46_grep.c) at run time
+        compile_line = re.compile(r"(^|[/\s])" + re.escape(source_basename) + r":\d+:")
         compile_expected_lines = []
         runtime_expected_lines = []
         for expected_line in expected_lines:
-            if source_basename in expected_line:
+            if compile_line.search(expected_line):
                 compile_expected_lines.append(expected_line)
             else:
                 runtime_expected_lines.append(expected_line)
 
         compile_output = "\n".join(filtered_compile_lines)
+        if compile_status == 1 and not testcase.expected_compile_failure and testcase.source_dir == ir_tests_path:
+            unsupported = IR_UNSUPPORTED_DIAGNOSTIC.search(compile_output)
+            if unsupported:
+                pytest.skip(f"Native target skip: {unsupported.group(0)}")
         if compile_status != 0 and not testcase.expected_compile_failure:
             # Expected-failure cases are excluded because some of them test the
             # missing-include diagnostic on purpose.
@@ -2606,11 +2771,15 @@ def compile_testcase(testcase, session, timing=None, current_item_id=None, temp_
             data_lines = output_lines + [line for line in data_lines if line.startswith(EXIT_MARKER_PREFIX)]
             run_aborted = run_state["reason"] is not None
         else:
-            session.write_command(f"{run_command}; echo {EXIT_MARKER_PREFIX}$?")
-            _t_execute = start_timer()
-            data_lines, run_aborted = session.wait_for_prompt_streaming(
-                _validate_run_line, timeout=_run_silence_timeout(session, testcase)
-            )
+            # A program that is to be killed makes the kernel print a fault
+            # report, which otherwise reads as a dead target.
+            killed = expected_exit_code == EXIT_CODE_KILLED
+            with session.expect_process_fault() if killed else contextlib.nullcontext():
+                session.write_command(f"{run_command}; echo {EXIT_MARKER_PREFIX}$?")
+                _t_execute = start_timer()
+                data_lines, run_aborted = session.wait_for_prompt_streaming(
+                    _validate_run_line, timeout=_run_silence_timeout(session, testcase)
+                )
             if timing is not None:
                 timing.execute_ms = elapsed_ms(_t_execute)
                 attach_loader_timing(timing, getattr(session, "log_path", ""), output_binary)
@@ -2662,7 +2831,6 @@ def compile_testcase(testcase, session, timing=None, current_item_id=None, temp_
                 session.wait_for_prompt_except_logs()
 
 path = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../libs/tinycc/tests/tests2"))
-ir_tests_path = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../libs/tinycc/tests/ir_tests"))
 gcc_testsuite_path = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../libs/tinycc/tests/gcctestsuite"))
 gcc_compile_path = os.path.join(gcc_testsuite_path, "gcc-testsuite/gcc/testsuite/gcc.c-torture/compile")
 gcc_execute_path = os.path.join(gcc_testsuite_path, "gcc-testsuite/gcc/testsuite/gcc.c-torture/execute")

@@ -1,0 +1,19 @@
+MKFS.LFS(8)                      YasOS Manual                      MKFS.LFS(8)
+
+NAME
+       mkfs.lfs - make a LittleFS filesystem
+
+SYNOPSIS
+       mkfs.lfs DEVICE
+
+DESCRIPTION
+       Formats DEVICE with LittleFS. The block size and the block count
+       are the device's own (st_blksize and st_blocks from fstat), so it
+       takes no size options; it prints its progress block by block.
+       EVERYTHING ON IT IS LOST.
+
+BUGS
+       It prints a second argument as "Using blocks:" but does not use it.
+
+SEE ALSO
+       mkfs.fat(8), mkfs.ext4(8)

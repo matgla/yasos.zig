@@ -127,7 +127,7 @@ pub fn reset() void {
 }
 
 // ── Kernel free-list integrity check ─────────────────────────────────────────
-// libc (libs/libc/noos/malloc.c) holds its free list as
+// libc (libs/libc/noos/malloc.yc) holds its free list as
 // `chunk { size_t size; long offset; chunk *next; }` sorted by ascending address
 // (that ordering is what free()'s insertion walk relies on). A heap overflow
 // shows up as a garbage `next`, and it is only noticed much later -- inside

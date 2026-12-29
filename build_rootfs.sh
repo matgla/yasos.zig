@@ -291,6 +291,7 @@ if $CLEAR; then
   rm -rf apps/yaffdump/tests/build
   rm -rf apps/strip/build apps/strip/build-host apps/strip/tests/build
   rm -rf apps/ptracetest/build
+  rm -rf apps/dltest/build
   rm -rf apps/time/build
   rm -rf libs/libm/build
   rm -rf apps/yasvi/build
@@ -418,6 +419,10 @@ tinycc_sources_newer_than()
   # nothing and silently shipped the previous archive -- the change appears to
   # have no effect at all, which is a bad way to spend a device test cycle.
   # Its build/ subdirectory holds the generated objects and stays pruned.
+  # libtcc1's own sources are the files directly in lib/.
+  find "$TINYCC_DIR/lib" -maxdepth 1 \
+    -type f \( -name '*.c' -o -name '*.h' -o -name '*.S' -o -name 'Makefile' \) \
+    -newer "$stamp_file" -print -quit | grep -q . && return 0
   find "$TINYCC_DIR/lib/fp" \
     -path "$TINYCC_DIR/lib/fp/build" -prune -o \
     -type f \( -name '*.c' -o -name '*.h' -o -name '*.S' -o -name 'Makefile' \) \
@@ -517,7 +522,7 @@ build_cross_compiler()
   # reorg) — dropping only armv8m-arch/armv8m-ir would reuse the other stage's
   # objects and fail the link with "unrecognized file type".
   rm -rf armv8m-arch armv8m-ir armv8m-source armv8m-*.o *.o
-  make -j$JOBS AR="$HOST_AR" CROSS_FLAGS=-I$SCRIPT_DIR/libs/libc INC-armv8m="$YASOS_SYSINCLUDES"
+  make -j$JOBS AR="$HOST_AR" CROSS_FLAGS=-I$SCRIPT_DIR/libs/libc/include INC-armv8m="$YASOS_SYSINCLUDES"
   if [ $? -ne 0 ]; then
     exit -1;
   fi
@@ -804,8 +809,14 @@ build_gnumake()
   # configure is slow (~40 s) and its answers only depend on the compiler and
   # the flags, so re-run it when the generated Makefile is missing or stale
   # rather than on every rootfs build.
+  # CPPFLAGS=-ccompat: configure runs the preprocessor ($CPP = tcc -E) with
+  # CPPFLAGS only, not CFLAGS.  Without it tcc preprocesses as yasc, where the
+  # module-generated libc headers are `#pragma yasc import`, so the egrep-style
+  # type checks (AC_TYPE_UID_T) miss uid_t, confdefs gets `#define gid_t int`,
+  # and every later check including <sys/types.h> fails with "too many basic
+  # types".
   if [ ! -f Makefile ] || [ configure -nt Makefile ] || [ "$SCRIPT_DIR/build_rootfs.sh" -nt Makefile ]; then
-    CFLAGS="$TARGET_BUILD_EXTRA_CFLAGS $DEBUG_CFLAGS" LDFLAGS="-stack-size=$GNUMAKE_STACK_SIZE -slow-memory" \
+    CPPFLAGS="-ccompat" CFLAGS="$TARGET_BUILD_EXTRA_CFLAGS $DEBUG_CFLAGS" LDFLAGS="-stack-size=$GNUMAKE_STACK_SIZE -slow-memory" \
       CC="$CC" ./configure --host=arm-none-eabi --prefix=$PREFIX
     if [ $? -ne 0 ]; then
       exit -1;
@@ -852,12 +863,15 @@ build_gnumake()
 # bump, a codegen fix) left every app as it was: 25 programs, rz/sz and fdisk
 # among them, kept YAFF v4 binaries the loader refuses ("UnsupportedYaffVersion").
 # Each app remembers which cross built it and starts clean when that changes.
+# So do libtcc1 (linked into every program), the flags and the app's Makefile.
 clean_if_compiler_changed()
 {
   # Kept under .cache, not in the app directory: several apps are submodules.
   local stamp="$SCRIPT_DIR/.cache/cc-stamps/$(basename "$PWD")"
   local id
-  id=$(sha256sum "$(command -v "$CC")" 2>/dev/null | cut -d' ' -f1)
+  [ -n "$(command -v "$CC")" ] &&
+    id=$({ cat "$(command -v "$CC")" "$SCRIPT_DIR/libs/tinycc/lib/tcc/armv8m-libtcc1.a" Makefile 2>/dev/null
+           echo "$TARGET_BUILD_EXTRA_CFLAGS $DEBUG_CFLAGS"; } | sha256sum | cut -d' ' -f1)
   if [ -n "$id" ] && [ "$(cat "$stamp" 2>/dev/null)" != "$id" ]; then
     make clean > /dev/null 2>&1
     mkdir -p "$(dirname "$stamp")"
@@ -964,7 +978,11 @@ build_ctags()
     # 0.45 MB. It also shrinks the GOT from ~13 KB to ~3.5 KB, back within
     # the 4 KB reach of `ldr Rt,[r9,#imm12]`, so -mno-sb-relative-got is no
     # longer needed (a GOT that outgrows it again fails the link loudly).
-    CPPFLAGS="-DGNULIB_MBRTOWC_SINGLE_THREAD=1 -UHAVE_PACKCC -I$SCRIPT_DIR/apps/ctags_config -DEXTERNAL_PARSER_LIST_FILE='\"yasos_parsers.h\"'" \
+    # -include strings.h: ctags' general.h counts on <string.h> declaring
+    # strcasecmp; libc keeps that to <strings.h>, as POSIX does (the submodule
+    # tracks upstream, so the include comes from here).
+    # -ccompat: $CPP (tcc -E) sees CPPFLAGS only; see build_gnumake.
+    CPPFLAGS="-ccompat -include strings.h -DGNULIB_MBRTOWC_SINGLE_THREAD=1 -UHAVE_PACKCC -I$SCRIPT_DIR/apps/ctags_config -DEXTERNAL_PARSER_LIST_FILE='\"yasos_parsers.h\"'" \
       CFLAGS="$TARGET_BUILD_EXTRA_CFLAGS $DEBUG_CFLAGS" LDFLAGS="-stack-size=$CTAGS_STACK_SIZE" \
       CC="$CC" CC_FOR_BUILD=gcc ./configure --host=arm-none-eabi --prefix=$PREFIX \
       --disable-xml --disable-json --disable-yaml --disable-seccomp --disable-pcre2 \
@@ -1105,6 +1123,7 @@ build_app mdcat build_makefile
 build_app yaffdump build_makefile
 build_app strip build_makefile
 build_app ptracetest build_makefile
+build_app dltest build_makefile
 build_app time build_makefile
 build_app yasvi build_makefile
 build_app mkfs build_makefile
@@ -1245,7 +1264,15 @@ if $BUILD_IMAGE; then
   [ -n "$ZIG_DOC_SOURCE" ] && MAN_ZIG_ARGS+=(--zig-source "$ZIG_DOC_SOURCE")
   [ -n "$ZIG_DOC_SOURCE" ] && [ -x .cache/zig-build/host-st/bin/zig ] && \
     MAN_ZIG_ARGS+=(--zig .cache/zig-build/host-st/bin/zig)
-  if ! python3 scripts/man/build_man.py rootfs/usr/share/man --rootfs rootfs "${MAN_ZIG_ARGS[@]}"; then
+  # --check: every program in the image has a page (section 1, 6 or 8) and no
+  # YasOS page's SEE ALSO names a missing one -- exit 3, with the pages
+  # written.  A new program needs man/NAME.txt (or a generator in build_man.py).
+  python3 scripts/man/build_man.py rootfs/usr/share/man --rootfs rootfs --check "${MAN_ZIG_ARGS[@]}"
+  man_rc=$?
+  if [ $man_rc -eq 3 ]; then
+    echo "ERROR: programs without a man page (UNDOCUMENTED lines above); add man/NAME.txt."
+    exit 1
+  elif [ $man_rc -ne 0 ]; then
     echo "WARNING: scripts/man/build_man.py failed; the image has no man pages."
     rm -rf rootfs/usr/share/man
   fi
@@ -1336,6 +1363,36 @@ fi
 # when no image was produced, when --no-kernel was passed (caller drives its own
 # zig build, e.g. scripts/run_qemu_smoke.sh), when this target doesn't embed the
 # image (no matching .incbin), or when the kernel hasn't been configured yet.
+#
+# The zig that builds it: the kernel's build.zig.zon names a minimum_zig_version,
+# and a zig dev build older than it (a zvm "master" first in PATH) fails deep in
+# the std library (`fs.path` has no member ...), not with a version message.
+# $YASOS_ZIG if set; else the PATH zig when it is that version; else zvm's install
+# of it (~/.zvm/<version>/zig); else a newer PATH zig.  Prints the path, or why
+# there is none (and fails).
+pick_kernel_zig() {
+  local want have zvm
+  if [ -n "${YASOS_ZIG:-}" ]; then
+    echo "$YASOS_ZIG"
+    return 0
+  fi
+  want=$(sed -n 's/^ *\.minimum_zig_version *= *"\([^"]*\)".*/\1/p' "$SCRIPT_DIR/build.zig.zon")
+  have=$(command -v zig >/dev/null 2>&1 && zig version)
+  zvm="$HOME/.zvm/$want/zig"
+  if [ -z "$want" ] || [ "$have" = "$want" ]; then
+    command -v zig >/dev/null 2>&1 && { command -v zig; return 0; }
+  elif [ -x "$zvm" ]; then
+    echo "$zvm"
+    return 0
+  elif [ -n "$have" ] && [ "$(printf '%s\n%s\n' "$want" "$have" | sort -V | head -1)" = "$want" ]; then
+    command -v zig
+    return 0
+  fi
+  [ -z "$have" ] && return 2 # no zig at all: the caller skips the kernel
+  echo "zig $have; build.zig.zon needs $want (set YASOS_ZIG=/path/to/zig, or install it with zvm)"
+  return 1
+}
+
 if $BUILD_IMAGE && $REBUILD_KERNEL; then
   IMG_BASE=$(basename "$OUTPUT_FILE")
   EMBEDS_IMG=$(grep -rlE "\.incbin[[:space:]]+\"$IMG_BASE\"" "$SCRIPT_DIR/hal" 2>/dev/null | head -1)
@@ -1344,12 +1401,17 @@ if $BUILD_IMAGE && $REBUILD_KERNEL; then
     echo "Kernel: no source .incbin's '$IMG_BASE' — not a romfs-embedded target, skipping kernel rebuild."
   elif [ ! -f "$KERNEL_CONFIG" ]; then
     echo "Kernel: not configured ($KERNEL_CONFIG missing). Run 'zig build defconfig -Ddefconfig_file=<cfg>' first; skipping kernel rebuild."
-  elif ! command -v zig >/dev/null 2>&1; then
-    echo "Kernel: zig not found in PATH; skipping kernel rebuild."
+  elif ! KERNEL_ZIG=$(pick_kernel_zig); then
+    if [ -z "$KERNEL_ZIG" ]; then
+      echo "Kernel: zig not found in PATH; skipping kernel rebuild."
+    else
+      echo "ERROR: kernel rebuild: $KERNEL_ZIG"
+      exit 1
+    fi
   else
     KERNEL_OPTIMIZE="${YASOS_KERNEL_OPTIMIZE:-${YASOS_QEMU_OPTIMIZE:-ReleaseSafe}}"
-    echo "Kernel: re-embedding $IMG_BASE and rebuilding (-Doptimize=$KERNEL_OPTIMIZE)..."
-    if ! ( cd "$SCRIPT_DIR" && zig build -Doptimize="$KERNEL_OPTIMIZE" ); then
+    echo "Kernel: re-embedding $IMG_BASE and rebuilding (-Doptimize=$KERNEL_OPTIMIZE, $KERNEL_ZIG $("$KERNEL_ZIG" version))..."
+    if ! ( cd "$SCRIPT_DIR" && "$KERNEL_ZIG" build -Doptimize="$KERNEL_OPTIMIZE" ); then
       echo "ERROR: kernel rebuild failed."
       exit 1
     fi

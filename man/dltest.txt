@@ -1,0 +1,20 @@
+DLTEST(1)                        YasOS Manual                        DLTEST(1)
+
+NAME
+       dltest - check dlopen, dlsym, dlclose and dlerror
+
+SYNOPSIS
+       dltest
+
+DESCRIPTION
+       A test program: loads /lib/libdltest.so and checks the dynamic
+       loading functions, POSIX corner cases included. Prints "ok" or
+       "not ok" for each check, then DL_TEST PASS or DL_TEST FAIL. Checks
+       marked (YasOS) are what YasOS promises where POSIX leaves the choice
+       to the system. The smoke suite runs it (tests/smoke/dl_test.py).
+
+FILES
+       /lib/libdltest.so
+
+SEE ALSO
+       dlopen(3), dlsym(3), yaff(5)

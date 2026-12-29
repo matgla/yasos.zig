@@ -190,11 +190,13 @@ translation unit with `-mfpu=none`.
 Code that needs to *know* can test `__TCC_DOUBLE_FLUSHES_SUBNORMALS__`, which tcc
 defines only for `-mfpu=rp2350` (alongside `__TCC_FPU_RP2350__`). `__ARM_FP` is
 12 for both the DCP and a real FPv5-D16, so it cannot make this distinction.
-`tests/fp/fp_conformance.c` uses the macro to accept exactly the double-bank
-mismatches whose operands or reference result are subnormal — the deviation
-above and nothing wider — so `421_fp_conformance` stays a meaningful gate on
-hardware instead of permanently red. `tests/benchmarks/run_fp_conformance.py`
-reaches the same verdict from the outside with `--allow-ftz`.
+`tests/fp/fp_conformance.c` uses the macro to accept, for add, sub, mul and
+compare only, exactly the result of flushing the subnormal operands and the
+subnormal result to zero: the deviation above and nothing wider. It prints how
+many results it accepted that way, so the exception is never silent, and
+`421_fp_conformance` stays a meaningful gate on hardware.
+`tests/benchmarks/run_fp_conformance.py` fails on any flushed result unless it is
+given `--allow-ftz`.
 
 ### 2. The context switch preserves DCP state
 

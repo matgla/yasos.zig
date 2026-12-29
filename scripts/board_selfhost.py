@@ -137,7 +137,7 @@ def main():
             "; ".join(f"rm -rf {d}/payload{level}; mkdir -p {d}/payload{level}" for level in levels))
     rig.send([rootfs, kernel], f"{d}/img/")
     rig.send([REPO / "scripts/yasos_device.py"], f"{d}/py/")
-    rig.send(sorted((REPO / "scripts/rig").iterdir()), f"{d}/rig/")
+    rig.send(sorted((REPO / "scripts/rig").iterdir()) + sorted((REPO / "scripts/openocd").iterdir()), f"{d}/rig/")
     for level in levels:
         rig.send(sorted((local / f"work{level}/payload").iterdir()), f"{d}/payload{level}/")
     mode = "full" if args.full_send else "delta"

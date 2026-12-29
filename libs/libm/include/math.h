@@ -21,14 +21,15 @@
 #pragma once
 
 #include <limits.h>
+/* FP_ILOGB0 and FP_ILOGBNAN: libc's, which has ilogb() */
+#include <math_runtime.h>
 
-#ifndef FP_ILOGB0
-#define FP_ILOGB0 (-INT_MAX)
-#endif
-
-#ifndef FP_ILOGBNAN
-#define FP_ILOGBNAN INT_MAX
-#endif
+/* C99 7.12: the values of an overflow and of no number */
+#define HUGE_VAL __builtin_huge_val()
+#define HUGE_VALF __builtin_huge_valf()
+#define HUGE_VALL __builtin_huge_vall()
+#define INFINITY __builtin_inff()
+#define NAN __builtin_nanf("")
 
 // C99 floating-point classification (values match newlib)
 #define FP_NAN 0
@@ -77,6 +78,16 @@ double sqrt(double x);
 double cbrt(double x);
 double ldexp(double x, int exp);
 
+// Minimum and maximum (C99): a NaN on one side is ignored, the other value is
+// the answer; of two zeros fmax gives +0 and fmin -0. libc's math_runtime has
+// these six.
+double fmax(double x, double y);
+float fmaxf(float x, float y);
+long double fmaxl(long double x, long double y);
+double fmin(double x, double y);
+float fminf(float x, float y);
+long double fminl(long double x, long double y);
+
 // Rounding functions
 double round(double x);
 double ceil(double x);
@@ -91,6 +102,9 @@ double fmod(double x, double y);
 double remainder(double x, double y);
 double copysign(double x, double y);
 double modf(double value, double *iptr);
+
+// A quiet NaN; the tag says which one, here all are the same (as strtod's)
+double nan(const char *tagp);
 
 // Float variants
 float sinf(float x);
@@ -120,6 +134,7 @@ float fmodf(float x, float y);
 float remainderf(float x, float y);
 float copysignf(float x, float y);
 float modff(float value, float *iptr);
+float nanf(const char *tagp);
 
 // Long double variants
 long double sinl(long double x);
@@ -149,6 +164,7 @@ long double fmodl(long double x, long double y);
 long double remainderl(long double x, long double y);
 long double copysignl(long double x, long double y);
 long double modfl(long double value, long double *iptr);
+long double nanl(const char *tagp);
 
 // Mathematical constants (if not already defined)
 #ifndef M_PI

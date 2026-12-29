@@ -1,0 +1,16 @@
+HELLO(1)                         YasOS Manual                         HELLO(1)
+
+NAME
+       hello - print a greeting
+
+SYNOPSIS
+       hello
+
+DESCRIPTION
+       Prints "Hello, World!" and exits 0. The smallest
+       program in the image: a check that exec, the loader and libc work,
+       and a starting point for programs of your own (apps/hello_world in
+       yasos.zig).
+
+SEE ALSO
+       tcc(1)

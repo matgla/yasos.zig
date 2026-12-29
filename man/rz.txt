@@ -1,0 +1,38 @@
+RZ(1)                            YasOS Manual                            RZ(1)
+
+NAME
+       rz, sz - send files over the console with Zmodem
+
+SYNOPSIS
+       rz --zmodem FILE
+       rz --batch
+       rz FILE
+       sz [--strip PREFIX] [--list LISTFILE] [FILE...]
+
+DESCRIPTION
+       The way files get on and off a board with no network: the PC on the
+       other end of the serial console runs the other side of the
+       transfer.
+
+       rz receives. --zmodem writes one Zmodem file to FILE; --batch takes
+       a whole Zmodem session, every file named by the sender. With FILE
+       alone it speaks a simple protocol of its own: it prints READY on
+       stderr, reads a 4-byte little-endian size, the data in 4 KiB chunks
+       (acknowledging each with 0x06) and a CRC-32, then prints OK SIZE or
+       ERROR on stderr.
+
+       sz sends every FILE, and every line of LISTFILE, in one Zmodem
+       session. Each file is announced by its path with PREFIX taken off
+       the front, which tells the receiver where it goes.
+
+       Both put the console in raw mode and quiet the kernel log while
+       they run.
+
+NOTES
+       On the PC: scripts/transfer.py and scripts/target_sync.py in
+       yasos.zig drive them; any Zmodem program (lrzsz, a terminal with
+       Zmodem) does too.
+
+EXAMPLES
+       rz --batch
+       sz --strip /root/ /root/project/*.c

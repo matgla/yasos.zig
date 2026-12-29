@@ -116,6 +116,145 @@ pub fn lock_settled() void {
     settle_pending(null);
 }
 
+// ── Open files ────────────────────────────────────────────────────────────
+//
+// lwext4 knows nothing of open files: ext4_fremove frees the inode and its
+// blocks at once, an open handle keeps naming the inode by number, and the next
+// file created gets that number and those blocks -- the two then read and write
+// each other's data. POSIX keeps the file until its last handle closes. So a
+// file that is open when its last name goes (unlink, or a rename over it) is
+// renamed out of the way instead, to a name in the volume's root that directory
+// listings leave out, and removed for good at the last close. A power cut in
+// between leaves that name behind; the next mount removes it.
+
+/// One per open inode, however many handles it has. The list is under `lock`.
+pub const OpenInode = struct {
+    volume: u8,
+    inode: u32,
+    handles: u32,
+    /// Its last name is gone: it lives under its `SetAsideName`.
+    unlinked: bool,
+    next: ?*OpenInode,
+};
+
+var open_head: ?*OpenInode = null;
+
+fn find_open(volume: u8, inode: u32) ?*OpenInode {
+    var cursor = open_head;
+    while (cursor) |entry| : (cursor = entry.next) {
+        if (entry.volume == volume and entry.inode == inode) return entry;
+    }
+    return null;
+}
+
+/// `mount_point` is "/eN/" and `max_volumes` keeps N one digit.
+fn volume_of(mount_point: [*:0]const u8) u8 {
+    return mount_point[2] - '0';
+}
+
+/// Count one more handle on `inode`. The caller holds `lock`.
+pub fn note_open(allocator: std.mem.Allocator, mount_point: [*:0]const u8, inode: u32) !*OpenInode {
+    const volume = volume_of(mount_point);
+    if (find_open(volume, inode)) |entry| {
+        entry.handles += 1;
+        return entry;
+    }
+    const entry = try allocator.create(OpenInode);
+    entry.* = .{ .volume = volume, .inode = inode, .handles = 1, .unlinked = false, .next = open_head };
+    open_head = entry;
+    return entry;
+}
+
+/// One handle closed; the last one on an unlinked file removes it. The caller
+/// holds `lock` and has closed the lwext4 file.
+pub fn note_close(allocator: std.mem.Allocator, entry: *OpenInode) void {
+    entry.handles -= 1;
+    if (entry.handles != 0) return;
+    var link = &open_head;
+    while (link.*) |current| : (link = &current.next) {
+        if (current == entry) {
+            link.* = entry.next;
+            break;
+        }
+    }
+    if (entry.unlinked) {
+        const aside = SetAsideName.of(entry.volume, entry.inode);
+        const rc = lwext4.ext4_fremove(&aside.path);
+        if (rc != 0) log.warn("{s}: removing an unlinked file at its last close: errno {d}", .{ &aside.path, rc });
+    }
+    allocator.destroy(entry);
+}
+
+/// "/eN/.unlinked-XXXXXXXX", the inode number in hex.
+const SetAsideName = struct {
+    const prefix = ".unlinked-";
+    const name_length = prefix.len + 8;
+    path: [4 + name_length:0]u8,
+
+    fn of(volume: u8, inode: u32) SetAsideName {
+        var self: SetAsideName = .{ .path = @splat(0) };
+        self.path[0..4].* = .{ '/', 'e', '0' + volume, '/' };
+        self.path[4..][0..prefix.len].* = prefix.*;
+        for (self.path[4 + prefix.len ..][0..8], 0..) |*digit, i| {
+            digit.* = "0123456789abcdef"[(inode >> @intCast(28 - 4 * i)) & 0xf];
+        }
+        return self;
+    }
+
+    fn is(entry_name: []const u8) bool {
+        if (entry_name.len != name_length or !std.mem.startsWith(u8, entry_name, prefix)) return false;
+        for (entry_name[prefix.len..]) |ch| {
+            if (std.mem.indexOfScalar(u8, "0123456789abcdef", ch) == null) return false;
+        }
+        return true;
+    }
+};
+
+/// A set-aside file's name; only a volume's root holds them. Not for listings.
+pub fn is_set_aside(entry_name: []const u8) bool {
+    return SetAsideName.is(entry_name);
+}
+
+/// `full`, an lwext4 path, is the mount point itself.
+pub fn is_volume_root(full: []const u8) bool {
+    return std.mem.trim(u8, full, "/").len == "eN".len;
+}
+
+/// Drop the name `full` of a file that is not a directory, `inode` as it is on
+/// the volume now. The caller holds `lock`.
+fn remove_name(full: [:0]const u8, number: u32, inode: *lwext4.struct_ext4_inode) !void {
+    const volume = volume_of(full.ptr);
+    if (lwext4.ext4_inode_get_links_cnt(inode) == 1) {
+        if (find_open(volume, number)) |entry| {
+            const aside = SetAsideName.of(volume, number);
+            try check(lwext4.ext4_frename(full.ptr, &aside.path));
+            entry.unlinked = true;
+            return;
+        }
+    }
+    try check(lwext4.ext4_fremove(full.ptr));
+}
+
+/// Files a power cut left set aside. The caller holds `lock`; nothing on the
+/// volume is open yet.
+fn remove_set_aside(mount_point: [*:0]const u8) void {
+    while (true) {
+        var dir: lwext4.ext4_dir = undefined;
+        if (lwext4.ext4_dir_open(&dir, mount_point) != 0) return;
+        var found: ?SetAsideName = null;
+        while (lwext4.ext4_dir_entry_next(&dir)) |entry| {
+            const entry_name = entry.*.name[0..entry.*.name_length];
+            if (!SetAsideName.is(entry_name)) continue;
+            found = SetAsideName.of(volume_of(mount_point), 0);
+            @memcpy(found.?.path[4..], entry_name);
+            break;
+        }
+        _ = lwext4.ext4_dir_close(&dir);
+        const aside = found orelse return;
+        if (lwext4.ext4_fremove(&aside.path) != 0) return;
+    }
+}
+
 /// CONFIG_EXT4_MOUNTPOINTS_COUNT in build.zig.
 pub const max_volumes = 4;
 var slot_in_use: [max_volumes]bool = @splat(false);
@@ -488,6 +627,7 @@ pub const Ext4Fs = oop.DeriveFromBase(kernel.fs.IFileSystem, struct {
             return -1;
         }
         volume.mounted = true;
+        @call(.never_inline, remove_set_aside, .{self.mount_point()});
         return 0;
     }
 
@@ -609,7 +749,7 @@ pub const Ext4Fs = oop.DeriveFromBase(kernel.fs.IFileSystem, struct {
             try check(lwext4.ext4_dir_rm(full.ptr));
             return;
         }
-        try check(lwext4.ext4_fremove(full.ptr));
+        try remove_name(full, number, &inode);
     }
 
     pub fn get(self: *Self, path: []const u8) anyerror!kernel.fs.Node {
@@ -646,14 +786,19 @@ pub const Ext4Fs = oop.DeriveFromBase(kernel.fs.IFileSystem, struct {
         defer self._allocator.free(old_full);
         const new_full = try self.full_path(new_path);
         defer self._allocator.free(new_full);
+        var old_number: u32 = 0;
         var number: u32 = 0;
         var inode: lwext4.struct_ext4_inode = undefined;
+        // First, so that a missing source leaves the destination alone.
+        try self.inode_of(old_full, &old_number, &inode);
         if (self.inode_of(new_full, &number, &inode)) |_| {
+            // Two names of one file: rename(2) does nothing.
+            if (number == old_number) return;
             if ((self.mode_of(&inode) & 0xF000) == lwext4.EXT4_INODE_MODE_DIRECTORY) {
                 if (!try directory_is_empty(new_full)) return kernel.errno.ErrnoSet.DirectoryNotEmpty;
                 try check(lwext4.ext4_dir_rm(new_full.ptr));
             } else {
-                try check(lwext4.ext4_fremove(new_full.ptr));
+                try remove_name(new_full, number, &inode);
             }
         } else |_| {}
         try check(lwext4.ext4_frename(old_full.ptr, new_full.ptr));

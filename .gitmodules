@@ -52,3 +52,8 @@
 [submodule "yasboot"]
 	path = yasboot
 	url = git@github.com:matgla/yasboot.zig.git
+[submodule "llmutils"]
+	path = scripts/llmutils
+	url = git@github.com:matgla/llmutils.git
+	update = none
+	shallow = true

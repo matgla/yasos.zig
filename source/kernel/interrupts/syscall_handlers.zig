@@ -128,7 +128,7 @@ const max_arg_length = 4096;
 /// Validate a NULL-terminated array of C strings handed in by userspace.
 /// `clone_exec_args` walks these with no bound of its own, so this proves the
 /// terminator and every string are present and readable before it starts.
-fn check_user_string_vector(vector: [*c][*c]u8) !void {
+fn check_user_string_vector(vector: [*c]const [*c]const u8) !void {
     if (!untrusted_caller()) return;
     if (vector == null) return;
     var i: usize = 0;
@@ -1300,9 +1300,13 @@ pub fn sys_execve(arg: *const anyopaque) !i32 {
     // so they have to be proven well-formed before it starts.
     try check_user_string_vector(context.argv);
     try check_user_string_vector(context.envp);
+    // libc declares them read-only at every level; the exec path only reads
+    // them too, but takes the C `char **` shape.
+    const user_argv: [*c][*c]u8 = @ptrCast(@constCast(context.argv));
+    const user_envp: [*c][*c]u8 = @ptrCast(@constCast(context.envp));
     // These hold 256-byte buffers, and the load below runs on this same stack.
     var path = try @call(.never_inline, resolve_exec_link, .{try determine_path_for_file(kernel_allocator, context.filename, -1)});
-    var argv = context.argv;
+    var argv = user_argv;
     var scratch: ?[]usize = null;
     // One path resolution per exec: this node is what the `#!` sniff reads and
     // what the loader installs, so a filesystem without a lookup cache (FAT,
@@ -1319,7 +1323,7 @@ pub fn sys_execve(arg: *const anyopaque) !i32 {
         kernel_allocator.free(path);
         return err;
     };
-    const maybe_script = @call(.never_inline, shebang_exec, .{ &to_load, path, context.argv }) catch |err| {
+    const maybe_script = @call(.never_inline, shebang_exec, .{ &to_load, path, user_argv }) catch |err| {
         to_load.delete();
         kernel_allocator.free(path);
         return err;
@@ -1342,7 +1346,7 @@ pub fn sys_execve(arg: *const anyopaque) !i32 {
     //
     // Neither vector is unwrapped: `execve(path, argv, NULL)` is allowed, and
     // `clone_exec_args` reads a null envp as an empty environment.
-    return process_manager.instance.prepare_exec(path, argv, context.envp, kernel_allocator, &scratch, &to_load, resolve_start_us) catch |err| {
+    return process_manager.instance.prepare_exec(path, argv, user_envp, kernel_allocator, &scratch, &to_load, resolve_start_us) catch |err| {
         if (scratch) |block| kernel_allocator.free(block);
         return err;
     };
@@ -1706,49 +1710,50 @@ pub fn sys_mprotect(arg: *const anyopaque) !i32 {
     return -1;
 }
 
+/// dlopen. Errors are the cause (ENOENT, EISDIR, ENOEXEC, ENOMEM, EINVAL
+/// for the mode...): libc turns them into dlerror()'s message.
 pub fn sys_dlopen(arg: *const anyopaque) !i32 {
     const context: *const c.dlopen_context = @ptrCast(@alignCast(arg));
     const process = process_manager.instance.get_current_process();
+    // POSIX: exactly one of RTLD_LAZY and RTLD_NOW (both bind at load here),
+    // RTLD_GLOBAL or not; this system defines no other bit.
+    const mode = context.flags;
+    const binding = mode & (c.RTLD_LAZY | c.RTLD_NOW);
+    if (binding != c.RTLD_LAZY and binding != c.RTLD_NOW) return ErrnoSet.InvalidArgument;
+    if (mode & ~@as(c_int, c.RTLD_LAZY | c.RTLD_NOW | c.RTLD_GLOBAL) != 0) return ErrnoSet.InvalidArgument;
+    const result_out = try user_out(?*anyopaque, context.result);
+    if (context.path == null) {
+        result_out.* = try dynamic_loader.global_handle(process.pid);
+        return 0;
+    }
     var path_storage: [max_user_path]u8 = undefined;
     const path = try user_string(&path_storage, context.path);
-    const result_out = try user_out(?*anyopaque, context.result);
-    const library = dynamic_loader.load_shared_library(path, process.get_process_memory_allocator(), process.pid) catch {
-        // log.print("dlopen: failed to load library: {s}\n", .{@errorName(err)});
-        return -1;
-    };
+    const library = try dynamic_loader.open_dl_library(path, process.get_process_memory_allocator(), process.pid, mode & c.RTLD_GLOBAL != 0);
     result_out.* = library;
     return 0;
 }
 
+/// dlclose. EINVAL for a handle this process does not have open: it comes
+/// straight from userspace, and releasing an unowned one would unlink a list
+/// node at an address the caller chose.
 pub fn sys_dlclose(arg: *const anyopaque) !i32 {
     const context: *const c.dlclose_context = @ptrCast(@alignCast(arg));
     const process = process_manager.instance.get_current_process();
-    const library: *yasld.Module = @ptrCast(@alignCast(context.handle orelse return ErrnoSet.InvalidArgument));
-    // The handle comes straight from userspace; releasing an unowned one
-    // unlinks a list node at an attacker-chosen address.
-    if (untrusted_caller() and !dynamic_loader.owns_shared_library(process.pid, library)) {
-        return ErrnoSet.InvalidArgument;
-    }
-    dynamic_loader.release_shared_library(process.pid, library);
+    try dynamic_loader.close_dl_handle(process.pid, context.handle);
     return 0;
 }
 
+/// dlsym. ENOENT when the symbol is not there, EINVAL for a handle that is
+/// not open; a null handle is RTLD_DEFAULT.
 pub fn sys_dlsym(arg: *const anyopaque) !i32 {
     const context: *const c.dlsym_context = @ptrCast(@alignCast(arg));
     const process = process_manager.instance.get_current_process();
-    const library: *yasld.Module = @ptrCast(@alignCast(context.handle orelse return ErrnoSet.InvalidArgument));
-    if (untrusted_caller() and !dynamic_loader.owns_shared_library(process.pid, library)) {
-        return ErrnoSet.InvalidArgument;
-    }
     var symbol_storage: [max_user_path]u8 = undefined;
     const symbol_name = try user_string(&symbol_storage, context.symbol);
     const result_out = try user_out(?*anyopaque, context.result);
-    const maybe_symbol = library.find_symbol(symbol_name);
-    if (maybe_symbol) |symbol| {
-        result_out.* = @ptrFromInt(symbol.address);
-        return 0;
-    }
-    return -1;
+    const address = try dynamic_loader.find_dl_symbol(process.pid, context.handle, symbol_name);
+    result_out.* = @ptrFromInt(address);
+    return 0;
 }
 
 pub fn sys_getuid(arg: *const anyopaque) !i32 {
@@ -1761,6 +1766,47 @@ pub fn sys_geteuid(arg: *const anyopaque) !i32 {
     _ = arg;
     // we are always root until we implement user management
     return 0;
+}
+
+// User and group ids are not kept yet: ENOSYS (libc covers getgid & co).
+pub fn sys_getgid(arg: *const anyopaque) !i32 {
+    _ = arg;
+    return ErrnoSet.NotImplemented;
+}
+
+pub fn sys_getegid(arg: *const anyopaque) !i32 {
+    _ = arg;
+    return ErrnoSet.NotImplemented;
+}
+
+pub fn sys_setgid(arg: *const anyopaque) !i32 {
+    _ = arg;
+    return ErrnoSet.NotImplemented;
+}
+
+pub fn sys_setegid(arg: *const anyopaque) !i32 {
+    _ = arg;
+    return ErrnoSet.NotImplemented;
+}
+
+pub fn sys_getgroups(arg: *const anyopaque) !i32 {
+    _ = arg;
+    return ErrnoSet.NotImplemented;
+}
+
+pub fn sys_setgroups(arg: *const anyopaque) !i32 {
+    _ = arg;
+    return ErrnoSet.NotImplemented;
+}
+
+pub fn sys_setuid(arg: *const anyopaque) !i32 {
+    _ = arg;
+    return ErrnoSet.NotImplemented;
+}
+
+pub fn sys_seteuid(arg: *const anyopaque) !i32 {
+    _ = arg;
+    return ErrnoSet.NotImplemented;
 }
 
 // Preemptible: the heap guards itself now -- `__malloc_lock` is a ranked

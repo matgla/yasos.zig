@@ -168,16 +168,17 @@ _REMOTE_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\b(SKIPPED|RERUN|retrying|rescu)", re.IGNORECASE), "33"),
     (re.compile(r"\bPASSED\b|\bcompleted successfully\b|^\s*OK\b"), "32"),
     (re.compile(r"^RUNNING\b|\bRUNNING\b"), "36"),
-    (re.compile(r"^(Run \d+ logging to|Flashing|Erasing|Writing|Erased|Resetting|Waiting for|Power-cycling)"), "36"),
+    (re.compile(r"^(Run \d+ logging to|Flashing|Erasing|Writing|Erased|Compared|Verified|Unchanged|Resetting|Waiting for|Power-cycling)"), "36"),
     (re.compile(r"^(Smoke venv unchanged|Artifacts unchanged|Pruned )"), "2"),
 ]
 
 
 # openocd prints one line per 128 KiB erased -- over a hundred for a rootfs --
-# and nothing while it writes. The flash script erases and then writes the
-# rootfs a MiB at a time and prints "Erasing rootfs: x/y MiB, rate, ETA" and
-# "Writing rootfs: ..." after each, so the erase-chunk lines are only noise.
-_FLASH_NOISE = re.compile(r"^Info :\s+Erase chunk:")
+# and an "Error: checksum mismatch" for every 64 KiB block that differs from the
+# image when scripts/openocd/yasos_flash.tcl compares them. The flash script prints
+# "Compared rootfs: ...", "Writing rootfs: x/y MiB, rate, ETA" per MiB and
+# "Verified rootfs" itself (and fails with its own message), so those are noise.
+_FLASH_NOISE = re.compile(r"^(Info :\s+Erase chunk:|Error: checksum mismatch$)")
 
 
 def is_flash_noise(line: str) -> bool:
@@ -1197,7 +1198,12 @@ def remote_tty_board_command(config: dict[str, Any], script: str, what: str,
 # prefer over "the first probe on the bus". With no registry on the rig,
 # boards.py takes the old single-board lock and changes nothing else.
 
-RIG_TOOL_PATHS = ["scripts/rig/boards.py", "scripts/rig/openocd/interface/cmsis-dap.cfg"]
+RIG_TOOL_PATHS = [
+    "scripts/rig/boards.py",
+    "scripts/rig/openocd/interface/cmsis-dap.cfg",
+    "scripts/openocd/yasos_flash.tcl",
+    "scripts/openocd/yasos_flash_prep.sh",
+]
 RIG_BOARD_WAIT_SECONDS = 7200
 _rig_tool_synced: set[str] = set()
 
@@ -2233,59 +2239,27 @@ if (( flash_kernel || flash_rootfs )); then
     if (( flash_kernel )); then rm -f "$kernel_sha_file"; fi
     if (( flash_rootfs )); then rm -f "$rootfs_sha_file"; fi
 
-    # openocd's `program` says nothing between the erase lines and "Programming
-    # Finished", which for a 15 MB rootfs is minutes of silence. Erase the
-    # rootfs range and then write it, both in 1 MiB steps, printing size, rate
-    # and ETA after each one. The last erase step is padded out to a whole
-    # sector, so the writes need no erase of their own. The parts are rebuilt
+    # scripts/openocd/yasos_flash.tcl: clk_sys to 150 MHz first (after the rescue
+    # reset it is the ring oscillator, where the boot ROM's flash writes crawl at
+    # ~40 KiB/s), then only the 64 KiB rootfs blocks whose on-target checksum differs
+    # are erased and written, in runs of up to 1 MiB with a progress line each, and the
+    # kernel is programmed unless the flash already holds it. The parts are rebuilt
     # from the artifact every run.
     flash_tcl="$artifact_state_dir/flash.tcl"
     rootfs_parts_dir="$artifact_state_dir/rootfs-parts"
-    write_flash_tcl() {
-        cat <<'TCL'
-proc flash_progress {verb what done total t0} {
-    set dt [expr {([ms] - $t0) / 1000.0}]
-    set rate [expr {$dt > 0 ? $done / 1024.0 / $dt : 0}]
-    set eta [expr {$rate > 0 ? int(($total - $done) / 1024.0 / $rate) : 0}]
-    echo [format "%s %s: %.1f/%.1f MiB (%d%%), %.0f KiB/s, %ds elapsed, ETA %ds" \
-        $verb $what [expr {$done / 1048576.0}] [expr {$total / 1048576.0}] \
-        [expr {$done * 100 / $total}] $rate [expr {int($dt)}] $eta]
-}
-TCL
-        if (( flash_rootfs )); then
-            rm -rf "$rootfs_parts_dir"
-            mkdir -p "$rootfs_parts_dir"
-            split -b 1048576 -d -a 3 "$remote_rootfs" "$rootfs_parts_dir/part."
-            rootfs_total=$(stat -c %s "$remote_rootfs")
-            echo 'set t0 [ms]'
-            echo 'set done 0'
-            part_offset=0
-            for part in "$rootfs_parts_dir"/part.*; do
-                part_size=$(stat -c %s "$part")
-                printf 'flash erase_address pad 0x%x %d\n' $(( rootfs_address + part_offset )) "$part_size"
-                printf 'incr done %d\n' "$part_size"
-                printf 'flash_progress Erasing rootfs $done %d $t0\n' "$rootfs_total"
-                part_offset=$(( part_offset + part_size ))
-            done
-            echo 'set t0 [ms]'
-            echo 'set done 0'
-            part_offset=0
-            for part in "$rootfs_parts_dir"/part.*; do
-                part_size=$(stat -c %s "$part")
-                printf 'flash write_image %s 0x%x bin\n' "$part" $(( rootfs_address + part_offset ))
-                printf 'incr done %d\n' "$part_size"
-                printf 'flash_progress Writing rootfs $done %d $t0\n' "$rootfs_total"
-                part_offset=$(( part_offset + part_size ))
-            done
-        fi
+    if (( flash_rootfs )); then
+        "$remote_repo/scripts/openocd/yasos_flash_prep.sh" "$rootfs_parts_dir" rootfs "$remote_rootfs" "$rootfs_address"
+    else
+        "$remote_repo/scripts/openocd/yasos_flash_prep.sh" "$rootfs_parts_dir"
+    fi
+    {
+        echo "source {$rootfs_parts_dir/delta.tcl}"
+        echo 'yasos_fast_clocks'
+        echo 'yasos_flash_images'
         if (( flash_kernel )); then
-            echo 'set t0 [ms]'
-            echo "echo {Flashing kernel ($(stat -c %s "$remote_kernel") byte ELF, with verify)...}"
-            echo "program $remote_kernel verify"
-            echo 'echo [format "Flashed kernel in %.1fs" [expr {([ms] - $t0) / 1000.0}]]'
+            echo "yasos_flash_kernel {$remote_kernel} \$yasos_ff"
         fi
-    }
-    write_flash_tcl > "$flash_tcl"
+    } > "$flash_tcl"
 
     flash_ok=0
     # The first attempt runs at the configured speed, capped at 16000 kHz. At

@@ -70,6 +70,8 @@ COPY tests/smoke/requirements.txt /opt/smoke/requirements.txt
 RUN pip3 install --break-system-packages -r /opt/smoke/requirements.txt
 
 RUN apt-get install -y genromfs
+# scripts/man/build_man.py renders make, zork and the libc function pages with these
+RUN apt-get install -y groff-base groff bsdextrautils manpages manpages-dev
 
 RUN apt-get install -y libusb-1.0-0-dev libtool build-essential
 RUN apt-get install -y pkg-config

@@ -261,3 +261,15 @@ UTEST(math_tests, signbit_basic) {
   ASSERT_TRUE(signbit(-1.0f));
   ASSERT_TRUE(signbit(-0.0f));
 }
+
+UTEST(math_tests, nan_functions) {
+  // called through pointers: tcc and gcc fold a direct call
+  double (*volatile d)(const char *) = nan;
+  float (*volatile f)(const char *) = nanf;
+  long double (*volatile l)(const char *) = nanl;
+  ASSERT_TRUE(isnan(d("")));
+  ASSERT_TRUE(isnan(d("0x12")));
+  ASSERT_FALSE(signbit(d("")));
+  ASSERT_TRUE(isnan(f("")));
+  ASSERT_TRUE(isnan((double)l("")));
+}

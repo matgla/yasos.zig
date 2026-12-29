@@ -271,6 +271,11 @@ under `/root` (the tcc corpus goes to `/root/ci` as before).
   `-O ^has_journal`.
 - lwext4 cannot seek past the end of a file (no holes): `lseek` beyond EOF is
   EINVAL. `ftruncate` to grow writes zeros.
+- lwext4 frees a file as soon as its last name goes, open or not. The driver
+  (`source/fs/ext4/ext4fs.zig`, "Open files") therefore renames a file that is
+  still open to `.unlinked-XXXXXXXX` in the volume's root, leaves that name out
+  of listings, and removes it at the last close; the next mount removes any a
+  power cut left.
 - FAT12/16 has no FSInfo sector, so the first `df` or allocation after mounting
   `/boot` scans its FAT: 64 sectors at the default size, once per mount.
 - Fork changes in `libs/lwext4` (not upstream): a clock hook

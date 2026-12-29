@@ -5,6 +5,7 @@ NAME
 
 SYNOPSIS
        man NAME
+       man SECTION NAME
        man -k WORD
        man -w NAME
        man
@@ -19,20 +20,33 @@ DESCRIPTION
        are listed in /usr/share/man/aliases, so man fprintf opens the
        printf page.
 
+       A command whose name a C library page has too (kill, sleep, printf,
+       mkdir) is NAME.1, or NAME.8: man NAME shows the command, as man on
+       Linux shows section 1 before 2 and 3, and man 3 NAME (or man 2 NAME)
+       the C function. In vi, K on a word in C opens the function.
+
        What there is:
 
+           man ls, man vi      every command in the image (the toybox
+                               ones from their own --help text)
+           man sh-builtins     cd, export, read, ... -- the shell's own
            man yasos-libc      the C library: headers, libraries, gaps
            man stdio.h         what one header declares (sys/stat.h too)
-           man printf          a function (Linux man-pages, with a YasOS
-                               note on top saying what yasos libc has)
+           man fopen           a function (Linux man-pages, with a YasOS
+                               note on top saying what yasos libc has);
+                               man 3 printf where a command has the name
            man tcc             the compiler; man tcc-options for -h/-hh
            man zig, zig-lang   the Zig CLI and language reference (images
                                built with --zig)
            man fatfs, f_open   ChaN's FatFs
            man pio, pioasm     PIO assembly and its assembler
            man rp2350-pio      the RP2350 PIO registers
+           man yaff            the program and library file format
 
 OPTIONS
+       SECTION
+              A digit: look for NAME.SECTION first, then NAME.
+
        -k WORD
               Search the one-line descriptions (/usr/share/man/whatis),
               case-insensitively.
@@ -61,8 +75,9 @@ FILES
 NOTES
        The pages are generated on the PC by scripts/man/build_man.py in
        yasos.zig when the rootfs image is built; nothing is converted on the
-       board. In vi, :man NAME opens a page in a buffer and K opens the page
-       for the word under the cursor.
+       board. The build fails when a program in the image has no page. In
+       vi, :man NAME opens a page in a buffer and K opens the page for the
+       word under the cursor.
 
 SEE ALSO
        more(1), yasos-libc(7)

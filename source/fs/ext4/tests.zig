@@ -530,3 +530,132 @@ test "Ext4.TwoWritersHandOverInWriteOrder" {
     var buffer: [32]u8 = undefined;
     try std.testing.expectEqualStrings("01bba56789", try read_file(&fs, "/shared", &buffer));
 }
+
+fn expect_root_lists(fs: *kernel.fs.IFileSystem, names: []const []const u8) !void {
+    var node = try fs.interface.get("/");
+    defer node.delete();
+    var it = try node.as_directory().?.interface.iterator();
+    defer it.interface.delete();
+    var count: usize = 0;
+    while (it.interface.next()) |entry| {
+        if (std.mem.eql(u8, entry.name, "lost+found")) continue;
+        try std.testing.expect(count < names.len);
+        try std.testing.expectEqualStrings(names[count], entry.name);
+        count += 1;
+    }
+    try std.testing.expectEqual(names.len, count);
+}
+
+/// Fill a new file at `path` with `byte`, so it takes whatever inode and blocks
+/// are free.
+fn write_filled(fs: *kernel.fs.IFileSystem, path: []const u8, byte: u8) !void {
+    const block: [4096]u8 = @splat(byte);
+    try write_file(fs, path, &block);
+}
+
+fn expect_filled(file: *kernel.fs.IFile, byte: u8) !void {
+    var block: [4096]u8 = undefined;
+    _ = try file.interface.seek(0, c.SEEK_SET);
+    try std.testing.expectEqual(@as(isize, block.len), file.interface.read(&block));
+    try std.testing.expect(std.mem.allEqual(u8, &block, byte));
+}
+
+fn free_blocks(fs: *kernel.fs.IFileSystem) !u64 {
+    return (try fs.interface.statvfs()).free_blocks;
+}
+
+test "Ext4.AnUnlinkedOpenFileKeepsItsData" {
+    var fs = try create_formatted();
+    defer fs.interface.delete();
+    try fs.interface.mkdir("/dir", 0o755);
+    const free_before = try free_blocks(&fs);
+    try write_filled(&fs, "/dir/temporary", 't');
+    var node = try fs.interface.get("/dir/temporary");
+    var file = node.as_file().?;
+    var second = try fs.interface.get("/dir/temporary");
+
+    try fs.interface.unlink("/dir/temporary");
+    try std.testing.expectError(kernel.errno.ErrnoSet.NoEntry, fs.interface.get("/dir/temporary"));
+    try expect_root_lists(&fs, &.{"dir"});
+    // Its directory is empty, though the file is still there for its handles.
+    try fs.interface.unlink("/dir");
+    try fs.interface.mkdir("/dir", 0o755);
+
+    // A new file must get neither its inode nor its blocks.
+    try write_filled(&fs, "/output", 'o');
+    try expect_filled(&file, 't');
+    const more: [4096]u8 = @splat('u');
+    _ = try file.interface.seek(0, c.SEEK_SET);
+    try std.testing.expectEqual(@as(isize, more.len), file.interface.write(&more));
+    var output = try fs.interface.get("/output");
+    var output_file = output.as_file().?;
+    try expect_filled(&output_file, 'o');
+    output.delete();
+    node.delete();
+    var second_file = second.as_file().?;
+    try expect_filled(&second_file, 'u');
+    second.delete();
+
+    // The last close gives everything back.
+    try fs.interface.unlink("/output");
+    try expect_root_lists(&fs, &.{"dir"});
+    try std.testing.expectEqual(free_before, try free_blocks(&fs));
+}
+
+test "Ext4.RenameOverAnOpenFileLeavesItsHandleTheOldData" {
+    var fs = try create_formatted();
+    defer fs.interface.delete();
+    try write_filled(&fs, "/target", 'o');
+    try write_filled(&fs, "/new", 'n');
+    var node = try fs.interface.get("/target");
+    try fs.interface.rename("/new", "/target");
+    try write_filled(&fs, "/other", 'x');
+    var file = node.as_file().?;
+    try expect_filled(&file, 'o');
+    node.delete();
+    var target = try fs.interface.get("/target");
+    defer target.delete();
+    var target_file = target.as_file().?;
+    try expect_filled(&target_file, 'n');
+}
+
+test "Ext4.UnlinkingOneOfTwoNamesOfAnOpenFileKeepsTheOther" {
+    var fs = try create_formatted();
+    defer fs.interface.delete();
+    try write_filled(&fs, "/one", 'a');
+    try fs.interface.link("/one", "/two");
+    var node = try fs.interface.get("/one");
+    try fs.interface.unlink("/one");
+    node.delete();
+    var other = try fs.interface.get("/two");
+    defer other.delete();
+    var file = other.as_file().?;
+    try expect_filled(&file, 'a');
+}
+
+test "Ext4.RenameOntoItselfOrFromNothingLosesNoFile" {
+    var fs = try create_formatted();
+    defer fs.interface.delete();
+    try write_filled(&fs, "/file", 'a');
+    try fs.interface.rename("/file", "/file");
+    try std.testing.expectError(kernel.errno.ErrnoSet.NoEntry, fs.interface.rename("/missing", "/file"));
+    var node = try fs.interface.get("/file");
+    defer node.delete();
+    var file = node.as_file().?;
+    try expect_filled(&file, 'a');
+}
+
+test "Ext4.MountRemovesFilesLeftSetAside" {
+    var fs = try create_formatted();
+    defer fs.interface.delete();
+    try write_filled(&fs, "/kept", 'k');
+    const free_before = try free_blocks(&fs);
+    // What a power cut between unlink and the last close leaves.
+    try write_filled(&fs, "/.unlinked-0000000d", 'a');
+    try write_filled(&fs, "/.unlinked-0000000e", 'b');
+    try std.testing.expectEqual(@as(i32, 0), fs.interface.umount());
+    try std.testing.expectEqual(@as(i32, 0), fs.interface.mount());
+    try std.testing.expectError(kernel.errno.ErrnoSet.NoEntry, fs.interface.get("/.unlinked-0000000d"));
+    try std.testing.expectError(kernel.errno.ErrnoSet.NoEntry, fs.interface.get("/.unlinked-0000000e"));
+    try std.testing.expectEqual(free_before, try free_blocks(&fs));
+}

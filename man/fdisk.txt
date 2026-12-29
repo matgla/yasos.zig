@@ -1,0 +1,47 @@
+FDISK(8)                         YasOS Manual                         FDISK(8)
+
+NAME
+       fdisk - change an MBR partition table
+
+SYNOPSIS
+       fdisk DEVICE
+       fdisk -l DEVICE...
+
+DESCRIPTION
+       Edits the MBR (DOS) partition table of DEVICE, a whole disk
+       (/dev/mmc0) or an image file. It asks the questions util-linux
+       fdisk asks, one command letter at a time; the answers are read from
+       stdin, so they can be piped in (cardreformat(8) does). Nothing is
+       written before w.
+
+       Partitions are aligned to 1 MiB. Sizes are answered as a last
+       sector or as +SIZE with K, M, G or T.
+
+COMMANDS
+       a      toggle a partition's bootable flag
+       d      delete a partition
+       l      list the known partition types
+       n      add a partition (primary only)
+       o      start a new, empty DOS partition table
+       p      print the partition table
+       t      change a partition's type (82 = swap, c = FAT32 LBA,
+              83 = Linux)
+       m      the list of commands
+       w      write the table and exit
+       q      quit without writing
+
+OPTIONS
+       -l     List the partition tables of the DEVICEs and exit.
+
+       -h, --help
+              Show the usage.
+
+NOTES
+       The kernel names partitions /dev/mmc0p1 to /dev/mmc0p4.
+
+EXAMPLES
+       fdisk -l /dev/mmc0
+       printf 'o\nn\np\n1\n\n\nw\n' | fdisk disk.img
+
+SEE ALSO
+       cardreformat(8), mkfs.fat(8), mkfs.ext4(8)

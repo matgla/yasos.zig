@@ -17,6 +17,10 @@
 #include <string.h>
 #include <math.h>
 
+/* 64-bit offsets (yasos_compat.c): the libc's own pread / pwrite take 32. */
+#define pread yz_pread64
+#define pwrite yz_pwrite64
+
 #undef __GNUC__
 #undef __GNUC_MINOR__
 #undef __GNUC_PATCHLEVEL__

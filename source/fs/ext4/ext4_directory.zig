@@ -47,12 +47,15 @@ pub const Ext4Iterator = interface.DeriveFromBase(kernel.fs.IDirectoryIterator, 
     _dir: *lwext4.ext4_dir,
     _allocator: std.mem.Allocator,
     _name: [256]u8,
+    /// The volume's root, where unlinked open files are set aside.
+    _is_root: bool,
 
-    pub fn create(dir: *lwext4.ext4_dir, allocator: std.mem.Allocator) Ext4Iterator {
+    pub fn create(dir: *lwext4.ext4_dir, is_root: bool, allocator: std.mem.Allocator) Ext4Iterator {
         return Ext4Iterator.init(.{
             ._dir = dir,
             ._allocator = allocator,
             ._name = undefined,
+            ._is_root = is_root,
         });
     }
 
@@ -63,6 +66,7 @@ pub const Ext4Iterator = interface.DeriveFromBase(kernel.fs.IDirectoryIterator, 
             const length = entry.*.name_length;
             const entry_name = entry.*.name[0..length];
             if (std.mem.eql(u8, entry_name, ".") or std.mem.eql(u8, entry_name, "..")) continue;
+            if (self._is_root and ext4fs.is_set_aside(entry_name)) continue;
             @memcpy(self._name[0..length], entry_name);
             return .{ .name = self._name[0..length], .kind = kind_of(entry.*.inode_type) };
         }
@@ -112,7 +116,7 @@ pub const Ext4Directory = interface.DeriveFromBase(kernel.fs.IDirectory, struct 
         const dir = try self._allocator.create(lwext4.ext4_dir);
         errdefer self._allocator.destroy(dir);
         try ext4fs.check(lwext4.ext4_dir_open(dir, self._path.ptr));
-        return Ext4Iterator.InstanceType.create(dir, self._allocator).interface.new(self._allocator) catch {
+        return Ext4Iterator.InstanceType.create(dir, ext4fs.is_volume_root(self._path), self._allocator).interface.new(self._allocator) catch {
             _ = lwext4.ext4_dir_close(dir);
             return error.OutOfMemory;
         };

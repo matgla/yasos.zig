@@ -1,0 +1,18 @@
+PTRACETEST(1)                    YasOS Manual                    PTRACETEST(1)
+
+NAME
+       ptracetest - check the kernel's ptrace
+
+SYNOPSIS
+       ptracetest
+
+DESCRIPTION
+       A test program: traces copies of itself and checks ptrace(2) --
+       stops, signals, registers, memory, UDF #1 breakpoints and attaching
+       to a child. A traced exec runs from a copy in RAM, which is where
+       the breakpoint goes. Prints "ok" or "not ok" for each check, then
+       PTRACE_TEST PASS (exit 0) or PTRACE_TEST FAIL (exit 1). The smoke
+       suite runs it (tests/smoke/debug_test.py).
+
+SEE ALSO
+       ptrace(2)

@@ -1,5 +1,6 @@
 import contextlib
 import json
+import pathlib
 import posixpath
 from pathlib import Path
 import shlex
@@ -571,6 +572,7 @@ def test_push_uploads_only_what_the_device_is_not_known_to_hold(
     manifest.corpus.update(grown)
     session = FakeSession([
         [suite._source_manifest_digest(entries)],  # the token read
+        [],                                        # the token dropped
         [],                                        # the mkdir
         ["corpus-unpack-ok"],                      # the unpack
         [],                                        # the token write
@@ -581,6 +583,34 @@ def test_push_uploads_only_what_the_device_is_not_known_to_hold(
     assert push_mode.pushed == sorted(grown)
     assert session.confirmed_uploads == manifest.corpus
     assert json.loads(manifest.path.read_text())["entries"] == manifest.corpus
+
+
+def test_push_drops_the_token_before_it_replaces_a_source(
+    push_mode, manifest, tmp_path, monkeypatch
+):
+    """A run that dies mid-push must not leave a card the old map vouches for."""
+    _, entries = _manifest_case(tmp_path)
+    _write_manifest(manifest.path, entries)
+    manifest.corpus.update({path: "e" * 64 for path in entries})
+    session = FakeSession([[suite._source_manifest_digest(entries)], [], []])
+
+    def _dies(_session, _local, _remote, timeout=5.0, on_progress=None):
+        assert "rm -f " + suite.REMOTE_MANIFEST_ID_PATH in session.commands
+        raise TransferError("job cancelled")
+
+    monkeypatch.setattr(suite, "serial_send_file", _dies)
+
+    suite.ensure_source_manifest_seeded(session)
+
+    assert session.confirmed_uploads == {}
+    assert not any(command.startswith("echo ") for command in session.commands)
+
+
+def test_the_map_is_kept_with_the_board_it_describes():
+    path = suite.source_manifest_path
+    assert path({}) == suite.REPO_ROOT / ".cache" / "smoke_source_manifest.json"
+    assert path({"YASOS_BOARD_STATE": "/state/a"}) == pathlib.Path("/state/a/smoke_source_manifest.json")
+    assert path({}, "gw1").name == "smoke_source_manifest.gw1.json"
 
 
 def test_push_uploads_the_whole_corpus_when_the_device_witnesses_nothing(

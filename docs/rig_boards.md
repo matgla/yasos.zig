@@ -52,6 +52,11 @@ boards.py run --pool ci -- make ...         # first free board of pool ci
 boards.py run --board auto -- CMD           # first free board of pool dev, dedicated first
 ```
 
+A command that runs in a container (`scripts/run_container.sh`) keeps the lock
+until the container is gone, also when the job is cancelled or the ssh session
+is lost: the script then removes the container, which `podman run` alone leaves
+running on the board.
+
 ### Reserving a board
 
 ```bash
@@ -105,6 +110,13 @@ Only jobs run with `--keeps-state` keep those records up to date
 recording it (a CI job, a manual openocd), so taking the board without the flag
 deletes the records, and the next run flashes.
 
+The smoke suite keeps its source map there too (`smoke_source_manifest.json`):
+what the card holds under `/root/ci/sources`. CI and your own runs share it, so
+a run sends only the sources that changed instead of unpacking all 6000 on the
+card (7 minutes). A token on the card holds the map's hash. With another card in
+the slot, or after an interrupted transfer, the two do not match and everything
+is sent again. `scripts/run_container.sh` mounts the directory into the container.
+
 ### From the PC
 
 - `scripts/remote_smoke_tui.py`: the **Rig board** field (`auto` by default),
@@ -124,9 +136,16 @@ The hardware jobs in `.github/workflows/yasos_smoke.yml` run their board step
 as `boards.py run --pool ci -- make ...`. `scripts/run_container.sh` then
 passes only that board's UART into the container, along with the probe
 variables and the openocd override. To pin a runner to one board, set
-`YASOS_BOARD=<name>` in its `~/actions-runner/.env`. A second CI board needs
-only `register c --pool ci`, plus a second runner service if two jobs should
-run at once.
+`YASOS_BOARD=<name>` in its `.env`. Another CI board needs only
+`register c --pool ci`.
+
+A runner does one job at a time, so jobs run side by side only with a runner
+for each. The Pi has two for this repository, both labelled
+`pimoroni_pico_plus2`: `~/actions-runner` and
+`~/actions-runner/github_runners/yasos-2`, each with its own workspace and
+systemd service (`systemctl list-units 'actions.runner.*'`). With both boards free, `hardware_smoke` and
+`hardware_selfhost` run at once; with one reserved, the second job waits for
+the board.
 
 ### Tools that know nothing of the registry
 

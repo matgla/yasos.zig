@@ -1,0 +1,18 @@
+SHA256SUM(1)                     YasOS Manual                     SHA256SUM(1)
+
+NAME
+       sha256sum - print a file's SHA-256
+
+SYNOPSIS
+       sha256sum FILE
+
+DESCRIPTION
+       Prints the SHA-256 of FILE as 64 hex digits and a newline -- the
+       digest alone, without the file name sha256sum on Linux adds after
+       it. One FILE; no stdin, no -c.
+
+EXAMPLES
+       sha256sum /bin/tcc
+
+SEE ALSO
+       cmp(1)
