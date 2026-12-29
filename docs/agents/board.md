@@ -26,6 +26,11 @@ path writes it with the kernel. This needs the tinycc linker fixes of
   oscillator, ~40-68 KiB/s writes), then only the 64 KiB rootfs blocks whose on-target
   checksum differs are erased + written. Unchanged board ~8 s, full 8 MB ~80 s (erase is
   the W25Q128JV's own ~234 ms/64 KiB). The rig's OpenOCD has no `rp2xxx rom_api_call`.
+- **"QSPI Flash id = 0xffffff not recognised"** (or random ids): flash and PSRAM share the
+  QSPI lines and no RP2350 reset resets them. `yasos_qspi_recover` (same file; every flash
+  path and `tests/smoke/reset_target.sh`) resets both by command and logs which step helped
+  (`QSPI: ...`). It needs `YASOS_BOARD_TYPE` (set by `boards.py run`) or `YASOS_PSRAM_CS`.
+  If it ends in "needs a power cycle": reboot the Pi, `uhubctl` does not cut the power there.
 
 ## Board-side traps
 
