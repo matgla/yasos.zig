@@ -20,7 +20,7 @@ while time.time() < end:
     buf += s.read(4096)
 print('--- boot log tail'); print(buf[-1500:].decode('latin1'))
 s.write(b'\r\n'); time.sleep(0.5)
-s.write(b'echo baud-ok-$((40+2)); uname -a; tcc -v; mount; df\r\n')
+s.write(b'echo baud-ok-$((40+2)); uname -a; yasc -v; mount; df\r\n')
 out = b''
 end = time.time() + 6
 while time.time() < end:

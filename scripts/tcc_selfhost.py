@@ -70,13 +70,13 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
-TINYCC = REPO_ROOT / "libs" / "tinycc"
+TINYCC = REPO_ROOT / "apps" / "yascc"
 ROOTFS_INCLUDE = REPO_ROOT / "rootfs" / "usr" / "include"
 HOST_LIBTCC1 = TINYCC / "lib" / "tcc" / "armv8m-libtcc1.a"
 DEVICE_LIBTCC1 = "/usr/lib/armv8m-libtcc1.a"
 # tcc writes an executable's own file name into it, so every compiler this
 # test links is called what make calls it; only then can two of them compare.
-EXE = "armv8m-tcc"
+EXE = "armv8m-yasc"
 # The cross links the FP runtime statically by default, the native tcc shared;
 # both compile and link with the cross's choice spelled out.
 FP_LIB_FLAG = "-mfp-lib=static"
@@ -204,7 +204,7 @@ def native_stack_size() -> str:
 
 
 def githash_overrides(tinycc: Path) -> list:
-    """The version string (`tcc -v`) as tinycc's Makefile makes it in *tinycc*.
+    """The version string (`yasc -v`) as tinycc's Makefile makes it in *tinycc*.
 
     Asked in the mirror, git would answer for the repository around it (yasos), and
     the reference tcc would differ from the rootfs tcc in that string alone."""
@@ -235,18 +235,18 @@ def configure_and_build(tinycc: Path, tree: Path, opt: str, work: Path) -> Path:
     ldflags = (f"-fpie -fPIE -fvisibility=hidden -stack-size={native_stack_size()} {hot}-Wl,--gc-sections -Wl,-Ttext=0x0 -Wl,-section-alignment=0x4 "
                "-DTCC_ARM_VFP -DTCC_TARGET_ARM -DTCC_ARM_EABI -DTCC_ARM_HARDFLOAT -DTCC_TARGET_ARM_ARCHV8M "
                "-DTCC_TARGET_ARM_THUMB")
-    sh(["./configure", "--cc=tcc", "--cpu=armv8m", f"--extra-cflags={cflags}", f"--extra-ldflags={ldflags}",
+    sh(["./configure", "--cc=yasc", "--cpu=armv8m", f"--extra-cflags={cflags}", f"--extra-ldflags={ldflags}",
         "--enable-cross", "--config-asm=yes", "--config-bcheck=no", "--config-pie=yes", "--config-pic=yes",
         "--config-ldl=no", "--config-pthread=no", "--disable-asan", "--prefix=/usr",
         "--libpaths=/usr/lib:{B}:/lib", "--crtprefix=/usr/lib", "--sysincludepaths=/usr/include:{B}/include",
         "--cross-prefix=armv8m-", "--sysroot=/"], cwd=tree, log=work / "configure.log", env=env)
     # Stale objects would make this an incremental build; start clean, as
     # build_rootfs.sh does before its native stages.
-    sh("rm -rf armv8m-arch armv8m-ir armv8m-source armv8m-*.o *.o armv8m-tcc", cwd=tree)
+    sh("rm -rf armv8m-arch armv8m-ir armv8m-source armv8m-*.o *.o armv8m-yasc", cwd=tree)
     log = work / "build.log"
     # parse_log reads the commands back: without --output-sync two jobs can write
     # into one line of the log.
-    sh(["make", "armv8m-tcc", f"-j{os.cpu_count() or 4}", "--output-sync=line", "VERBOSE=1", "AR=ar",
+    sh(["make", "armv8m-yasc", f"-j{os.cpu_count() or 4}", "--output-sync=line", "VERBOSE=1", "AR=ar",
         f"LIBS={HOST_LIBTCC1} -lpthread -ldl -lc -lm", "INC-armv8m=/usr/include:{B}/include"]
        + githash_overrides(tinycc), cwd=tree, log=log, env=env)
     return log
@@ -267,14 +267,14 @@ def _to_tree(path: str, cwd: Path, tree: Path) -> str:
 def parse_log(log: Path, tree: Path):
     compiles, archives, link = [], {}, None
     for line in log.read_text().splitlines():
-        if not line.startswith("armv8m-tcc ") and not line.startswith("ar rcs "):
+        if not line.startswith("armv8m-yasc ") and not line.startswith("ar rcs "):
             continue
         argv = shlex.split(line)
         if argv[0] == "ar":
             archives[os.path.normpath(argv[2])] = argv[3:]
         elif "-c" in argv:
             compiles.append(argv)
-        elif "-o" in argv and argv[argv.index("-o") + 1] == "armv8m-tcc":
+        elif "-o" in argv and argv[argv.index("-o") + 1] == "armv8m-yasc":
             link = argv
     if not compiles or link is None:
         raise SelfhostError(f"no compiles or no final link in {log}")
@@ -373,7 +373,7 @@ def build_reference(units, tree: Path, ref: Path, env):
     from concurrent.futures import ThreadPoolExecutor
 
     def compile_one(u):
-        sh(["armv8m-tcc"] + host_flags(u.flags) + ["-o", str(ref / os.path.basename(u.obj)), "-c", u.source],
+        sh(["armv8m-yasc"] + host_flags(u.flags) + ["-o", str(ref / os.path.basename(u.obj)), "-c", u.source],
            cwd=tree, env=env)
 
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
@@ -387,7 +387,7 @@ def dependencies(units, tree: Path, env) -> set:
     deps.mkdir(exist_ok=True)
     for n, u in enumerate(units):
         dep = deps / f"{n}.d"
-        cmd = ["armv8m-tcc", "-o", str(deps / f"{n}.o"), "-c", u.source, "-MD", "-MF", str(dep)]
+        cmd = ["armv8m-yasc", "-o", str(deps / f"{n}.o"), "-c", u.source, "-MD", "-MF", str(dep)]
         cmd += [f if not f.startswith("-I") or f == "-I/usr/include" else "-I" + str(tree / f[2:]) for f in u.flags]
         cmd = [c if c != "-I/usr/include" else f"-I{ROOTFS_INCLUDE}" for c in cmd]
         sh(cmd, cwd=tree, env=env)
@@ -467,10 +467,10 @@ if [ -f "$SRC/source/driver/hot_functions.txt" ]; then
   cp "$SRC/source/driver/hot_functions.txt" "$W/hot_functions.txt"
 fi
 cd /
-echo "SELFHOST stage 2: $(command -v tcc || echo tcc) compiles $(wc -l < $SRC/objects.txt) TUs"
+echo "SELFHOST stage 2: $(command -v yasc || echo yasc) compiles $(wc -l < $SRC/objects.txt) TUs"
 cp "$SRC/objects.txt" "$W/objects.txt"
-sh "$SRC/build.sh" "$SRC" tcc "$W/s2" || fail "stage 2 build"
-[ "$LINK" = 0 ] || sh "$SRC/link.sh" tcc "$W/s2" || fail "stage 2 link"
+sh "$SRC/build.sh" "$SRC" yasc "$W/s2" || fail "stage 2 build"
+[ "$LINK" = 0 ] || sh "$SRC/link.sh" yasc "$W/s2" || fail "stage 2 link"
 # vs_host STAGE: compare that stage's objects with the host cross's; sets hdiffer.
 vs_host() {
   hsame=0; hdiffer=0
@@ -484,10 +484,10 @@ if [ "$LINK" = 0 ]; then
   [ $hdiffer = 0 ] || fail "stage 2 objects differ from the host cross"
   echo "SELFHOST RESULT PASS compile-only"; exit 0
 fi
-if cmp -s "$W/s2/armv8m-tcc" "$REF/armv8m-tcc"; then echo "SELFHOST stage 2 tcc identical to the host-cross link"; else echo "SELFHOST stage 2 tcc differs from the host-cross link"; fi
+if cmp -s "$W/s2/armv8m-yasc" "$REF/armv8m-yasc"; then echo "SELFHOST stage 2 tcc identical to the host-cross link"; else echo "SELFHOST stage 2 tcc differs from the host-cross link"; fi
 echo '#include <stdio.h>' > "$W/hello.c"
 echo 'int main(void) { printf("selfhost hello %d\n", 6 * 7); return 0; }' >> "$W/hello.c"
-"$W/s2/armv8m-tcc" -ccompat "$W/hello.c" -o "$W/hello" || fail "new tcc cannot compile hello.c"
+"$W/s2/armv8m-yasc" -ccompat "$W/hello.c" -o "$W/hello" || fail "new tcc cannot compile hello.c"
 out=$("$W/hello")
 [ "$out" = "selfhost hello 42" ] || fail "hello printed '$out'"
 echo "SELFHOST new tcc builds a working hello"
@@ -499,13 +499,13 @@ fi
 # checkout): stage 3 would run the same program on the same input on the same
 # board and can only repeat stage 2, so the fixpoint holds by identity. "3full"
 # runs it anyway (it would still catch a nondeterministic compiler).
-if [ "$STAGES" = 3 ] && [ $hdiffer = 0 ] && cmp -s "$W/s2/armv8m-tcc" "$(command -v tcc)"; then
-  echo "SELFHOST stage 3 skipped: the stage 2 tcc is the rootfs tcc ($(command -v tcc)) byte for byte"
+if [ "$STAGES" = 3 ] && [ $hdiffer = 0 ] && cmp -s "$W/s2/armv8m-yasc" "$(command -v yasc)"; then
+  echo "SELFHOST stage 3 skipped: the stage 2 tcc is the rootfs tcc ($(command -v yasc)) byte for byte"
   echo "SELFHOST fixpoint: by identity"
   echo "SELFHOST RESULT PASS fixpoint"; exit 0
 fi
 echo "SELFHOST stage 3: the new tcc compiles itself"
-sh "$SRC/build.sh" "$SRC" "$W/s2/armv8m-tcc" "$W/s3" || fail "stage 3 build"
+sh "$SRC/build.sh" "$SRC" "$W/s2/armv8m-yasc" "$W/s3" || fail "stage 3 build"
 same=0; differ=0
 for o in $(cat "$W/objects.txt"); do
   if cmp -s "$W/s2/$o" "$W/s3/$o"; then same=$((same+1)); else differ=$((differ+1)); echo "SELFHOST fixpoint differs $o"; fi
@@ -519,8 +519,8 @@ cp "$SRC/link.sh" "$W/link.sh"
 rm -rf "$W/ref" "$W/src"
 for o in $(cat "$W/objects.txt"); do rm -f "$W/s2/$o"; done
 rm -f "$W/s2/libarm.a"
-sh "$W/link.sh" "$W/s2/armv8m-tcc" "$W/s3" || fail "stage 3 link"
-if cmp -s "$W/s2/armv8m-tcc" "$W/s3/armv8m-tcc"; then same=$((same+1)); else differ=$((differ+1)); echo "SELFHOST fixpoint differs armv8m-tcc"; fi
+sh "$W/link.sh" "$W/s2/armv8m-yasc" "$W/s3" || fail "stage 3 link"
+if cmp -s "$W/s2/armv8m-yasc" "$W/s3/armv8m-yasc"; then same=$((same+1)); else differ=$((differ+1)); echo "SELFHOST fixpoint differs armv8m-yasc"; fi
 echo "SELFHOST fixpoint: $same identical, $differ differ"
 [ $differ = 0 ] || fail "stage 3 is not a fixpoint"
 [ $hdiffer = 0 ] || fail "stage 3 objects differ from the host cross"
@@ -552,8 +552,8 @@ def prepare(args) -> Path:
     host = {"@LIBTCC1@": str(HOST_LIBTCC1), "@HOT_TEXT@": f"-Wl,--hot-text={tree / HOT_TEXT}"}
 
     def link_with_recipe(objs: Path, out: Path):
-        sh(["armv8m-tcc", "-ar", "rcs", str(out / "libarm.a")] + [str(objs / m) for m in arm], env=env)
-        sh(["armv8m-tcc", "-o", str(out / EXE)] + [str(objs / m) for m in [first] + whole]
+        sh(["armv8m-yasc", "-ar", "rcs", str(out / "libarm.a")] + [str(objs / m) for m in arm], env=env)
+        sh(["armv8m-yasc", "-o", str(out / EXE)] + [str(objs / m) for m in [first] + whole]
            + [str(out / "libarm.a")] + [host.get(t, t) for t in tail], env=env)
 
     # Prove the device's link recipe on the host first: make's objects through
@@ -565,7 +565,7 @@ def prepare(args) -> Path:
         shutil.copy2(u.obj, check / "objs" / os.path.basename(u.obj))
     link_with_recipe(check / "objs", check)
     if (check / EXE).read_bytes() != (tree / EXE).read_bytes():
-        raise SelfhostError(f"the device link recipe does not reproduce make's armv8m-tcc ({check})")
+        raise SelfhostError(f"the device link recipe does not reproduce make's armv8m-yasc ({check})")
     shutil.rmtree(check)
 
     build_reference(units, tree, ref, env)

@@ -39,7 +39,7 @@ REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DONOR = os.path.join(REPO_ROOT, "rootfs", "usr", "bin", "hello")
 DONOR_OUTPUT = "Hello, World!"
 
-# Field offsets in the packed YaffHeader (libs/tinycc/source/obj/tccyaff.h),
+# Field offsets in the packed YaffHeader (apps/yascc/source/obj/tccyaff.h),
 # YAFF_VERSION 4.  arch_section_offset is 32-bit since version 3; the 16-bit
 # one these cases used to patch at byte 60 is got_length now, so they read the
 # section's position from the wrong field and corrupted the GOT size instead.

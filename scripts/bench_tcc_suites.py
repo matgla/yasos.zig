@@ -559,7 +559,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
                         help=f"How many times to run the suites (default {DEFAULT_REPEATS}).")
     parser.add_argument("--opt-levels", "--opt-level", dest="opt_levels", default=None,
                         metavar="LEVELS",
-                        help="tcc -O levels to run at, e.g. '-O0' or '-O0 -O2'. "
+                        help="yasc -O levels to run at, e.g. '-O0' or '-O0 -O2'. "
                              "Defaults to whatever the runner cache holds (all three).")
     parser.add_argument("-k", dest="keyword", default=None, metavar="EXPRESSION",
                         help="Narrow the corpus with a pytest -k expression. For "

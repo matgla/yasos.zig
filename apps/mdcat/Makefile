@@ -1,4 +1,4 @@
-CC ?= armv8m-tcc
+CC ?= armv8m-yasc
 CFLAGS = $(ROOTFS_DEBUG_CFLAGS) -fvisibility=hidden -I../../rootfs/usr/include -L../../rootfs/lib
 CFLAGS += $(ROOTFS_OPT_CFLAGS)
 LDFLAGS = $(ROOTFS_DEBUG_CFLAGS) -fvisibility=hidden -L../../rootfs/lib

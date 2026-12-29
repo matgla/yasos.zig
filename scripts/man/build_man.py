@@ -38,10 +38,10 @@ Pages, all generated on the PC (nothing is converted on the board):
                         Linux man-pages section 3 page of every function
                         the yasos libraries implement, with a YasOS note
                         on top; yasos-libc(7) summarises
-  tcc                   tinycc's tcc-doc.texi (makeinfo --plain), the
+  yasc                  tinycc's tcc-doc.texi (makeinfo --plain), the
                         cross's -h/-hh option summary, and the pages
                         tinycc keeps beside its features
-                        (libs/tinycc/docs/man/*.txt: yasc-modules, ...)
+                        (apps/yascc/docs/man/*.txt: yasc-modules, ...)
   zig                   the language reference (doc/langref.html.in of
                         --zig-source, one page per chapter) and the CLI
                         help of --zig; skipped without them
@@ -555,7 +555,7 @@ def libc_pages(pages, rootfs):
     out = [header_line("yasos-libc", 7), "", "NAME",
            f"{' ' * BODY}yasos-libc - the C library and other libraries of YasOS", "",
            "DESCRIPTION"]
-    out += wrap("YasOS programs are compiled with tcc on the board (or armv8m-tcc on a PC) "
+    out += wrap("YasOS programs are compiled with yasc on the board (or armv8m-yasc on a PC) "
                 "against the headers in /usr/include and the libraries in /usr/lib. "
                 "The C library is a small libc of its own (parts from musl and neatlibc), "
                 "not glibc: the function pages here come from Linux man-pages and say "
@@ -585,7 +585,7 @@ def libc_pages(pages, rootfs):
     if nopage:
         out += ["", "FUNCTIONS WITHOUT A PAGE"]
         out += wrap(" ".join(sorted(n for n in nopage if not n.startswith("_"))))
-    out += ["", "SEE ALSO", f"{' ' * BODY}tcc(1), tcc-options(1), man(1)"]
+    out += ["", "SEE ALSO", f"{' ' * BODY}yasc(1), yasc-options(1), man(1)"]
     pages.add("yasos-libc", "\n".join(out))
     log(f"libc: {len(declared)} headers, {len(rendered)} function pages, "
         f"{len(unimpl)} declared-not-implemented, {len(nopage)} without a page")
@@ -594,43 +594,43 @@ def libc_pages(pages, rootfs):
 # -------------------------------------------------------------------------- tcc
 
 def tcc_pages(pages):
-    tinycc = REPO / "libs/tinycc"
+    tinycc = REPO / "apps/yascc"
     texi = tinycc / "tcc-doc.texi"
     if texi.exists() and shutil.which("makeinfo"):
         proc = subprocess.run(["makeinfo", "--plain", "--no-split", "--fill-column=76", texi.name],
                               cwd=tinycc, capture_output=True, text=True)
         if proc.returncode == 0 and proc.stdout:
-            out = [header_line("tcc", 1), "", "NAME",
-                   f"{' ' * BODY}tcc - Tiny C Compiler, the compiler of YasOS", "", "NOTES"]
-            out += wrap("YasOS runs a fork of TinyCC (libs/tinycc in yasos.zig) that targets "
+            out = [header_line("yasc", 1), "", "NAME",
+                   f"{' ' * BODY}yasc - YasCC, the C compiler of YasOS", "", "NOTES"]
+            out += wrap("YasOS runs a fork of TinyCC (apps/yascc in yasos.zig) that targets "
                         "ARMv8-M Thumb-2 through its own IR and optimiser; -O0, -O1 and -O2 "
                         "work. The reference below is upstream's; the x86, PE and Windows "
-                        "parts do not apply. Options: tcc-options(1). Libraries: "
+                        "parts do not apply. Options: yasc-options(1). Libraries: "
                         "yasos-libc(7).")
             out += ["", "REFERENCE", ""] + proc.stdout.splitlines()
-            pages.add("tcc", "\n".join(out))
+            pages.add("yasc", "\n".join(out))
         else:
             log(f"makeinfo failed on {texi}: {proc.stderr.strip()[:200]}")
     else:
-        log("no tcc-doc.texi or makeinfo: skipping tcc(1)")
+        log("no tcc-doc.texi or makeinfo: skipping yasc(1)")
 
-    cross = tinycc / "bin/armv8m-tcc"
+    cross = tinycc / "bin/armv8m-yasc"
     if cross.exists():
         helps = []
         for flag in ("-h", "-hh"):
             proc = subprocess.run([str(cross), flag], capture_output=True, text=True)
             helps.append((proc.stdout + proc.stderr).rstrip())
-        out = [header_line("tcc-options", 1), "", "NAME",
-               f"{' ' * BODY}tcc-options - tcc's command-line options (-h and -hh)", "",
+        out = [header_line("yasc-options", 1), "", "NAME",
+               f"{' ' * BODY}yasc-options - yasc's command-line options (-h and -hh)", "",
                "DESCRIPTION"]
-        out += wrap("What tcc -h and tcc -hh print. Taken from the cross compiler, which is "
-                    "built from the same source as the board's tcc.")
-        out += ["", "TCC -H", ""] + [" " * BODY + l if l else "" for l in helps[0].splitlines()]
-        out += ["", "TCC -HH", ""] + [" " * BODY + l if l else "" for l in helps[1].splitlines()]
-        out += ["", "SEE ALSO", f"{' ' * BODY}tcc(1), yasos-libc(7)"]
-        pages.add("tcc-options", "\n".join(out))
+        out += wrap("What yasc -h and yasc -hh print. Taken from the cross compiler, which is "
+                    "built from the same source as the board's yasc.")
+        out += ["", "YASC -H", ""] + [" " * BODY + l if l else "" for l in helps[0].splitlines()]
+        out += ["", "YASC -HH", ""] + [" " * BODY + l if l else "" for l in helps[1].splitlines()]
+        out += ["", "SEE ALSO", f"{' ' * BODY}yasc(1), yasos-libc(7)"]
+        pages.add("yasc-options", "\n".join(out))
     else:
-        log("no libs/tinycc/bin/armv8m-tcc: skipping tcc-options(1)")
+        log("no apps/yascc/bin/armv8m-yasc: skipping yasc-options(1)")
 
     # hand-written pages that live with the tinycc features they describe
     handwritten(pages, tinycc / "docs/man")
@@ -888,7 +888,7 @@ def alias_program(pages, cmd, section, page):
 
 
 def link_aliases(pages, rootfs):
-    """A program that is a link to another (cc -> tcc) opens that page."""
+    """A program that is a link to another (cc -> yasc) opens that page."""
     for d in PROGRAM_DIRS:
         for path in sorted((rootfs / d).glob("*")) if (rootfs / d).is_dir() else ():
             if path.is_symlink() and not program_page(pages, path.name):
@@ -1159,7 +1159,7 @@ def fatfs_pages(pages):
            f"{' ' * BODY}fatfs - ChaN's FatFs, a FAT/exFAT filesystem module in C", ""]
     out += ["YASOS"]
     out += wrap("The kernel's FAT driver is built on this FatFs (libs/zfat in yasos.zig). "
-                f"Its source, {version}, can be compiled into a program with tcc: ff.c, "
+                f"Its source, {version}, can be compiled into a program with yasc: ff.c, "
                 "ffunicode.c, ffsystem.c and your own diskio.c (disk_initialize, "
                 "disk_status, disk_read, disk_write, disk_ioctl). ffconf.h selects the "
                 "features (fatfs-config).", indent=5)
@@ -1291,7 +1291,7 @@ def zig_cli_page(pages, zig, version):
                 "/tmp.", indent=5)
     for title, text in helps:
         out += ["", title.upper(), ""] + [" " * BODY + l if l else "" for l in text.splitlines()]
-    out += ["", "SEE ALSO", f"{' ' * BODY}zig-lang(7), tcc(1)"]
+    out += ["", "SEE ALSO", f"{' ' * BODY}zig-lang(7), yasc(1)"]
     pages.add("zig", "\n".join(out))
 
 

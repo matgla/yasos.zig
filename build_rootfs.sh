@@ -29,7 +29,7 @@ fi
 eval set -- "$PARSED"
 
 if [[ -z "${CC+x}" ]]; then
-  CC=armv8m-tcc
+  CC=armv8m-yasc
 else
   echo "Using CC: $CC"
 fi
@@ -55,7 +55,7 @@ GENERATE_PCH=false
 ZIG_SOURCE=""
 # When a rootfs image is produced (-o), also rebuild the kernel so the freshly
 # built image (which the kernel .incbin's) is actually embedded. Without this the
-# kernel/QEMU silently runs a STALE romfs (e.g. an old armv8m-tcc) after a tcc or
+# kernel/QEMU silently runs a STALE romfs (e.g. an old armv8m-yasc) after a tcc or
 # rootfs change. Opt out with --no-kernel (e.g. when the caller runs zig build
 # itself, like scripts/run_qemu_smoke.sh).
 REBUILD_KERNEL=true
@@ -138,7 +138,7 @@ fi
 #
 # Rather than sprinkle -mfpu across ~20 Makefiles (half of which pass no CFLAGS
 # of their own) and every link line, the mode is compiled into the toolchain:
-# both tcc stages get -DCONFIG_TCC_DEFAULT_FPU=<enum>, so `armv8m-tcc` and the
+# both tcc stages get -DCONFIG_TCC_DEFAULT_FPU=<enum>, so `armv8m-yasc` and the
 # on-device `tcc` default to that FPU. That reaches libraries, applications,
 # tcc's own bootstrap, and programs compiled later on the device, and makes the
 # link step select the matching __aeabi_* runtime (librp2350fp / libvfpv4sp /
@@ -252,7 +252,7 @@ fi
 # looks at timestamps -- an incremental build would silently keep soft-float
 # objects and link them against a hardware FP runtime. Force the full rebuild
 # the switch actually requires.
-FP_MODE_STAMP="$SCRIPT_DIR/libs/tinycc/.yasos-build/fp-mode"
+FP_MODE_STAMP="$SCRIPT_DIR/apps/yascc/.yasos-build/fp-mode"
 # The stamp carries the linkage too: switching between one shared runtime and a
 # private copy per module changes every link line, and make sees no source
 # change at all -- the old .so files would keep their absorbed __aeabi_ copies
@@ -301,9 +301,9 @@ if $CLEAR; then
   rm -rf apps/syscallbench/build
   rm -rf apps/fpbench/build
 
-  rm -rf libs/tinycc/bin
-  rm -rf libs/tinycc/.yasos-build
-  ( cd libs/tinycc && make clean ) || true
+  rm -rf apps/yascc/bin
+  rm -rf apps/yascc/.yasos-build
+  ( cd apps/yascc && make clean ) || true
   ( cd apps/zork && make clean ) || true
 fi
 mkdir -p rootfs
@@ -361,7 +361,7 @@ mkdir -p rootfs/dev
 pwd
 cd libs
 
-TINYCC_DIR="$SCRIPT_DIR/libs/tinycc"
+TINYCC_DIR="$SCRIPT_DIR/apps/yascc"
 TINYCC_STAMP_DIR="$TINYCC_DIR/.yasos-build"
 
 touch_stamp()
@@ -443,10 +443,10 @@ install_fp_libraries()
 {
   local fplib
   mkdir -p "$1"
-  for fplib in $SCRIPT_DIR/libs/tinycc/lib/fp/libsoftfp.{a,so} \
-               $SCRIPT_DIR/libs/tinycc/lib/fp/libvfpv4sp.{a,so} \
-               $SCRIPT_DIR/libs/tinycc/lib/fp/libvfpv5dp.{a,so} \
-               $SCRIPT_DIR/libs/tinycc/lib/fp/librp2350fp.{a,so}; do
+  for fplib in $SCRIPT_DIR/apps/yascc/lib/fp/libsoftfp.{a,so} \
+               $SCRIPT_DIR/apps/yascc/lib/fp/libvfpv4sp.{a,so} \
+               $SCRIPT_DIR/apps/yascc/lib/fp/libvfpv5dp.{a,so} \
+               $SCRIPT_DIR/apps/yascc/lib/fp/librp2350fp.{a,so}; do
     if [ -f "$fplib" ]; then
       cp "$fplib" "$1"
       echo "Installed $(basename $fplib) to $1"
@@ -457,7 +457,7 @@ install_fp_libraries()
 build_cross_compiler()
 {
   echo "Building cross compiler..."
-  cd tinycc
+  cd "$SCRIPT_DIR/apps/yascc" || exit 1
   if $CLEAR; then
     # Only force a fresh tinycc rebuild when explicitly requested.
     make distclean 2>/dev/null || true
@@ -490,17 +490,17 @@ build_cross_compiler()
   CROSS_EXTRA_CFLAGS="$CROSS_EXTRA_CFLAGS $TCC_FP_DEFINE"
   CROSS_STAMP_FILE="$TINYCC_STAMP_DIR/cross.stamp"
 
-  if ! $CLEAR && [ -f "$CROSS_STAMP_FILE" ] && [ -f "$SCRIPT_DIR/libs/tinycc/bin/armv8m-tcc" ] && ! tinycc_sources_newer_than "$CROSS_STAMP_FILE" && [ ! "$SCRIPT_DIR/build_rootfs.sh" -nt "$CROSS_STAMP_FILE" ]; then
+  if ! $CLEAR && [ -f "$CROSS_STAMP_FILE" ] && [ -f "$SCRIPT_DIR/apps/yascc/bin/armv8m-yasc" ] && ! tinycc_sources_newer_than "$CROSS_STAMP_FILE" && [ ! "$SCRIPT_DIR/build_rootfs.sh" -nt "$CROSS_STAMP_FILE" ]; then
     echo "Cross compiler already up to date."
-    PATH=$SCRIPT_DIR/libs/tinycc/bin:$PATH
-    cd ..
+    PATH=$SCRIPT_DIR/apps/yascc/bin:$PATH
+    cd "$SCRIPT_DIR/libs"
     return
   fi
 
   ./configure --extra-cflags="$CROSS_EXTRA_CFLAGS" \
     --enable-cross --config-asm=yes --config-bcheck=no --config-pie=yes --config-pic=yes \
     $CROSS_CONFIG_DEBUG \
-    --prefix="$SCRIPT_DIR/libs/tinycc" \
+    --prefix="$SCRIPT_DIR/apps/yascc" \
     --sysroot="$YASOS_SYSROOT" \
     --libpaths="$YASOS_LIBPATHS" \
     --crtprefix="$YASOS_CRTPREFIX" \
@@ -514,7 +514,7 @@ build_cross_compiler()
   # objects in armv8m-arch/arm/libarm.a and the armv8m-*.o files. The nested
   # arch Makefile keys recompilation on source timestamps only — not on the
   # active CC — so a cross rebuild here would re-archive those ARM objects and
-  # the host-gcc link of armv8m-tcc rejects them ("relocations in generic ELF
+  # the host-gcc link of armv8m-yasc rejects them ("relocations in generic ELF
   # (EM: 40)" / "file in wrong format"). Drop the prior build objects so the
   # cross stage recompiles everything for the host. (Symmetric to the cleanup
   # in build_c_compiler before the native bootstrap.)
@@ -526,7 +526,7 @@ build_cross_compiler()
   if [ $? -ne 0 ]; then
     exit -1;
   fi
-  PATH=$SCRIPT_DIR/libs/tinycc/bin:$PATH
+  PATH=$SCRIPT_DIR/apps/yascc/bin:$PATH
   echo "Installing cross compiler..."
   make install AR="$HOST_AR" INC-armv8m="$YASOS_SYSINCLUDES"
   if [ $? -ne 0 ]; then
@@ -534,23 +534,23 @@ build_cross_compiler()
   fi
 
   # Verify cross-compiler was installed
-  if [ ! -f "$SCRIPT_DIR/libs/tinycc/bin/armv8m-tcc" ]; then
-    echo "ERROR: Cross-compiler armv8m-tcc not found after install!"
+  if [ ! -f "$SCRIPT_DIR/apps/yascc/bin/armv8m-yasc" ]; then
+    echo "ERROR: Cross-compiler armv8m-yasc not found after install!"
     exit 1
   fi
   touch_stamp "$CROSS_STAMP_FILE"
-  echo "Cross-compiler installed at: $SCRIPT_DIR/libs/tinycc/bin/armv8m-tcc"
+  echo "Cross-compiler installed at: $SCRIPT_DIR/apps/yascc/bin/armv8m-yasc"
 
-  cd ..
+  cd "$SCRIPT_DIR/libs"
 }
 
 build_c_compiler()
 {
   echo "Building C compiler..."
-  cd tinycc
+  cd "$SCRIPT_DIR/apps/yascc" || exit 1
   mkdir -p bin
-  PATH=$SCRIPT_DIR/libs/tinycc/bin:$PATH
-  # gcc -o armv8m-tcc.o -c tcc.c -DTCC_TARGET_ARM -DTCC_ARM_VFP -DTCC_ARM_EABI -DTCC_ARM_HARDFLOAT -DTCC_TARGET_ARM_THUMB -DTCC_TARGET_ARM_ARCHV8M -DCONFIG_TCC_CROSSPREFIX="\"armv8m-\"" -I. -DTCC_GITHASH="\"2025-05-11 armv8m@ec701fe2*\"" -DTCC_DEBUG=2 -g -O0 -Wdeclaration-after-statement -Wno-unused-result
+  PATH=$SCRIPT_DIR/apps/yascc/bin:$PATH
+  # gcc -o armv8m-yasc.o -c tcc.c -DTCC_TARGET_ARM -DTCC_ARM_VFP -DTCC_ARM_EABI -DTCC_ARM_HARDFLOAT -DTCC_TARGET_ARM_THUMB -DTCC_TARGET_ARM_ARCHV8M -DCONFIG_TCC_CROSSPREFIX="\"armv8m-\"" -I. -DTCC_GITHASH="\"2025-05-11 armv8m@ec701fe2*\"" -DTCC_DEBUG=2 -g -O0 -Wdeclaration-after-statement -Wno-unused-result
 
   # Use the workspace rootfs as sysroot to avoid linking against system newlib
   YASOS_SYSROOT="$SCRIPT_DIR/rootfs"
@@ -565,7 +565,7 @@ build_c_compiler()
   # them back.
   # -DCONFIG_TCC_DEBUG_ENV=0 compiles out the ~30 getenv-driven debug/bisect
   # knobs (TCC_DISABLE_PASS, TCC_NO_COALESCE, DBG_CLINL, SCAN_OVERLAP, ...); see
-  # libs/tinycc/tccdbgenv.h.  The device compiler is XIP-miss-bound, so the dead
+  # apps/yascc/tccdbgenv.h.  The device compiler is XIP-miss-bound, so the dead
   # trace blocks and verifiers cost flash and cache lines for nothing: dropping
   # them is .text -14,584 B / -17,272 B total, with byte-identical output.  The
   # HOST cross keeps them (the Makefile default follows CONFIG_TCC_DEBUG), so the
@@ -589,7 +589,7 @@ build_c_compiler()
   NATIVE_TCC_DEBUG_DEFINE="$NATIVE_TCC_DEBUG_DEFINE $TCC_FP_DEFINE ${TCC_NATIVE_EXTRA_CFLAGS:-}"
   # The functions the loader runs from SRAM (docs/hot_text.md in tinycc).
   # TCC_HOT_TEXT_FILE overrides the list; empty means none.
-  NATIVE_HOT_TEXT_FILE="${TCC_HOT_TEXT_FILE-$SCRIPT_DIR/libs/tinycc/source/driver/hot_functions.txt}"
+  NATIVE_HOT_TEXT_FILE="${TCC_HOT_TEXT_FILE-$SCRIPT_DIR/apps/yascc/source/driver/hot_functions.txt}"
   NATIVE_HOT_TEXT_FLAG=""
   if [ -n "$NATIVE_HOT_TEXT_FILE" ]; then
     # Without it the compiler still works and takes twice as long: not by accident.
@@ -600,8 +600,8 @@ build_c_compiler()
     NATIVE_HOT_TEXT_FLAG="-Wl,--hot-text=$NATIVE_HOT_TEXT_FILE"
   fi
 
-  NATIVE_STAGE1_OUTPUT="$SCRIPT_DIR/libs/tinycc/bin/armv8m-tcc.elf"
-  NATIVE_STAGE2_OUTPUT="$PREFIX/bin/tcc"
+  NATIVE_STAGE1_OUTPUT="$SCRIPT_DIR/apps/yascc/bin/armv8m-yasc.elf"
+  NATIVE_STAGE2_OUTPUT="$PREFIX/bin/yasc"
   NATIVE_STAGE1_STAMP_FILE="$TINYCC_STAMP_DIR/native-stage1.stamp"
   NATIVE_STAGE2_STAMP_FILE="$TINYCC_STAMP_DIR/native-stage2.stamp"
   SKIP_NATIVE_STAGE1=false
@@ -618,17 +618,17 @@ build_c_compiler()
   # First stage: build with host paths to get working binary
   # Link against YasOS libraries, not host libraries.
   # The native armv8m bootstrap also needs the target runtime helpers archive explicitly.
-  YASOS_LIBS="$SCRIPT_DIR/libs/tinycc/lib/tcc/armv8m-libtcc1.a -lpthread -ldl -lc -lm"
+  YASOS_LIBS="$SCRIPT_DIR/apps/yascc/lib/tcc/armv8m-libtcc1.a -lpthread -ldl -lc -lm"
   if $SKIP_NATIVE_STAGE1; then
     echo "Native compiler stage 1 already up to date."
   else
-    ./configure --cc=tcc --cpu=armv8m \
+    ./configure --cc=yasc --cpu=armv8m \
       --extra-cflags="$COMPAT_CFLAGS -Wall -Werror $NATIVE_TCC_DEBUG_DEFINE $DEBUG_CFLAGS $NATIVE_TCC_DEBUG_OPT -DTCC_ARM_VFP -DTCC_ARM_EABI=1 -DCONFIG_TCC_BCHECK=0 -DTCC_ARM_HARDFLOAT -DTCC_TARGET_ARM_ARCHV8M -DTARGETOS_YasOS=1 -DTCC_TARGET_ARM_THUMB -DTCC_TARGET_ARM -DTCC_IS_NATIVE -I$PREFIX/include -fpie -fPIE -mcpu=cortex-m33 -fvisibility=hidden -ffunction-sections" \
       --extra-ldflags="-fpie -fPIE -fvisibility=hidden $DEBUG_CFLAGS -stack-size=$TCC_NATIVE_STACK_SIZE $NATIVE_HOT_TEXT_FLAG -Wl,--gc-sections -Wl,-Ttext=0x0 -Wl,-section-alignment=0x4 -DTCC_ARM_VFP -DTCC_TARGET_ARM -DTCC_ARM_EABI -DTCC_ARM_HARDFLOAT -DTCC_TARGET_ARM_ARCHV8M -DTCC_TARGET_ARM_THUMB -Wl,-oformat=elf32-littlearm" \
       --enable-cross --config-asm=yes --config-bcheck=no --config-pie=yes --config-pic=yes --config-ldl=no --config-pthread=no \
       --disable-asan \
       $NATIVE_TCC_DEBUG_CONFIG \
-      --prefix="$SCRIPT_DIR/libs/tinycc" \
+      --prefix="$SCRIPT_DIR/apps/yascc" \
       --sysroot="$YASOS_SYSROOT" \
       --libpaths="$YASOS_LIBPATHS" \
       --crtprefix="$YASOS_CRTPREFIX" \
@@ -640,38 +640,38 @@ build_c_compiler()
     # The cross-compiler stage compiled the arch/ISA objects (armv8m-arch) and
     # the IR/core objects with the host gcc (x86).  The nested arch Makefile keys
     # recompilation on source timestamps only — not on the active CC or config.h —
-    # so a plain `make armv8m-tcc` here re-archives those host objects into
-    # armv8m-arch/arm/libarm.a, and the native armv8m-tcc link rejects them with
+    # so a plain `make armv8m-yasc` here re-archives those host objects into
+    # armv8m-arch/arm/libarm.a, and the native armv8m-yasc link rejects them with
     # "invalid object file".  Drop all cross-stage build objects so the native
-    # bootstrap recompiles everything with armv8m-tcc for the ARM target.
+    # bootstrap recompiles everything with armv8m-yasc for the ARM target.
     # armv8m-source/ holds the relocated opt/backend objects (post source/opt
     # reorg) — dropping only armv8m-arch/armv8m-ir would reuse the other
     # stage's objects and fail the link with "unrecognized file type".
     rm -rf armv8m-arch armv8m-ir armv8m-source armv8m-*.o *.o
     # Archive with the host `ar`: archiving is target-agnostic, and the cross
-    # stage's objects are not the target's.  (The tree builds with `tcc -ar`
+    # stage's objects are not the target's.  (The tree builds with `yasc -ar`
     # too: that is how it builds on the board.)
-    VERBOSE=1 make armv8m-tcc -j$JOBS AR="$HOST_AR" LIBS="$YASOS_LIBS" INC-armv8m="$YASOS_SYSINCLUDES"
+    VERBOSE=1 make armv8m-yasc -j$JOBS AR="$HOST_AR" LIBS="$YASOS_LIBS" INC-armv8m="$YASOS_SYSINCLUDES"
 
     if [ $? -ne 0 ]; then
       exit -1;
     fi
-    mv armv8m-tcc bin/armv8m-tcc.elf
+    mv armv8m-yasc bin/armv8m-yasc.elf
     touch_stamp "$NATIVE_STAGE1_STAMP_FILE"
 
     if $CLEAR; then
       # Only force a fresh native tinycc reconfigure when explicitly requested.
       # Save the cross-compiler and FP libraries before distclean removes them.
-      cp $SCRIPT_DIR/libs/tinycc/bin/armv8m-tcc $SCRIPT_DIR/libs/tinycc/bin/armv8m-tcc.saved
+      cp $SCRIPT_DIR/apps/yascc/bin/armv8m-yasc $SCRIPT_DIR/apps/yascc/bin/armv8m-yasc.saved
       mkdir -p /tmp/yasos-fp-libs-save
-      cp $SCRIPT_DIR/libs/tinycc/lib/fp/lib*.{a,so} /tmp/yasos-fp-libs-save/ 2>/dev/null || true
-      cp $SCRIPT_DIR/libs/tinycc/lib/fp/lib*.so.elf /tmp/yasos-fp-libs-save/ 2>/dev/null || true
+      cp $SCRIPT_DIR/apps/yascc/lib/fp/lib*.{a,so} /tmp/yasos-fp-libs-save/ 2>/dev/null || true
+      cp $SCRIPT_DIR/apps/yascc/lib/fp/lib*.so.elf /tmp/yasos-fp-libs-save/ 2>/dev/null || true
       make distclean
       rm -f *.o armv8m-*.o
       # Restore the cross-compiler and FP libraries.
-      mv $SCRIPT_DIR/libs/tinycc/bin/armv8m-tcc.saved $SCRIPT_DIR/libs/tinycc/bin/armv8m-tcc
-      mkdir -p $SCRIPT_DIR/libs/tinycc/lib/fp
-      cp /tmp/yasos-fp-libs-save/* $SCRIPT_DIR/libs/tinycc/lib/fp/ 2>/dev/null || true
+      mv $SCRIPT_DIR/apps/yascc/bin/armv8m-yasc.saved $SCRIPT_DIR/apps/yascc/bin/armv8m-yasc
+      mkdir -p $SCRIPT_DIR/apps/yascc/lib/fp
+      cp /tmp/yasos-fp-libs-save/* $SCRIPT_DIR/apps/yascc/lib/fp/ 2>/dev/null || true
       rm -rf /tmp/yasos-fp-libs-save
     fi
   fi
@@ -684,7 +684,7 @@ build_c_compiler()
   if $SKIP_NATIVE_STAGE2; then
     echo "Native compiler stage 2 already up to date."
   else
-    ./configure --cc=tcc --cpu=armv8m \
+    ./configure --cc=yasc --cpu=armv8m \
       --extra-cflags="$COMPAT_CFLAGS -Wall -Werror $NATIVE_TCC_DEBUG_DEFINE $DEBUG_CFLAGS $NATIVE_TCC_DEBUG_OPT -DTCC_ARM_VFP -DTCC_ARM_EABI=1 -DCONFIG_TCC_BCHECK=0 -DTCC_ARM_HARDFLOAT -DTCC_TARGET_ARM_ARCHV8M -DTARGETOS_YasOS=1 -DTCC_TARGET_ARM_THUMB -DTCC_TARGET_ARM -DTCC_IS_NATIVE -I$PREFIX/include -fpie -fPIE -mcpu=cortex-m33 -fvisibility=hidden -ffunction-sections" \
       --extra-ldflags="-fpie -fPIE -fvisibility=hidden $DEBUG_CFLAGS -stack-size=$TCC_NATIVE_STACK_SIZE $NATIVE_HOT_TEXT_FLAG -Wl,--gc-sections -Wl,-Ttext=0x0 -Wl,-section-alignment=0x4 -DTCC_ARM_VFP -DTCC_TARGET_ARM -DTCC_ARM_EABI -DTCC_ARM_HARDFLOAT -DTCC_TARGET_ARM_ARCHV8M -DTCC_TARGET_ARM_THUMB" \
       --enable-cross --config-asm=yes --config-bcheck=no --config-pie=yes --config-pic=yes --config-ldl=no --config-pthread=no \
@@ -713,20 +713,20 @@ build_c_compiler()
       done
     fi
     # Host `ar`, as in stage 1 above.
-    VERBOSE=1 make armv8m-tcc -j$JOBS AR="$HOST_AR" LIBS="$YASOS_LIBS" INC-armv8m="$NATIVE_SYSINCLUDES"
+    VERBOSE=1 make armv8m-yasc -j$JOBS AR="$HOST_AR" LIBS="$YASOS_LIBS" INC-armv8m="$NATIVE_SYSINCLUDES"
     if [ $? -ne 0 ]; then
       exit -1;
     fi
     # Copy the libtcc1.a files from cross-compiler install to build dir for make install
-    cp $SCRIPT_DIR/libs/tinycc/lib/tcc/armv8m-libtcc1.a .
-    make install armv8m-tcc DESTDIR=$SCRIPT_DIR/rootfs LIBS="$YASOS_LIBS" INC-armv8m="$NATIVE_SYSINCLUDES"
+    cp $SCRIPT_DIR/apps/yascc/lib/tcc/armv8m-libtcc1.a .
+    make install armv8m-yasc DESTDIR=$SCRIPT_DIR/rootfs LIBS="$YASOS_LIBS" INC-armv8m="$NATIVE_SYSINCLUDES"
     if [ $? -ne 0 ]; then
       exit -1;
     fi
-    mv $PREFIX/bin/armv8m-tcc $PREFIX/bin/tcc
+    mv $PREFIX/bin/armv8m-yasc $PREFIX/bin/yasc
     # The default C compiler name build systems look for (autoconf's
-    # AC_PROG_CC tries gcc, then cc), so `./configure` needs no CC=tcc.
-    ln -sf tcc $PREFIX/bin/cc
+    # AC_PROG_CC tries gcc, then cc), so `./configure` needs no CC=yasc.
+    ln -sf yasc $PREFIX/bin/cc
     cp $PREFIX/lib/tcc/armv8m-libtcc1.a $PREFIX/lib/armv8m-libtcc1.a
     # Install FP libraries (shared .so for dynamic linking, .a for static).
     # Also done right after the cross compiler is built, since libc needs them
@@ -735,7 +735,7 @@ build_c_compiler()
     install_fp_libraries "$PREFIX/lib"
     touch_stamp "$NATIVE_STAGE2_STAMP_FILE"
   fi
-  cd ..
+  cd "$SCRIPT_DIR/libs"
 }
 
 # GNU make, built from the autoconf tree in apps/make (a git submodule, so it
@@ -809,7 +809,7 @@ build_gnumake()
   # configure is slow (~40 s) and its answers only depend on the compiler and
   # the flags, so re-run it when the generated Makefile is missing or stale
   # rather than on every rootfs build.
-  # CPPFLAGS=-ccompat: configure runs the preprocessor ($CPP = tcc -E) with
+  # CPPFLAGS=-ccompat: configure runs the preprocessor ($CPP = yasc -E) with
   # CPPFLAGS only, not CFLAGS.  Without it tcc preprocesses as yasc, where the
   # module-generated libc headers are `#pragma yasc import`, so the egrep-style
   # type checks (AC_TYPE_UID_T) miss uid_t, confdefs gets `#define gid_t int`,
@@ -870,7 +870,7 @@ clean_if_compiler_changed()
   local stamp="$SCRIPT_DIR/.cache/cc-stamps/$(basename "$PWD")"
   local id
   [ -n "$(command -v "$CC")" ] &&
-    id=$({ cat "$(command -v "$CC")" "$SCRIPT_DIR/libs/tinycc/lib/tcc/armv8m-libtcc1.a" Makefile 2>/dev/null
+    id=$({ cat "$(command -v "$CC")" "$SCRIPT_DIR/apps/yascc/lib/tcc/armv8m-libtcc1.a" Makefile 2>/dev/null
            echo "$TARGET_BUILD_EXTRA_CFLAGS $DEBUG_CFLAGS"; } | sha256sum | cut -d' ' -f1)
   if [ -n "$id" ] && [ "$(cat "$stamp" 2>/dev/null)" != "$id" ]; then
     make clean > /dev/null 2>&1
@@ -981,7 +981,7 @@ build_ctags()
     # -include strings.h: ctags' general.h counts on <string.h> declaring
     # strcasecmp; libc keeps that to <strings.h>, as POSIX does (the submodule
     # tracks upstream, so the include comes from here).
-    # -ccompat: $CPP (tcc -E) sees CPPFLAGS only; see build_gnumake.
+    # -ccompat: $CPP (yasc -E) sees CPPFLAGS only; see build_gnumake.
     CPPFLAGS="-ccompat -include strings.h -DGNULIB_MBRTOWC_SINGLE_THREAD=1 -UHAVE_PACKCC -I$SCRIPT_DIR/apps/ctags_config -DEXTERNAL_PARSER_LIST_FILE='\"yasos_parsers.h\"'" \
       CFLAGS="$TARGET_BUILD_EXTRA_CFLAGS $DEBUG_CFLAGS" LDFLAGS="-stack-size=$CTAGS_STACK_SIZE" \
       CC="$CC" CC_FOR_BUILD=gcc ./configure --host=arm-none-eabi --prefix=$PREFIX \
@@ -1032,7 +1032,7 @@ build_cross_compiler
 install_fp_libraries "$SCRIPT_DIR/rootfs/usr/lib"
 
 # ---- Stage 1: Build and install core libraries into rootfs ----
-# The cross-compiler (armv8m-tcc) is configured to look for headers in
+# The cross-compiler (armv8m-yasc) is configured to look for headers in
 # rootfs/usr/include and libraries in rootfs/usr/lib + rootfs/lib.
 # Libraries are built with -nostdlib/-nostdinc so they do not depend on
 # a pre-existing libc.  Once installed, every subsequent compilation
@@ -1049,11 +1049,11 @@ install_fp_libraries "$SCRIPT_DIR/rootfs/usr/lib"
 # Drop any built library older than the FP runtime so the next make relinks it.
 # Written as an explicit glob rather than `find ... -delete`: -delete implies
 # -depth, which silently disables -prune, so the obvious spelling would have
-# walked into libs/tinycc and removed the FP archives it was comparing against.
+# walked into apps/yascc and removed the FP archives it was comparing against.
 refresh_fp_dependents()
 {
   local newest lib stale
-  newest=$(ls -t "$SCRIPT_DIR"/libs/tinycc/lib/fp/lib*.a 2>/dev/null | head -n 1)
+  newest=$(ls -t "$SCRIPT_DIR"/apps/yascc/lib/fp/lib*.a 2>/dev/null | head -n 1)
   if [ -z "$newest" ]; then
     return 0
   fi
@@ -1099,8 +1099,8 @@ build_c_compiler
 
 if $DEBUG_TCC; then
   echo "TCC debug mode enabled. Native and cross compilers include CONFIG_TCC_DEBUG."
-  echo "Use: tcc -dump-ir -c your_file.c"
-  echo "Use: armv8m-tcc -dump-ir -c your_file.c"
+  echo "Use: yasc -dump-ir -c your_file.c"
+  echo "Use: armv8m-yasc -dump-ir -c your_file.c"
 fi
 
 cd ..
@@ -1187,7 +1187,7 @@ for hdr in $PCH_HEADERS; do
     oflags="${variant%:*}"
     suffix="${variant#*:}"
     pch_name="${hdr%.h}${suffix}.pch"
-    if armv8m-tcc $COMPAT_CFLAGS $oflags -generate-pch "$hdr_path" -o "$PCH_DIR/$pch_name"; then
+    if armv8m-yasc $COMPAT_CFLAGS $oflags -generate-pch "$hdr_path" -o "$PCH_DIR/$pch_name"; then
       PCH_INDEX="${PCH_INDEX}/usr/include/${hdr}\t${pch_name}\n"
       echo "  Generated $pch_name (${oflags:-unoptimized})"
     else
@@ -1201,7 +1201,7 @@ if [ -n "$PCH_INDEX" ]; then
 fi
 
 # Validate that generated PCH files can be loaded by the native compiler.
-# The cross-compiler (armv8m-tcc) and native compiler share the same
+# The cross-compiler (armv8m-yasc) and native compiler share the same
 # keyword table and predefines, so validating with the cross-compiler
 # catches mismatches before flashing.  Each variant is validated at the
 # optimization level it was generated for.
@@ -1217,7 +1217,7 @@ for hdr in $PCH_HEADERS; do
       # Create a minimal test file that includes the header
       echo "#include <$hdr>" > /tmp/pch_validate_$$.c
       echo "int main(void){return 0;}" >> /tmp/pch_validate_$$.c
-      output=$(armv8m-tcc $oflags -verbose-pch -use-pch "$pch_path" -c /tmp/pch_validate_$$.c -o /dev/null 2>&1)
+      output=$(armv8m-yasc $oflags -verbose-pch -use-pch "$pch_path" -c /tmp/pch_validate_$$.c -o /dev/null 2>&1)
       if echo "$output" | grep -q "ignoring PCH"; then
         echo "  ERROR: PCH validation failed for $pch_name:"
         echo "$output" | grep -E "pch:|ignoring PCH" | sed 's/^/    /'
@@ -1238,7 +1238,7 @@ fi # GENERATE_PCH
 
 if $BUILD_IMAGE; then
   echo "Outputing file to: $OUTPUT_FILE"
-  rm -f rootfs/bin/armv8m-tcc
+  rm -f rootfs/bin/armv8m-yasc
   rm -f rootfs/lib/libc.a
   rm -rf rootfs/usr/share
   # rootfs/ is a staging dir only --clear wipes, so a zig copied in by hand

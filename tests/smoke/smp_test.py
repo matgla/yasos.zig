@@ -152,10 +152,10 @@ def test_secondary_core_actually_runs_processes(request):
     # deliberate: with a 100 ms discovery period and no doorbell, a batch that
     # finishes inside one period proves nothing.
     session.write_command(
-        "echo '/usr/bin/sha256sum /usr/bin/tcc' > /tmp/smpj/jobs; "
-        "echo '/usr/bin/sha256sum /usr/bin/tcc' >> /tmp/smpj/jobs; "
-        "echo '/usr/bin/sha256sum /usr/bin/tcc' >> /tmp/smpj/jobs; "
-        "echo '/usr/bin/sha256sum /usr/bin/tcc' >> /tmp/smpj/jobs"
+        "echo '/usr/bin/sha256sum /usr/bin/yasc' > /tmp/smpj/jobs; "
+        "echo '/usr/bin/sha256sum /usr/bin/yasc' >> /tmp/smpj/jobs; "
+        "echo '/usr/bin/sha256sum /usr/bin/yasc' >> /tmp/smpj/jobs; "
+        "echo '/usr/bin/sha256sum /usr/bin/yasc' >> /tmp/smpj/jobs"
     )
     session.wait_for_prompt_except_logs(timeout=30)
 

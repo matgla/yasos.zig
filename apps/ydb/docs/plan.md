@@ -62,8 +62,8 @@ Still open, none of them blocking a milestone:
 
 ### Finding it
 
-1. Read the `YaffHeader` (`libs/tinycc/source/obj/tccyaff.h`; build ydb with
-   `-I../../libs/tinycc/source/obj` like `apps/yaffdump`). `yaff_version` must
+1. Read the `YaffHeader` (`apps/yascc/source/obj/tccyaff.h`; build ydb with
+   `-I../../apps/yascc/source/obj` like `apps/yaffdump`). `yaff_version` must
    be 6.
 2. `debug_offset == 0`: no debug data (not linked with `-g`, or stripped bare).
    Symbols only from the image's export table, no lines.
@@ -76,7 +76,7 @@ Still open, none of them blocking a milestone:
    from the start of the blob. Read sections on demand with `fseek`/`fread`: a
    `-g` tcc has megabytes of DWARF, and the board has no room to hold it.
 
-`libs/tinycc/scripts/yaff_debug_to_elf.py` is a compact reference reader, and
+`apps/yascc/scripts/yaff_debug_to_elf.py` is a compact reference reader, and
 it turns the data into an ELF so `arm-none-eabi-readelf --debug-dump` shows
 what ydb should find.
 
@@ -406,7 +406,7 @@ smoke test (`tests/smoke/`, ydb driven by a command file, e.g.
    previous tag to this one. Retakes replay the same diff, so the code on
    screen never drifts from the code in git.
 3. **Shared, not copied.** The YAFF layout comes from the compiler's own
-   header (`-I../../libs/tinycc/source/obj`, `tccyaff.h`), the Thumb decoder
+   header (`-I../../apps/yascc/source/obj`, `tccyaff.h`), the Thumb decoder
    from `apps/yaffdump/thumb.c` (compiled in from there, as yaffdump's
    Makefile does with its own files). ptrace from libc `<sys/ptrace.h>`.
 4. **Small.** Fixed buffers, `malloc` only where a size is not known before
@@ -414,29 +414,29 @@ smoke test (`tests/smoke/`, ydb driven by a command file, e.g.
    it can be inspected with its own tools.
 5. **Read debug data on demand.** Never load a whole section. `fseek`, read a
    window, parse, forget. A `-g` tcc has megabytes of DWARF.
-6. **Tests run on the board.** `make CC=tcc test` builds `build/ydb_tests`
+6. **Tests run on the board.** `make CC=yasc test` builds `build/ydb_tests`
    with libc's test framework and runs it there (see "Tests" below). No host
    build: the ptrace half can only run on YasOS, and the parsers are checked
    against programs the board's tcc just compiled.
 
 ## 7. Build
 
-`Makefile` modelled on `apps/yaffdump/Makefile`: `CC ?= armv8m-tcc` for the
+`Makefile` modelled on `apps/yaffdump/Makefile`: `CC ?= armv8m-yasc` for the
 image, `make CC=tcc` on the board.
 
 On the board (what the video shows):
 
 ```sh
 cd /root/ydb
-make CC=tcc            # tcc -g -c src/*.c, then link build/ydb
-make CC=tcc test       # build the targets and build/ydb_tests, run them
+make CC=yasc            # yasc -g -c src/*.c, then link build/ydb
+make CC=yasc test       # build the targets and build/ydb_tests, run them
 build/ydb targets/hello
 ```
 
 or, before the Makefile exists (P1/S0):
 
 ```sh
-tcc -g -I../../libs/tinycc/source/obj -o build/ydb src/main.c
+yasc -g -I../../apps/yascc/source/obj -o build/ydb src/main.c
 ```
 
 Check in P1/S0, and write the answers here:
@@ -444,13 +444,13 @@ Check in P1/S0, and write the answers here:
 - `make` on the board: `/usr/bin/make` is in the image (apps/make); confirm
   it runs a two-file build, else `build.sh`.
 - The include path to `tccyaff.h` on the board: the tree pushed by
-  `target_sync.py` has to carry `libs/tinycc/source/obj/tccyaff.h` (or copy
+  `target_sync.py` has to carry `apps/yascc/source/obj/tccyaff.h` (or copy
   the one header into `apps/ydb/include/` at push time -- not by hand).
 - Build time of P1/S5's ydb on the board (for the script).
 
 ## 8. Test programs
 
-`apps/ydb/targets/`, plain C built on the board with `tcc -g`:
+`apps/ydb/targets/`, plain C built on the board with `yasc -g`:
 
 | file | for |
 |---|---|
@@ -461,7 +461,7 @@ Check in P1/S0, and write the answers here:
 | `fact.c` | recursion; bt, up/down, finish |
 | `wait.c` | blocks in `read(0)` then loops; Ctrl-C, attach |
 
-Compile them on the board (`tcc -g`) or with the cross; while writing a
+Compile them on the board (`yasc -g`) or with the cross; while writing a
 parser, check against `yaff_debug_to_elf.py` + `arm-none-eabi-readelf` on
 the host. `apps/ptracetest` is the reference for the ptrace calls.
 
@@ -483,7 +483,7 @@ file built with `-g` is 53 KB.
   pushed to the board has to carry it, like `tccyaff.h`.
 - Layout: `tests/test_<module>.c`, one `UTEST_MAIN()` in `tests/main.c`,
   linked with every `src/*.c` except `main.c` into `build/ydb_tests`.
-  `make test` builds `targets/*` with `tcc -g` first, then runs the tests.
+  `make test` builds `targets/*` with `yasc -g` first, then runs the tests.
 - **Expected values come from the target sources, not hand-copied numbers.**
   The targets mark lines with comments (`/* @loop */`), and a test finds the
   marker's line number by reading the `.c` file. A line test then asks:
@@ -536,7 +536,7 @@ then these steps). Kernel side needed: done (debug support commit
 
 - `src/main.c`: usage line, `argv[1]` is the program. `targets/hello.c`.
 - Build with the one tcc line above; run `build/ydb` (usage) and
-  `tcc -g -o targets/hello targets/hello.c`.
+  `yasc -g -o targets/hello targets/hello.c`.
 - Done when: both build on the board; build time noted here. Short take,
   mostly to show the edit-build-run loop once.
 

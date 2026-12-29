@@ -5,7 +5,7 @@ NAME
 
 DESCRIPTION
        Every program and shared library on YasOS is a YAFF module ("Yet
-       Another File Format"): what tcc writes when it links, and what the
+       Another File Format"): what yasc writes when it links, and what the
        kernel's loader (yasld) runs. It is a small, position independent
        relative of ELF, made so a module can run where it lies -- in the
        romfs in flash (XIP) -- with only its writable data copied into RAM,
@@ -40,7 +40,7 @@ LAYOUT
            .rodata, .data              data_length bytes (rodata first)
            GOT                         got_length bytes
            debug data                  debug_offset, debug_length bytes
-                                       (tcc -g only, see DEBUG DATA)
+                                       (yasc -g only, see DEBUG DATA)
 
        The loader checks that the offsets come in this order, each within
        the file and aligned, and that every table ends where the next
@@ -72,7 +72,7 @@ HEADER
        36      4     symbol_table_relocations_amount
        40      4     local_relocations_amount
        44      4     data_relocations_amount
-       48      4     copy_relocations_amount (tcc writes 0)
+       48      4     copy_relocations_amount (yasc writes 0)
        52      4     exported_symbols_amount   } both count the empty
        56      4     imported_symbols_amount   } entry 0
        60      4     got_length: bytes, 8 per entry
@@ -159,7 +159,7 @@ RELOCATIONS
            bits 34-63  from: the offset the pointer has in that section
 
        Copy relocation (12 bytes): bss_offset, symbol_index (imported),
-       size -- copy an imported object into .bss. tcc does not write them;
+       size -- copy an imported object into .bss. yasc does not write them;
        the loader supports them.
 
        Data and rodata offsets are linker offsets: from the start of
@@ -215,7 +215,7 @@ MEMORY
        /proc/PID/maps shows where both are.
 
 DEBUG DATA
-       tcc -g appends a blob at debug_offset (4-aligned), after everything
+       yasc -g appends a blob at debug_offset (4-aligned), after everything
        the loader reads; a loader copying the image reads only
        [0, debug_offset). The blob:
 
@@ -249,10 +249,10 @@ VERSIONS
            6  debug_offset, debug_length
 
 FILES
-       libs/tinycc/source/obj/tccyaff.h     the structures (the reference)
-       libs/tinycc/source/obj/tccyaff.c     the writer
+       apps/yascc/source/obj/tccyaff.h     the structures (the reference)
+       apps/yascc/source/obj/tccyaff.c     the writer
        dynamic_loader/source/               the loader (yasld)
        in yasos.zig.
 
 SEE ALSO
-       yaffdump(1), strip(1), tcc(1)
+       yaffdump(1), strip(1), yasc(1)

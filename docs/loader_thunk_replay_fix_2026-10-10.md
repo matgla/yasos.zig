@@ -1,7 +1,7 @@
 # Loader thunk replay fix — 2026-10-10
 
 Closes the deleted tinycc report
-`libs/tinycc/docs/bugs/kernel-thunk-replay-generic-loop.md` ("Thunk replay
+`apps/yascc/docs/bugs/kernel-thunk-replay-generic-loop.md` ("Thunk replay
 retains generic layout checks, runtime division and stack traffic"): the
 thunk suffix of a template replay kept generic layout checks, a runtime
 division by the thunk template size, and a per-slot `memcpy` that forced
@@ -57,7 +57,7 @@ no calls, no other SP traffic.
 
 `dynamic_loader/tests/test_thunk_replay_codegen.py` (both ReleaseFast and
 ReleaseSafe) builds `tests/thunk_replay_codegen.zig` through Zig's C backend
-for thumb/cortex-m33, compiles it with the cross `armv8m-tcc -O2`, and
+for thumb/cortex-m33, compiles it with the cross `armv8m-yasc -O2`, and
 asserts the `replay` export contains no `[us]div` and no relocations to
 `memcpy`/`memmove`/division helpers. It also assembles the real
 `indirect_call_thunk.S` with the cross and checks the template against the
@@ -117,5 +117,5 @@ Kernels (sha256 in `manifest.json`): before-tcc `73b789c3…`, after-tcc
 
 The tinycc bug report was deleted per the docs/bugs convention (git history
 keeps it); the evidence index row in
-`libs/tinycc/docs/bugs/kernel-bottlenecks-2026-10-09.md` and the bugs
+`apps/yascc/docs/bugs/kernel-bottlenecks-2026-10-09.md` and the bugs
 README record the fix and this page.

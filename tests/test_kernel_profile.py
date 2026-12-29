@@ -43,7 +43,7 @@ TRANSCRIPT = f"""\
 $ sha256sum /root/ci/sources/v2/tests2/00_assignment.c
 [ERR][tprof] sysprof pid=2 calls=40 us=9999 handler_us=9000 load_us=1000 read=100/50 write=0/0 dropped=0 top=18:40/50,0:0/0,0:0/0
 9f86d0 /root/ci/sources/v2/tests2/00_assignment.c
-$ tcc -bench 00_assignment.c -o /tmp/00_assignment; compile_status=$?; echo {COMPILE_MARKER}$compile_status
+$ yasc -bench 00_assignment.c -o /tmp/00_assignment; compile_status=$?; echo {COMPILE_MARKER}$compile_status
 [ERR][tprof] sysprof pid=3 calls=169 us=8750 handler_us=8726 load_us=4053 read=26985/864 write=1460/1781 dropped=0 top=16:9/2633,15:9/2488,20:16/1781
 [ERR][tprof] openprof pid=3 calls=9 misses=1 resolve_us=109 lookup_us=991 attach_us=127 rf_hdrs=136 rf_reads=140 rf_allocs=2 rf_hdr_us=289 kheap=66/111us mount_us=60 fsget_us=993 walk_us=482 node_us=71
 [ERR][tprof] diskprof pid=3 writes=5/7blk/4460us cardwait=6us reads=1/4blk/276us

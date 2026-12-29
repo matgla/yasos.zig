@@ -5,7 +5,7 @@ color: "#0ea5e9"
 permission:
   # every file write (edit, write, patch) is shown as a diff and waits for approval
   edit: ask
-  # shell commands ask too (sed -i, tcc -format -i, make headers write files),
+  # shell commands ask too (sed -i, yasc -format -i, make headers write files),
   # except the read-only ones and the checks below
   bash:
     "*": ask
@@ -20,9 +20,9 @@ permission:
     "wc *": allow
     "grep *": allow
     "rg *": allow
-    "*armv8m-tcc -fsyntax-only *": allow
-    "*armv8m-tcc -format -n *": allow
-    "*armv8m-tcc -v": allow
+    "*armv8m-yasc -fsyntax-only *": allow
+    "*armv8m-yasc -format -n *": allow
+    "*armv8m-yasc -v": allow
     "make -C libs/libc headers-check*": allow
     "make headers-check*": allow
     "make -C libs/libc/tests qemu*": allow

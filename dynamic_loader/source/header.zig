@@ -34,7 +34,7 @@ pub const memory_flag_slow: u32 = c.YAFF_MEMORY_SLOW;
 /// older or newer toolchain is refused rather than guessed at.
 pub const supported_yaff_version: u8 = c.YAFF_VERSION;
 
-/// All of these mirror enums in libs/tinycc/source/obj/tccyaff.h and are deliberately
+/// All of these mirror enums in apps/yascc/source/obj/tccyaff.h and are deliberately
 /// non-exhaustive: the values come from a file that may have been produced by
 /// any toolchain, so an unknown one has to be a rejectable value rather than
 /// illegal behaviour in @enumFromInt.

@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_memset_128_byte_loop(tmp_path):
-    compiler = ROOT / "libs/tinycc/armv8m-tcc"
+    compiler = ROOT / "apps/yascc/armv8m-yasc"
     objdump = shutil.which("arm-none-eabi-objdump")
     if not compiler.exists() or not objdump:
         pytest.skip("requires the built ARM cross compiler and objdump")

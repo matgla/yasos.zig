@@ -105,13 +105,13 @@ overhead per test is down from ~0.23 s to ~0.087 s.
 
 ## Verified structural facts (2026-07-30)
 
-- Remote suite runs **-O0 only** (`DEFAULT_CONFIG["smoke_tcc_opt_level"]`, `scripts/remote_smoke_tui.py:191`). *(Superseded: the remote runner now defaults to the full `-O0 -O1 -O2` matrix, so a default run is roughly three times the work measured here. `--smoke-tcc-opt-levels -O0` reproduces the numbers below.)* At -O0 the flat opt pipeline is dce-only (`libs/tinycc/source/opt/engine/pipeline_table.c:260-266`), **but** the backend still builds CFG+dominators+SSA+rename+SSA-DCE (`libs/tinycc/ir/regalloc.c:4890-4955`) plus regalloc (~45-50 mallocs/function) and codegen dry-run scratch on every function.
+- Remote suite runs **-O0 only** (`DEFAULT_CONFIG["smoke_tcc_opt_level"]`, `scripts/remote_smoke_tui.py:191`). *(Superseded: the remote runner now defaults to the full `-O0 -O1 -O2` matrix, so a default run is roughly three times the work measured here. `--smoke-tcc-opt-levels -O0` reproduces the numbers below.)* At -O0 the flat opt pipeline is dce-only (`apps/yascc/source/opt/engine/pipeline_table.c:260-266`), **but** the backend still builds CFG+dominators+SSA+rename+SSA-DCE (`apps/yascc/ir/regalloc.c:4890-4955`) plus regalloc (~45-50 mallocs/function) and codegen dry-run scratch on every function.
 - tcc `.text`/`.rodata` (2.4 MiB) executes **XIP in place from flash** (`dynamic_loader/source/module.zig:94-109`); flash XIP already at its 133 MHz max. Per exec: ~15 KB data copy, 43.7 KB bss memset, 2,312 B GOT copy + 289-entry rewrite, ~2,200 relocations — order of a few ms (Phase 0 confirms on hardware). *(Originally recorded here as "bss memset redundant — pool pre-zeroes". It is not: see 2.1 below. The pool does clear its pages, but `std.mem.Allocator` overwrites every allocation with `undefined` on the way out.)*
 - **`/tmp` was a symlink to `/root/tmp` on the SD card** (RamFs /tmp had been removed to reclaim SRAM). Every compile wrote its output to SD; every execute read it back fully into RAM (`source/kernel/modules.zig:242-246`). Phase 2.6 replaces this with a mounted hybrid filesystem.
 - Harness: pytest runs on the remote Pi; per-test round trips = prompt nudge + `cd /` (`tests/smoke/framework/session.py:206-223`), `cd /tmp`, device `sha256sum` (zmodem almost never fires; sources persist on SD), timed compile, timed execute, `rm -f`. Crash detection is stream-based (`session.py:120-130`) and **survives command batching**.
 - Kernel: every mmap page eagerly zeroed (`process_memory_pool.zig`, still true and load-bearing — pages are recycled between processes); ~~O(pages) restart scan + 2 full-bitmap `count()` per alloc~~ **fixed by 2.2**; ~~loader double-zeros .bss~~ **not actually redundant, see 2.1**; libc `MSETMAX=2048` sends every ≥2 KiB alloc through a raw mmap syscall; `mk_pool` recycles pools without re-zeroing (`libs/libc/malloc.c:165-197`) which forces `tcc_mallocz` to always memset (documented HardFault). Memory zeroed up to 3×.
 - PSRAM at 109 MHz in `config/target/.config` vs 133 MHz board default (`hal/boards/pimoroni_pico_plus2/KConfig:56-64`); clkdiv 6→5 = +20% bandwidth. rxdelay auto-calibration + whole-array POST exist (`hal/source/raspberry/rp2350/source/external_memory.zig`).
-- Profiling seams already wired: `--profile` → `YASOS_TCC_PROFILE=1` → tcc `-bench` + `perf_dump_print` + syscall cycle table (`scripts/remote_smoke_tui.py:1615-1617`, `tests/smoke/profiling.py`); PASS_TIME harness (`libs/tinycc/source/opt/engine/pass_timing.c`); kernel loader timing behind `CONFIG_CONFIG_INSTRUMENTATION_PERF_PROFILING` (currently off, `config/target/.config:103`).
+- Profiling seams already wired: `--profile` → `YASOS_TCC_PROFILE=1` → tcc `-bench` + `perf_dump_print` + syscall cycle table (`scripts/remote_smoke_tui.py:1615-1617`, `tests/smoke/profiling.py`); PASS_TIME harness (`apps/yascc/source/opt/engine/pass_timing.c`); kernel loader timing behind `CONFIG_CONFIG_INSTRUMENTATION_PERF_PROFILING` (currently off, `config/target/.config:103`).
 
 ## Phase 0 — Measurement (no functional changes)
 
@@ -123,7 +123,7 @@ Attribute the 397 ms median compile into {tcc-internal, spawn+load, SD/syscall, 
 
    First numbers, QEMU only and therefore a shape rather than a size (3 tests, and the first test's setup includes a QEMU relaunch): **hash 5.7 ms/test, cleanup 13.9 ms/test, setup 341 ms/test.** If that ordering survives on hardware it says Phase 1.1 took the hash cost and what remains is per-test session setup — which is 1.2's *second* half (drop the `cd /` + nudge), not its compound-command half.
 4. Tail: top-20 slowest tests with `YASOS_TCC_ENV_PREFIX="TCC_PASS_TIMING=1 "` (`tests/smoke/tcc_suite_test.py:1284`) → PASS_TIME rows.
-5. **Corpus-wide host profiling of tcc itself** (x86 cross `armv8m-tcc` runs the identical opt/codegen code; gprof workflow incl. its mcount call-bias caveat):
+5. **Corpus-wide host profiling of tcc itself** (x86 cross `armv8m-yasc` runs the identical opt/codegen code; gprof workflow incl. its mcount call-bias caveat):
    - **Time profile over ALL tests**: sweep the full corpus (torture compile+execute, tests2, ir_tests) at -O0 (matches smoke config) and -O2 (tail/self-host track), `GMON_OUT_PREFIX` accumulation + summed `gprof`, cross-checked with `perf record` (no mcount bias). Deliverable: ranked per-function aggregate across the whole corpus + per-test worst-N list, saved under `.cache/tcc_host_profile/`.
    - **Data-access profile**: valgrind **DHAT** on representative worst tests → per-allocation-site bytes, block counts, access density (ranks the malloc/memset traffic that becomes PSRAM cost on target); valgrind **cachegrind** for D-refs/D-miss per function (host cache misses ≈ candidate PSRAM-hot data structures). Complemented by in-tcc allocation-volume counters (Phase 3.3) which run on both host and target.
    - Caveat: host ranks *volume*, not target cost — confirm top candidates on-target via PASS_TIME/`-bench` before optimizing (host profiling lied before: 5% host vs 44% target for vrp).
@@ -281,19 +281,19 @@ Cumulative after Phase 2 (incl. hybrid /tmp + hot-path tuning): **~1900-2300 s (
 
 ## Phase 3 — tcc -O0 allocation reduction (output-neutral)
 
-- **3.1** Fuse the 5 duplicate `vreg_to_iv` builds (`libs/tinycc/ir/regalloc.c:1039/1099/1174/1240/1301`) into one shared build.
-- **3.2** Reuse codegen dry-run scratch (`libs/tinycc/ir/codegen.c:2359-2589`, 5 O(n) mallocz/function) via grow-only persistent buffers (ctx pattern: `source/opt/engine/ctx.c:66-110`).
-- **3.3** Add allocation-volume instrumentation (count/bytes/memset-bytes per pass) to `pass_timing.c`, then port the hottest -O0 sites to `small_sequence`/`dynamic_bitset` per the cap-measurement methodology (`libs/tinycc/docs/plans/memory_abstraction_port.md:487-517`).
+- **3.1** Fuse the 5 duplicate `vreg_to_iv` builds (`apps/yascc/ir/regalloc.c:1039/1099/1174/1240/1301`) into one shared build.
+- **3.2** Reuse codegen dry-run scratch (`apps/yascc/ir/codegen.c:2359-2589`, 5 O(n) mallocz/function) via grow-only persistent buffers (ctx pattern: `source/opt/engine/ctx.c:66-110`).
+- **3.3** Add allocation-volume instrumentation (count/bytes/memset-bytes per pass) to `pass_timing.c`, then port the hottest -O0 sites to `small_sequence`/`dynamic_bitset` per the cap-measurement methodology (`apps/yascc/docs/plans/memory_abstraction_port.md:487-517`).
 
 Gate per change: object-diff across gcc torture at all -O levels, `make test-golden-ir`, metrics gate, device run. Cumulative: **~1800-2200 s (30-37 min)**.
 
 ## Phase 4 — -O1/-O2 track (helps -O2 torture runs + self-host, not the default -O0 suite)
 
-- sccp `edge_exec = tcc_mallocz(nb*nb)` (≤100 KB × ≤5 iter/function) → sparse/per-block successor bitsets (`libs/tinycc/source/opt/ssa/scalar/sccp.c:1941`); per-flood-seed `visited` memset (`:431`) → touched-list (neg_chain pattern).
+- sccp `edge_exec = tcc_mallocz(nb*nb)` (≤100 KB × ≤5 iter/function) → sparse/per-block successor bitsets (`apps/yascc/source/opt/ssa/scalar/sccp.c:1941`); per-flood-seed `visited` memset (`:431`) → touched-list (neg_chain pattern).
 - `ra_coalesce_graph` 4 full-universe bit-matrices (~40 KB zeroed/function, `ir/regalloc.c:3845-3852`) → densification already used at `:3665-3671`.
 - `switch_collapse` per-table-entry memsets (`source/opt/flat/scalar/switch_collapse.c:90/:97`) → generation stamping (known_bits pattern).
 - Shared CFG for the 7 loop passes that each rebuild it (~15 allocs + O(nb²) `df_seen` each), via ctx caches.
-- Continue `libs/tinycc/docs/plans/opt_pass_dedup_and_perf.md` Phases 2-6.
+- Continue `apps/yascc/docs/plans/opt_pass_dedup_and_perf.md` Phases 2-6.
 
 Same output-neutrality gates as Phase 3. Keep out of default-suite estimates; measure via `--smoke-tcc-opt-level=-O2 --with-gcc-torture` runs and self-host build time.
 

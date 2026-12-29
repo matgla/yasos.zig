@@ -196,11 +196,11 @@ typedef struct {
 
 ### Main Makefile
 ```makefile
-CC ?= armv8m-tcc
+CC ?= armv8m-yasc
 CFLAGS = -g -fvisibility=hidden -Wall -Wextra
 LDFLAGS = -g -fvisibility=hidden
 
-ifeq ($(CC), armv8m-tcc)
+ifeq ($(CC), armv8m-yasc)
 CFLAGS += -I../../rootfs/usr/include
 LDFLAGS += -L../../rootfs/lib -lncurses
 else

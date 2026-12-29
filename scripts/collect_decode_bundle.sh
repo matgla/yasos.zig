@@ -6,7 +6,7 @@
 # The kernel fault handler prints, per faulting process, a module map plus a
 # backtrace of stacked return addresses, e.g.:
 #
-#   [ERR][loader]   armv8m-tcc .text 0x800e8340 0x22a2e8
+#   [ERR][loader]   armv8m-yasc .text 0x800e8340 0x22a2e8
 #   [ERR][loader]   libc.so .text    0x8002f900 0x10dd8
 #   [ERR][hardfault]  [sp+0x010] ret=0x800313C1 ...
 #
@@ -17,7 +17,7 @@
 #
 # Collected layout:
 #   <dest>/symbols/yasos_kernel        firmware ELF (kernel-space addresses)
-#   <dest>/symbols/armv8m-tcc.elf      native ARM tcc (the common compile-crash module)
+#   <dest>/symbols/armv8m-yasc.elf      native ARM tcc (the common compile-crash module)
 #   <dest>/symbols/lib*.so.elf         per-library ARM ELFs (libc/libm/...)
 #   <dest>/rootfs.img                  exact userspace image that ran (unless --symbols-only)
 #   <dest>/dump_decoder.py             helper to symbolize a numbered backtrace
@@ -66,8 +66,8 @@ echo ">> Collecting decode bundle into $DEST"
 # Firmware (kernel) — ARM ELF with debug_info.
 copy_sym "$REPO_ROOT/zig-out/bin/yasos_kernel"
 
-# Native ARM tcc — the module named "armv8m-tcc" in the fault maps.
-copy_sym "$REPO_ROOT/libs/tinycc/bin/armv8m-tcc.elf"
+# Native ARM tcc — the module named "armv8m-yasc" in the fault maps.
+copy_sym "$REPO_ROOT/apps/yascc/bin/armv8m-yasc.elf"
 
 # Per-library ARM symbol ELFs (libc/libm/libdl/libpthread/ncurses/termcap/fp).
 # A clean device build emits these as elf32-littlearm next to the YAFF .so.
@@ -92,7 +92,7 @@ Decoding a YasOS HardFault stacktrace
 The kernel fault handler logs, for the faulting process, a module map and a
 backtrace of stacked return addresses:
 
-  [ERR][loader]   armv8m-tcc .text 0x800e8340 0x22a2e8   <- module .text base, size
+  [ERR][loader]   armv8m-yasc .text 0x800e8340 0x22a2e8   <- module .text base, size
   [ERR][loader]   libc.so .text    0x8002f900 0x10dd8
   [ERR][hardfault]  [sp+0x010] ret=0x800313C1 ...        <- a stacked return addr
 
@@ -102,21 +102,21 @@ To symbolize an address ADDR:
 2. Subtract the module's load base and run addr2line on the matching ELF here
    (the bundled ELFs are linked with .text at vaddr 0):
 
-     arm-none-eabi-addr2line -f -e symbols/armv8m-tcc.elf $((ADDR - BASE))
+     arm-none-eabi-addr2line -f -e symbols/armv8m-yasc.elf $((ADDR - BASE))
 
    For a kernel-space address use symbols/yasos_kernel (kernel .text is at its
    absolute link address, so usually no subtraction is needed).
 
 Notes
 -----
-* symbols/armv8m-tcc.elf is the stage-1 bootstrap native tcc. The on-device tcc
+* symbols/armv8m-yasc.elf is the stage-1 bootstrap native tcc. The on-device tcc
   is the stage-2 self-host, so its .text size may differ by a few hundred bytes.
   If addr2line lands slightly off, byte-match the "code @0x..." bytes from the
   dump against the ELF (objdump -d) to recover the exact offset.
 * rootfs.img is the exact userspace image (YAFF format) that ran; use it to
   byte-match code bytes when a symbol ELF is missing.
 * dump_decoder.py automates the numbered-backtrace form:
-    python3 dump_decoder.py -i <dumpfile> -t symbols/armv8m-tcc.elf
+    python3 dump_decoder.py -i <dumpfile> -t symbols/armv8m-yasc.elf
 EOF
 
 if [ "$copied_any" -eq 0 ]; then

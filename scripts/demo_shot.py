@@ -51,7 +51,7 @@ typed on camera is the file that compiles.
 
 The ``xip`` shot is scene 8's premise counted rather than asserted: the board
 reads its own XIP cache counters out of ``/proc/xip`` either side of a
-``tcc /usr/hello_world.c`` compile, five times, plus a control window that
+``yasc /usr/hello_world.c`` compile, five times, plus a control window that
 prices the reads themselves.  Both reads live *inside* the compile's command
 line, because two reads typed separately put several seconds of shell echo in
 the window.  The verdicts carry the derived table -- accesses, misses, hit rate,
@@ -719,7 +719,7 @@ def shot_hello(b, args):
     """
     b.command("cat /usr/hello_world.c")
     b.beat(2.5)                      # the viewer reads the program
-    b.command("tcc -ccompat /usr/hello_world.c -o /tmp/hello", timeout=120)
+    b.command("yasc -ccompat /usr/hello_world.c -o /tmp/hello", timeout=120)
     b.beat(1.0)
 
     b.type("/tmp/hello")
@@ -788,7 +788,7 @@ def shot_vi(b, args):
     program, art = PROGRAMS[args.program]
     write_in_vi(b, args, "/tmp/demo.c", program)
 
-    b.command("tcc -ccompat /tmp/demo.c -o /tmp/demo", timeout=120)
+    b.command("yasc -ccompat /tmp/demo.c -o /tmp/demo", timeout=120)
     b.beat(0.8)
     out = b.command("/tmp/demo")
     b.check(f"demo drew the {args.program}", block_in(out, art),
@@ -802,7 +802,7 @@ def shot_vi(b, args):
 
 # The program the `width` shot types, kept as a real .c file rather than a list
 # of strings here.  It is compiled three ways -- by the board during the take,
-# by `armv8m-tcc` when scene 13's encodings are checked against it, and by the
+# by `armv8m-yasc` when scene 13's encodings are checked against it, and by the
 # video_scripter typist take, which types it with `from=` -- and three copies of
 # a listing that has to agree instruction for instruction is three chances for
 # it not to.
@@ -886,7 +886,7 @@ def shot_width(b, args):
       encodings the card counts.
 
     The ratio here is nearer 2x than the card's 2.25x, and for a stated reason:
-    `libs/tinycc/tests/benchmarks/width_kernels.S` is 4x-unrolled with
+    `apps/yascc/tests/benchmarks/width_kernels.S` is 4x-unrolled with
     interrupts off, so the loop's own `subs`/`bne` is amortised away.  This loop
     pays it every element, which lifts both arms by the same constant and pulls
     the ratio down.  Same direction, smaller number, honest either way.
@@ -894,7 +894,7 @@ def shot_width(b, args):
     program = div10_source().splitlines()
     write_in_vi(b, args, "/tmp/div10.c", program)
 
-    b.command("tcc -ccompat -O2 /tmp/div10.c -o /tmp/div10", timeout=300)
+    b.command("yasc -ccompat -O2 /tmp/div10.c -o /tmp/div10", timeout=300)
     b.beat(1.0)
 
     want = div10_checksum()
@@ -998,7 +998,7 @@ def shot_fpbench(b, args):
 #: and the rig board has no SD card: a write that went to one would put the
 #: filesystem in the window as well.
 XIP_READ = "cat /proc/xip"
-XIP_CMD = "time tcc -ccompat /usr/hello_world.c -o /tmp/hello"
+XIP_CMD = "time yasc -ccompat /usr/hello_world.c -o /tmp/hello"
 
 #: One typed line per repeat, with both counter reads *inside it*.
 #:
@@ -1091,7 +1091,7 @@ def shot_xip(b, args):
     is a cache, so it is not every instruction; and a miss costs ~146 core
     cycles -- and the frame answers which one wins with a hit rate and a miss
     count.  This is where those come from: `/proc/xip`, read on the board,
-    either side of a `tcc /usr/hello_world.c` compile, five times.
+    either side of a `yasc /usr/hello_world.c` compile, five times.
 
     What makes it a measurement rather than two numbers on a screen:
 
@@ -1213,12 +1213,12 @@ def shot_ir(b, args):
     (source/opt/function_pipeline.c, source/ir/dump.c) and the rootfs build does
     not define it.  The host cross compiler does:
 
-        libs/tinycc/bin/armv8m-tcc -dump-ir demo.c -o /dev/null
+        apps/yascc/bin/armv8m-yasc -dump-ir demo.c -o /dev/null
 
     So this beat is either a host insert or a purpose-built device tcc; it is
     deliberately not part of `full`.
     """
-    b.command("tcc -ccompat -dump-ir /tmp/demo.c -o /tmp/demo", timeout=120)
+    b.command("yasc -ccompat -dump-ir /tmp/demo.c -o /tmp/demo", timeout=120)
     b.check("the device tcc dumped IR", "IR BEFORE" in b.window,
             "no dump: this tcc is built without CONFIG_TCC_DEBUG")
     b.beat(3.0)
@@ -1272,7 +1272,7 @@ TESTS_CAT = "pr93402.c"
 #: `if` so the shape of the thing being typed is readable while it is typed.
 #: Note there is no `2>/dev/null` anywhere in this take -- /dev/null on this
 #: board is on a read-only filesystem and the redirect fails the command.
-TESTS_LOOP = ('for f in *.c; do tcc -ccompat -O2 $f -o /tmp/t && /tmp/t '
+TESTS_LOOP = ('for f in *.c; do yasc -ccompat -O2 $f -o /tmp/t && /tmp/t '
               '&& echo "PASS $f" || echo "FAIL $f"; done')
 
 _TESTS_PASS_RE = re.compile(r"^PASS (\S+\.c)$", re.M)
@@ -1318,7 +1318,7 @@ def shot_tests(b, args):
             f"{args.tests_cat} does not look like an execute test")
     b.beat(3.5)                      # the viewer reads the program
 
-    b.command(f"tcc -ccompat -O2 {args.tests_cat} -o /tmp/t", timeout=180)
+    b.command(f"yasc -ccompat -O2 {args.tests_cat} -o /tmp/t", timeout=180)
     b.beat(1.0)
     ran = b.command("/tmp/t; echo rc=$?", timeout=120)
     b.check("the test passed on the board", "rc=0" in ran,
@@ -1360,7 +1360,7 @@ def shot_full(b, args):
 #: rather than `hello_world`: it is the workload every fault in this project has
 #: ever come out of, and it runs long enough that a halt lands somewhere
 #: interesting rather than in the idle loop.
-RIG_CMD = "tcc -ccompat /usr/hello_world.c -o /tmp/hello"
+RIG_CMD = "yasc -ccompat /usr/hello_world.c -o /tmp/hello"
 
 #: gdb's prompt, for the stretch of the take where gdb is the thing being typed
 #: at.  `Board.at()` swaps it back afterwards.
@@ -1461,31 +1461,31 @@ def shot_rig_gdb(b, args):
 
 
 #: Cleared before the build, because `build_rootfs.sh` stamps each stage and
-#: skips it when nothing under libs/tinycc is newer -- right for working and
+#: skips it when nothing under apps/yascc is newer -- right for working and
 #: useless for filming, where the take would be four lines of "already up to
 #: date".  Only the NATIVE stages are cleared: the cross compiler stays as it
 #: is, so the take shows it doing the work rather than being rebuilt itself.
 #: One line from the repo root -- the old take spent a `cd` and a `cd ../..` on
 #: this and they were the first thing on camera, which is a poor first frame
 #: for the video.
-CROSSTCC_STAMPS = ("rm -f libs/tinycc/.yasos-build/native-stage1.stamp"
-                   " libs/tinycc/.yasos-build/native-stage2.stamp")
+CROSSTCC_STAMPS = ("rm -f apps/yascc/.yasos-build/native-stage1.stamp"
+                   " apps/yascc/.yasos-build/native-stage2.stamp")
 
 #: What went in.  `git ls-files` rather than `find`, so the count is the
 #: tracked sources and nobody can ask whether it swept a build directory;
 #: `tests/` and `lib/` are excluded because they are the test corpus and the
 #: shipped runtime, not the compiler.  Both run from the repo root -- `git -C`
 #: for the count, a subshell for the lines, because `ls-files` prints paths
-#: relative to libs/tinycc, so xargs puts the prefix back before `cat` opens
+#: relative to apps/yascc, so xargs puts the prefix back before `cat` opens
 #: them.  A subshell would be shorter and was what this did first; `git -C` on
 #: both lines makes the pair read as a pair on the one screen that holds them,
 #: and it survives a shell where `( )` means something else.
 #: Keeping the prompt at the root is what lets the two numbers and the two
 #: sizes share one screen, which is the screen the voiceover is describing.
 _SOURCES = "ls-files -- '*.c' '*.h' ':!tests/*' ':!lib/*'"
-CROSSTCC_FILES = f"git -C libs/tinycc {_SOURCES} | wc -l"
-CROSSTCC_LINES = (f"git -C libs/tinycc {_SOURCES}"
-                  " | xargs -I{} cat libs/tinycc/{}"
+CROSSTCC_FILES = f"git -C apps/yascc {_SOURCES} | wc -l"
+CROSSTCC_LINES = (f"git -C apps/yascc {_SOURCES}"
+                  " | xargs -I{} cat apps/yascc/{}"
                   " | grep -cve '^[[:space:]]*$'")
 
 
@@ -1501,14 +1501,14 @@ def shot_crosstcc(b, args):
 
     **The build is a HOST build and the take must not pretend otherwise**
     (`changes.md` G6): `build_rootfs.sh` runs here, on the desktop, and the
-    compiler doing the work is `armv8m-tcc` -- tcc built for this machine,
+    compiler doing the work is `armv8m-yasc` -- tcc built for this machine,
     emitting ARM.  The board does not rebuild TinyCC and cannot: no make on
     target, and the sources do not fit in the RAM it has.  What the board does
     is the last leg of this take, and it is compiling a *test*, not itself.
 
     What makes the build worth filming rather than drawing is that the compiler
-    names itself twice, unprompted: configure prints `C compiler armv8m-tcc`,
-    and every recipe line that scrolls past is `armv8m-tcc -o armv8m-source/...
+    names itself twice, unprompted: configure prints `C compiler armv8m-yasc`,
+    and every recipe line that scrolls past is `armv8m-yasc -o armv8m-source/...
     -c source/...`.  Both are checked, because a take where gcc quietly did the
     work would look exactly the same at this speed.
 
@@ -1539,11 +1539,11 @@ def shot_crosstcc(b, args):
     b.check("the native compiler was built", "Building C compiler..." in out,
             "the native stage did not run -- were the stamps cleared?")
     b.check("configure named tcc as the C compiler",
-            re.search(r"C compiler\s+armv8m-tcc", out) is not None,
-            "no `C compiler armv8m-tcc` line -- did something fall back to gcc?")
+            re.search(r"C compiler\s+armv8m-yasc", out) is not None,
+            "no `C compiler armv8m-yasc` line -- did something fall back to gcc?")
     b.check("tcc compiled tcc's own sources",
-            "armv8m-tcc -o armv8m-source/" in out,
-            "no recipe line shows armv8m-tcc compiling source/ -- "
+            "armv8m-yasc -o armv8m-source/" in out,
+            "no recipe line shows armv8m-yasc compiling source/ -- "
             "the scroll is not what this shot claims it is")
     b.beat(1.5)
 
@@ -1571,7 +1571,7 @@ def shot_crosstcc(b, args):
         b.checks.append((f"{max(counted):,} non-blank lines of C in", True, ""))
     b.beat(2.0)
 
-    size = b.command("arm-none-eabi-size libs/tinycc/bin/armv8m-tcc.elf",
+    size = b.command("arm-none-eabi-size apps/yascc/bin/armv8m-yasc.elf",
                      timeout=60)
     text = re.search(r"^\s*(\d+)\s+\d+\s+\d+\s", size, re.M)
     b.check("the ARM binary was weighed", text is not None,
@@ -1580,9 +1580,9 @@ def shot_crosstcc(b, args):
         b.checks.append((f"{int(text.group(1)):,} B of ARM .text out "
                          f"({int(text.group(1)) / 1024:.1f} KiB)", True, ""))
     b.beat(2.0)
-    shipped = b.command("ls -l rootfs/usr/bin/tcc", timeout=60)
-    b.check("the compiler that ships was produced", "tcc" in shipped,
-            "rootfs/usr/bin/tcc is not there")
+    shipped = b.command("ls -l rootfs/usr/bin/yasc", timeout=60)
+    b.check("the compiler that ships was produced", "yasc" in shipped,
+            "rootfs/usr/bin/yasc is not there")
     b.beat(3.0)
 
     # -- and that binary, on the board, compiling a test ---------------------
@@ -1610,7 +1610,7 @@ def shot_crosstcc(b, args):
         # was unplugged), miniterm raised, ssh closed, and control came back to
         # the local zsh -- whose prompt `wait_prompt` then matched happily. The
         # take typed the next three commands AT THIS DESKTOP: `cat pr93402.c`,
-        # `tcc -O2 ...`, `/tmp/t; echo rc=$?`, collecting "No such file",
+        # `yasc -O2 ...`, `/tmp/t; echo rc=$?`, collecting "No such file",
         # "command not found" and rc=127, and every check still passed the way
         # a take that never reached the board would.
         #
@@ -1639,7 +1639,7 @@ def shot_crosstcc(b, args):
             # somebody a program, and the board has no `bat` to reach for --
             # that is Rust on libgit2 and libonig, and this is a Cortex-M33
             # with a C compiler.  So `apps/ccat` is the same idea at a size
-            # the board can hold, and `armv8m-tcc` built it, which makes the
+            # the board can hold, and `armv8m-yasc` built it, which makes the
             # listing one more thing the compiler this video is about produced.
             out = b.command(f"ccat -n {args.tests_cat}", timeout=60)
             b.check("the test is on screen", "abort" in out,
@@ -1654,7 +1654,7 @@ def shot_crosstcc(b, args):
                     "apps/ccat landed, or fall back to `cat`")
             b.beat(4.0)              # the viewer reads the program
 
-            b.command(f"tcc -ccompat -O2 {args.tests_cat} -o /tmp/t", timeout=180)
+            b.command(f"yasc -ccompat -O2 {args.tests_cat} -o /tmp/t", timeout=180)
             b.beat(1.2)
             # The exit code is the test protocol, not a flourish: a
             # gcc.c-torture execute test calls `abort()` when it disagrees with
@@ -1695,12 +1695,12 @@ def shot_looktest(b, args):
     b.command("git -c color.ui=always log --oneline -3")
     b.beat(1.6)
     listing = b.command("ls -l rootfs/usr/bin/ | head -6")
-    b.check("the listing came back", "toybox" in listing or "tcc" in listing,
+    b.check("the listing came back", "toybox" in listing or "yasc" in listing,
             "nothing under rootfs/usr/bin -- has the rootfs been built?")
     b.beat(2.0)
 
     # What went in, counted without a subshell -- the form that survives a
-    # shell whose `()` means something else.  `libs/tinycc` is a submodule, so
+    # shell whose `()` means something else.  `apps/yascc` is a submodule, so
     # `git -C` and a path put back on with xargs is what reaches the files.
     files = b.command(CROSSTCC_FILES, timeout=60)
     b.check("the source count came back",
@@ -1713,7 +1713,7 @@ def shot_looktest(b, args):
     # 2026-09-08 -- a pipe into a tool from the video repo is a line no viewer
     # can retype, and it put the mechanics of the edit on camera.  The emphasis
     # belongs in the cut, over footage that stays honest.
-    b.command("arm-none-eabi-size libs/tinycc/bin/armv8m-tcc.elf", timeout=60)
+    b.command("arm-none-eabi-size apps/yascc/bin/armv8m-yasc.elf", timeout=60)
     b.beat(3.0)
 
     # `--theme=ansi` is doing two jobs.  Without it `bat` asks the terminal
@@ -1769,7 +1769,7 @@ SHOTS = {
 _HEX_RE = re.compile(r"^([0-9a-f]{7}) ((?:[0-9a-f]{4} )+)$")
 
 
-# YaffHeader, libs/tinycc/source/obj/tccyaff.h -- packed, so these are byte
+# YaffHeader, apps/yascc/source/obj/tccyaff.h -- packed, so these are byte
 # offsets into the file the board wrote: the code length and where .text starts.
 YAFF_CODE_LENGTH_OFF = 8
 YAFF_TEXT_OFF = 70

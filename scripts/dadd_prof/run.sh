@@ -10,9 +10,9 @@
 #   sh run.sh [TCC] [OUT]
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
-TCC=${1:-/home/mateusz/repos/tcc-fpo0/armv8m-tcc}
+TCC=${1:-/home/mateusz/repos/tcc-fpo0/armv8m-yasc}
 OUT=${2:-$HERE/build}
-FP=$HERE/../../libs/tinycc/lib/fp/soft
+FP=$HERE/../../apps/yascc/lib/fp/soft
 ITERS=${ITERS:-200}
 GF="-mcpu=cortex-m33 -mthumb -mfloat-abi=soft"
 CF="-O2 -I$FP/../.. -I$FP/../../../include"

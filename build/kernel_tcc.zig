@@ -23,7 +23,7 @@ const Module = Build.Module;
 const Compile = Build.Step.Compile;
 
 pub const Options = struct {
-    /// The host cross compiler (libs/tinycc/bin/armv8m-tcc, built by build_rootfs.sh).
+    /// The host cross compiler (apps/yascc/bin/armv8m-yasc, built by build_rootfs.sh).
     tcc: []const u8,
     /// Run source/kernel/hot_functions.txt from RAM: a board with room for it.
     hot_functions: bool = false,
@@ -327,7 +327,7 @@ pub fn build(b: *Build, kernel: *Compile, opts: Options) Result {
     // 3. tcc's runtime: __aeabi_* helpers use the base AAPCS whatever the
     //    caller's float ABI, so they are built soft.
     const soft: []const []const u8 = &.{"-mfloat-abi=soft"};
-    const rt_objs = runtime(&ctx, soft, &.{ "builtin.c", "armeabi.c", "armeabi_divmod.S", "arm_string.S", "arm_copystub.S", "armv8m_atomic.S" }, "libs/tinycc/lib", "-O1");
+    const rt_objs = runtime(&ctx, soft, &.{ "builtin.c", "armeabi.c", "armeabi_divmod.S", "arm_string.S", "arm_copystub.S", "armv8m_atomic.S" }, "apps/yascc/lib", "-O1");
     const krt = ctx.archive("ktcc1", rt_objs);
     const fp_srcs: []const []const u8 = if (hard)
         &.{ "arm/vfpv4-sp/fops.c", "arm/vfpv4-sp/conv.c", "soft/dadd.c", "soft/dmul.c", "soft/ddiv.c", "soft/dcmp.c", "soft/dconv.c", "soft/fcmp.c", "soft/conv64.c", "soft/dcmp_asm.S", "soft/fcmp_asm.S", "soft/f2d_stub.S" }
@@ -336,10 +336,10 @@ pub fn build(b: *Build, kernel: *Compile, opts: Options) Result {
     // The single-precision helpers use the FPU inside while keeping the
     // base-AAPCS interface: soft ABI, hardware FP instructions.
     const fp_flags: []const []const u8 = if (hard)
-        &.{ "-mfloat-abi=soft", "-mfpu=fpv5-sp-d16", "-Ilibs/tinycc/lib/fp", "-Ilibs/tinycc", "-Ilibs/tinycc/include" }
+        &.{ "-mfloat-abi=soft", "-mfpu=fpv5-sp-d16", "-Iapps/yascc/lib/fp", "-Iapps/yascc", "-Iapps/yascc/include" }
     else
-        &.{ "-mfloat-abi=soft", "-Ilibs/tinycc/lib/fp", "-Ilibs/tinycc", "-Ilibs/tinycc/include" };
-    const fp_objs = runtime(&ctx, fp_flags, fp_srcs, "libs/tinycc/lib/fp", "-O2");
+        &.{ "-mfloat-abi=soft", "-Iapps/yascc/lib/fp", "-Iapps/yascc", "-Iapps/yascc/include" };
+    const fp_objs = runtime(&ctx, fp_flags, fp_srcs, "apps/yascc/lib/fp", "-O2");
     const kfp = ctx.archive("kfp", fp_objs);
 
     // 4. Zig's compiler-rt through the C backend, minus what the archives

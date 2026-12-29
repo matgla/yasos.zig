@@ -2008,7 +2008,7 @@ pub fn sys_perf_dump(arg: *const anyopaque) !i32 {
     const process = process_manager.instance.get_current_process();
     perf.dump(context, process.cold._load_us);
     if (context.reset != 0) {
-        // tcc -bench resets before exit. Preserve this window's cache traffic
+        // yasc -bench resets before exit. Preserve this window's cache traffic
         // in the transcript before the ordinary exit report covers the tail.
         perf.dump_cache(process.pid);
         perf.reset();

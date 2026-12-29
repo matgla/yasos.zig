@@ -18,8 +18,8 @@ import pytest
 HERE = Path(__file__).parent
 STRIP_DIR = HERE.parent
 REPO = STRIP_DIR.parent.parent
-TINYCC = REPO / "libs" / "tinycc"
-TCC = TINYCC / "armv8m-tcc"
+TINYCC = REPO / "apps" / "yascc"
+TCC = TINYCC / "armv8m-yasc"
 STRIP = STRIP_DIR / "build-host" / "strip"
 BUILD = HERE / "build"
 

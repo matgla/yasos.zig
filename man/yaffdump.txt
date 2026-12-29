@@ -53,4 +53,4 @@ EXAMPLES
        yaffdump -j code prog | more
 
 SEE ALSO
-       yaff(5), strip(1), tcc(1)
+       yaff(5), strip(1), yasc(1)

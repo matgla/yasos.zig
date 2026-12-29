@@ -16,7 +16,7 @@ The input can be the raw transcript: escape sequences, the prompt and the typed
 command around the dump are ignored, and a take holding two dumps is split into
 two rather than spliced together (`--dump` picks one; the longest wins).
 
-YAFF modules (libs/tinycc/source/obj/tccyaff.h) are decoded.  The header says
+YAFF modules (apps/yascc/source/obj/tccyaff.h) are decoded.  The header says
 where each region lives, so the disassembly covers exactly the executable ones
 (code + init + plt) at module-relative addresses -- the same numbers the
 branches in the code already use, so `bl 0x130` lands on a plt entry you can see
@@ -107,7 +107,7 @@ def parse_dumps(text):
     return dumps
 
 
-# YaffHeader, libs/tinycc/source/obj/tccyaff.h -- packed, so these are plain
+# YaffHeader, apps/yascc/source/obj/tccyaff.h -- packed, so these are plain
 # byte offsets into the file the board wrote.
 def parse_yaff(data):
     if len(data) < 132 or data[:4] != b"YAFF":

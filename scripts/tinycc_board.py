@@ -61,7 +61,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent), os.getcwd()]
 import yasos_device as device  # noqa: E402
 
 REPO = HERE.parent
-TINYCC = REPO / "libs/tinycc"
+TINYCC = REPO / "apps/yascc"
 WORK = REPO / ".cache/tinycc_board"
 RUNNER_CONFIG = ".cache/remote_smoke_runner.json"
 # What a build on the board never reads, for --sources-only: 37 of the 52 MB is tests/.

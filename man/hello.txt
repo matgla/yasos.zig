@@ -13,4 +13,4 @@ DESCRIPTION
        yasos.zig).
 
 SEE ALSO
-       tcc(1)
+       yasc(1)

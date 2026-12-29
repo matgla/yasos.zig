@@ -17,7 +17,7 @@ stages in `build_rootfs.sh` are configured with
 -DCONFIG_TCC_DEFAULT_FPU=<arm_fpu_type enumerator>
 ```
 
-so `armv8m-tcc` (cross) and `/usr/bin/tcc` (on device) *default* to that FPU.
+so `armv8m-yasc` (cross) and `/usr/bin/yasc` (on device) *default* to that FPU.
 An explicit `-mfpu=` on a command line still wins, and `-mfpu=none` opts a single
 translation unit back out.
 
@@ -112,7 +112,7 @@ mismatched float ABI is worse: no fault at all, just wrong numbers. So each YAFF
 module carries an **architecture section** naming what it requires, and the
 loader refuses anything it cannot satisfy.
 
-The section (`YaffArchSection` in `libs/tinycc/source/obj/tccyaff.h`) sits between the
+The section (`YaffArchSection` in `apps/yascc/source/obj/tccyaff.h`) sits between the
 module name and the imported-library table, at `YaffHeader.arch_section_offset`,
 and holds:
 
@@ -154,7 +154,7 @@ rebuild (`./build_rootfs.sh -c -o rootfs.img`), not an incremental one.
 
 Measured on RP2350 (tcc `-O1`, `tests/benchmarks/bench_double.c`): 21–29x on
 double add/sub/compare, ~2.8x on multiply, 1.14x on divide (the control — divide
-has no DCP sequence). See `libs/tinycc/docs/plan_rp2350_dcp.md` for the full
+has no DCP sequence). See `apps/yascc/docs/plan_rp2350_dcp.md` for the full
 table and the conformance results.
 
 ## Switching the option
@@ -162,7 +162,7 @@ table and the conformance results.
 Changing the mode changes code generation for every object, but `make` only looks
 at timestamps — an incremental build would keep soft-float objects and link them
 against a hardware FP runtime. `build_rootfs.sh` records the active mode in
-`libs/tinycc/.yasos-build/fp-mode` and forces a clean rebuild when it changes, so
+`apps/yascc/.yasos-build/fp-mode` and forces a clean rebuild when it changes, so
 just toggling the option and rebuilding is safe (and slow: it is a full
 bootstrap). The stamp records the runtime linkage too (`rp2350/shared`), because
 switching `CONFIG_BUILD_USERSPACE_FP_SHARED` relinks every image while changing
@@ -229,7 +229,7 @@ twice inside one sequence is saved twice.
 This is the scheduler-side half of the "preemptor saves" contract in the tinycc
 plan. The library-side half (an ISR that does double arithmetic reaching the DCP
 through `__aeabi_*` entry points that save/restore) is **not** implemented in
-`librp2350fp` yet — see phase 3d in `libs/tinycc/docs/plan_rp2350_dcp.md`. Kernel
+`librp2350fp` yet — see phase 3d in `apps/yascc/docs/plan_rp2350_dcp.md`. Kernel
 interrupt handlers do not use the DCP: the kernel is compiled by
 arm-none-eabi-gcc, which has no DCP support, and its doubles come from libgcc.
 Do not add double arithmetic to an ISR in a userspace library until that half
@@ -248,9 +248,9 @@ disappears from the context switch, and doubles are fully IEEE-754 again.
 
 ## Related
 
-- `libs/tinycc/docs/plan_rp2350_dcp.md` — the DCP port: sequences, conformance
+- `apps/yascc/docs/plan_rp2350_dcp.md` — the DCP port: sequences, conformance
   numbers, benchmark tables, remaining phases.
-- `libs/tinycc/docs/plan_vfp_hard_float.md` — the VFP codegen plan (floats living
+- `apps/yascc/docs/plan_vfp_hard_float.md` — the VFP codegen plan (floats living
   in `s0-s15` is still open; today every inline op moves through GPRs).
-- `libs/tinycc/lib/fp/` — the four FP runtimes and the `check-self-contained`
+- `apps/yascc/lib/fp/` — the four FP runtimes and the `check-self-contained`
   gate that keeps them from leaning on libgcc.

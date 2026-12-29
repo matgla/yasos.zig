@@ -96,7 +96,7 @@ class Plan:
         raise SystemExit(f"device.py: {p} is outside the repository and every -I directory")
 
     def _command(self, items):
-        argv, inputs, outputs, deps = ["tcc"], [], [], []
+        argv, inputs, outputs, deps = ["yasc"], [], [], []
         for it in items:
             if isinstance(it, str):
                 argv.append(it)

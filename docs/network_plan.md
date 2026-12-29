@@ -313,7 +313,7 @@ MSPC v3 hardware and its HAL board.
 - **QEMU entropy is weak:** keys generated under QEMU are for testing only.
 - **dropbear under tcc:** a large new C code base through the self-hosted toolchain will find
   compiler bugs. Build it with the cross first and follow
-  `libs/tinycc/docs/selfhost_miscompile_debugging.md`; its crypto is test-vector checkable.
+  `apps/yascc/docs/selfhost_miscompile_debugging.md`; its crypto is test-vector checkable.
 - **TinyUSB on yasos:** the RP2350 port expects pico-sdk runtime pieces (IRQ install, `clk_usb`
   queries, resets) that the HAL does not compile today.
 - **ESP32-S2 link not designed yet:** phase 6 depends on hardware decisions (§11).

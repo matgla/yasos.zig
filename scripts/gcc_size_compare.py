@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile every userland TU with armv8m-tcc and with arm-none-eabi-gcc under
+"""Compile every userland TU with armv8m-yasc and with arm-none-eabi-gcc under
 ABI-comparable flags, and sum .text (and .text+.rodata) per category.
 
 The TU list and the exact -D/-I for each one come from each Makefile's own
@@ -12,7 +12,7 @@ import os, re, shlex, subprocess, sys, json, collections
 TOP = "/home/mateusz/repos/yasos.zig"
 OUT = os.path.dirname(os.path.abspath(__file__)) + "/gccobj"
 ROOTFS_INC = f"{TOP}/rootfs/usr/include"
-TCC = f"{TOP}/libs/tinycc/bin/armv8m-tcc"
+TCC = f"{TOP}/apps/yascc/bin/armv8m-yasc"
 GCC = "arm-none-eabi-gcc"
 GCC_INC = subprocess.run([GCC, "-print-file-name=include"], capture_output=True,
                          text=True).stdout.strip()
@@ -54,11 +54,11 @@ CATEGORIES = [
     ("file transfer",     ["apps/rzsz"]),
     ("the libraries",     ["libs/libc", "libs/libm", "libs/yasos_curses",
                            "libs/termcap"]),
-    ("the compiler",      ["libs/tinycc"]),
+    ("the compiler",      ["apps/yascc"]),
 ]
 
 #: The device compiler is not built by a plain `all` rule.
-MAKE_TARGET = {"libs/tinycc": ["armv8m-tcc"]}
+MAKE_TARGET = {"apps/yascc": ["armv8m-yasc"]}
 
 #: zork's Makefile takes its flags from the command line the way
 #: build_zork_makefile does, not from ROOTFS_OPT_CFLAGS.
@@ -78,7 +78,7 @@ def parse_compile(line):
     except ValueError:
         return None
     for i, t in enumerate(toks):
-        if t.endswith("armv8m-tcc"):
+        if t.endswith("armv8m-yasc"):
             break
     else:
         return None
@@ -115,7 +115,7 @@ def toybox_tus():
     p = subprocess.run(["bash", "-c", script], capture_output=True, text=True)
     build, _, files = p.stdout.partition("\n---\n")
     toks = shlex.split(build)
-    flags = [t for t in toks[1:] if not t.endswith("armv8m-tcc")]
+    flags = [t for t in toks[1:] if not t.endswith("armv8m-yasc")]
     return [(flags, src) for src in files.split()]
 
 
@@ -233,7 +233,7 @@ def main():
         a = by[r["cat"]]
         a[0] += r["tcc_text"]; a[1] += r["gcc_text"]
         a[2] += r["gccos_text"]; a[3] += 1; a[4] += r["tcc0_text"]
-    hdr = (f"{'category':20} {'TUs':>4} {'tcc -O0':>10} {'tcc -O2':>10} {'gcc -O2':>10}"
+    hdr = (f"{'category':20} {'TUs':>4} {'yasc -O0':>10} {'yasc -O2':>10} {'gcc -O2':>10}"
            f" {'x':>6} {'gcc -Os':>10} {'x':>6}")
     print(hdr); print("-" * len(hdr))
     tot = [0, 0, 0, 0, 0]

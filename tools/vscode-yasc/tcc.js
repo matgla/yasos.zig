@@ -104,7 +104,7 @@ function stdinFor(absFile, text) {
   return '#line 1 "' + absFile.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"\n' + text;
 }
 
-// tcc's messages: `file:line: error|warning|note: text`, `tcc: error: text`
+// tcc's messages: `file:line: error|warning|note: text`, `yasc: error: text`
 // (no line), each preceded by the `In file included from file:line:` chain
 // when it is in a header.  Returns
 //   {file, line (1-based, 0 = none), severity, message, chain: [{file, line}]}
@@ -127,7 +127,7 @@ function parseOutput(stderr, cwd) {
       chain = [];
       continue;
     }
-    m = /^(?:tcc|[^:\s]*tcc[^:\s]*): (error|warning|note): (.*)$/.exec(line);
+    m = /^(?:[^:\s]*(?:yasc|tcc)[^:\s]*): (error|warning|note): (.*)$/.exec(line);
     if (m) {
       out.push({ file: null, line: 0, severity: m[1], message: m[2], chain: [] });
       chain = [];
@@ -149,7 +149,7 @@ function placeInFile(d, mainFile) {
   return { line: d.line && d.file === null ? d.line : 0, header: d.file ? { file: d.file, line: d.line } : null };
 }
 
-// `tcc -vv`: the system include directories.
+// `yasc -vv`: the system include directories.
 function parseIncludeDirs(vv) {
   const dirs = [];
   let inInclude = false;
@@ -160,7 +160,7 @@ function parseIncludeDirs(vv) {
   return dirs;
 }
 
-// `tcc -dM -E -`: object-like macros as NAME=VALUE for IntelliSense.  Not
+// `yasc -dM -E -`: object-like macros as NAME=VALUE for IntelliSense.  Not
 // `__YASC__`: the headers' yasc declarations sit under it, and IntelliSense
 // reads their plain C ones.  Not the function-like builtins nor __STDC*
 // (IntelliSense has its own), nor what IntelliSense defines itself
@@ -182,8 +182,8 @@ function parsePredefs(text) {
 }
 
 // The crosses a checkout has: build_rootfs.sh's, and `make cross`'s in
-// libs/tinycc (after build_rootfs.sh that one is the native ARM tcc).
-const COMPILERS = ['libs/tinycc/bin/armv8m-tcc', 'libs/tinycc/armv8m-tcc'];
+// apps/yascc (after build_rootfs.sh that one is the native ARM tcc).
+const COMPILERS = ['apps/yascc/bin/armv8m-yasc', 'apps/yascc/armv8m-yasc'];
 
 // An ELF this machine runs: its class and machine are node's own.
 function hostRunnable(file) {
@@ -221,7 +221,7 @@ function pickCompiler(root, setting) {
   return best || path.join(root, COMPILERS[0]);
 }
 
-// ---- formatting (tcc -format, docs/tcc_format.md in tinycc) ------------
+// ---- formatting (yasc -format, docs/tcc_format.md in tinycc) ------------
 
 // The .tcc-format that applies to a file: in its directory or above, else
 // null.  A file is formatted only under one: the opt-in, so the C files of

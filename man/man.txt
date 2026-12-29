@@ -35,7 +35,7 @@ DESCRIPTION
            man fopen           a function (Linux man-pages, with a YasOS
                                note on top saying what yasos libc has);
                                man 3 printf where a command has the name
-           man tcc             the compiler; man tcc-options for -h/-hh
+           man yasc             the compiler; man yasc-options for -h/-hh
            man zig, zig-lang   the Zig CLI and language reference (images
                                built with --zig)
            man fatfs, f_open   ChaN's FatFs

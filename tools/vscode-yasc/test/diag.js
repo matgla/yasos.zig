@@ -24,10 +24,10 @@ function test(name, fn) {
 }
 
 test('globs', () => {
-  const g = tcc.globToRegex('libs/tinycc/examples/yasc/**');
-  assert(g.test('libs/tinycc/examples/yasc/02_ownership.c'));
-  assert(g.test('libs/tinycc/examples/yasc/sub/x.c'));
-  assert(!g.test('libs/tinycc/examples/other.c'));
+  const g = tcc.globToRegex('apps/yascc/examples/yasc/**');
+  assert(g.test('apps/yascc/examples/yasc/02_ownership.c'));
+  assert(g.test('apps/yascc/examples/yasc/sub/x.c'));
+  assert(!g.test('apps/yascc/examples/other.c'));
   assert(tcc.globToRegex('**/*.c').test('a.c'));
   assert(tcc.globToRegex('**/*.c').test('a/b/c.c'));
   assert(!tcc.globToRegex('a/*.c').test('a/b/c.c'));
@@ -81,7 +81,7 @@ test('messages, notes, include chains', () => {
     'In file included from y.h:1:',
     'x.h:2: error: expression expected before \';\'',
     '-:3: warning: \'x\' is used uninitialized',
-    'tcc: error: file \'nothere.c\' not found',
+    'yasc: error: file \'nothere.c\' not found',
   ].join('\n');
   const d = tcc.parseOutput(err, '/w');
   assert.strictEqual(d.length, 5);
@@ -95,7 +95,7 @@ test('messages, notes, include chains', () => {
 });
 
 test('compiler info', () => {
-  const vv = 'tcc version 0.9.28rc (ARM YasOS)\ninstall: /x\ninclude:\n  /r/usr/include\n  /x/include\nlibraries:\n  /r/usr/lib\n';
+  const vv = 'yasc version 0.7.0 (ARM YasOS)\ninstall: /x\ninclude:\n  /r/usr/include\n  /x/include\nlibraries:\n  /r/usr/lib\n';
   assert.deepStrictEqual(tcc.parseIncludeDirs(vv), ['/r/usr/include', '/x/include']);
   const dm = '#define __TINYC__ 928\n#define __YASC__ 1\n#define __STDC_VERSION__ 202311L\n' +
     '#define __has_feature(x) 0\n#define __thumb__ 1\n#define __ARMEL__\n' +
@@ -118,13 +118,13 @@ test('the compiler: a setting, else the newest cross this machine runs', () => {
     return f;
   };
   try {
-    const bin = path.join(dir, 'libs/tinycc/bin/armv8m-tcc');
+    const bin = path.join(dir, 'apps/yascc/bin/armv8m-yasc');
     assert.strictEqual(tcc.pickCompiler(dir, ''), bin); // none built
-    elf('libs/tinycc/bin/armv8m-tcc', 62, 1000);
-    const cross = elf('libs/tinycc/armv8m-tcc', 62, 2000);
+    elf('apps/yascc/bin/armv8m-yasc', 62, 1000);
+    const cross = elf('apps/yascc/armv8m-yasc', 62, 2000);
     if (process.arch === 'x64') {
       assert.strictEqual(tcc.pickCompiler(dir, ''), cross); // make cross is newer
-      elf('libs/tinycc/armv8m-tcc', 40, 3000); // build_rootfs.sh's native ARM tcc
+      elf('apps/yascc/armv8m-yasc', 40, 3000); // build_rootfs.sh's native ARM tcc
       assert.strictEqual(tcc.pickCompiler(dir, undefined), bin);
     }
     assert.strictEqual(tcc.pickCompiler(dir, '${workspaceFolder}/x/tcc'), path.join(dir, 'x/tcc'));
@@ -322,8 +322,8 @@ if (cp.spawnSync('clang-format', ['--version']).status === 0) {
   });
 }
 
-// tcc -format on a buffer, when the cross has it (`make cross` in tinycc).
-const fmtExe = [path.join(root, 'libs/tinycc/bin/armv8m-tcc'), path.join(root, 'libs/tinycc/armv8m-tcc')]
+// yasc -format on a buffer, when the cross has it (`make cross` in tinycc).
+const fmtExe = [path.join(root, 'apps/yascc/bin/armv8m-yasc'), path.join(root, 'apps/yascc/armv8m-yasc')]
   .find((f) => fs.existsSync(f) && cp.spawnSync(f, ['-format', '-h'], { encoding: 'utf8' }).status === 0);
 if (fmtExe) {
   test('a real format: the buffer on stdin, the edit applied', () => {

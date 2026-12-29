@@ -139,10 +139,10 @@
       "-DLFS_NO_WARN"
     ],
     "apps/strip": [
-      "-Ilibs/tinycc/source/obj"
+      "-Iapps/yascc/source/obj"
     ],
     "apps/yaffdump": [
-      "-Ilibs/tinycc/source/obj"
+      "-Iapps/yascc/source/obj"
     ],
     "libs/libc": [
       "-fmodule-dir=libs/libc/build/modules"

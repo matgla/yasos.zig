@@ -1,7 +1,7 @@
 # Orchestration session: TinyCC bug desk and function review
 
 You take over the orchestration of the TinyCC review and bugfix work in `~/repos/yasos.zig` (tinycc is the submodule
-`libs/tinycc`). The user writes Polish; answer in Polish, short, results first. Files, commits and reports are English.
+`apps/yascc`). The user writes Polish; answer in Polish, short, results first. Files, commits and reports are English.
 
 You coordinate: pick functions, launch Sonnet review sessions, have Opus verify them, file the reports, commit, push,
 and keep an eye on the local bugfix queue and CI. Wait for the user to choose the next batch; do not start one yourself.
@@ -10,12 +10,12 @@ State below was read on 2026-12-14 at 10:20. Check it again before you act on it
 
 ## 1. Start here
 
-1. Read `AGENTS.md`, `libs/tinycc/AGENTS.md` and the memory index `~/.claude/projects/-home-mateusz-repos-yasos-zig/memory/MEMORY.md`.
+1. Read `AGENTS.md`, `apps/yascc/AGENTS.md` and the memory index `~/.claude/projects/-home-mateusz-repos-yasos-zig/memory/MEMORY.md`.
    Most relevant entries: `bugdesk-sonnet-verify-2026-12-07`, `bench-batch-review-pipeline-2026-12-04`,
    `bench-deliver-sync-qwen-fallback-2026-12-11`, `bugdesk-rejects-valid-is-a-bug-2026-12-10`.
 2. Run:
    ```bash
-   cd ~/repos/yasos.zig/libs/tinycc
+   cd ~/repos/yasos.zig/apps/yascc
    git fetch -q; git log --oneline -5; git status --short
    systemctl --user list-units --no-legend 'son55*' 'bugdesk*' 'bench*'
    gh pr checks 31; (cd ~/repos/yasos.zig; gh pr checks 39)
@@ -78,7 +78,7 @@ yasos.zig PR #39, run 49246760411 on `6600801fdc` (unit tests pass, the hardware
 | repo | branch | head | PR |
 |---|---|---|---|
 | yasos.zig | feat/yasc-drop-readonly | `6600801fdc` | matgla/yasos.zig #39 |
-| libs/tinycc | deliver/readonly | `5371e4a03a` | matgla/tinycc #31 |
+| apps/yascc | deliver/readonly | `5371e4a03a` | matgla/tinycc #31 |
 | libs/libc | deliver/readonly | `0ac415a` | matgla/yasos_libc #7 |
 | apps/textvaders, apps/ascii_animations | deliver/readonly | `9543cd6`, `fc4ab99` | #1 in each |
 | libs/yasos_curses | feat/combined-2026-11-19 | `4d29a8b` | #1 |
@@ -115,7 +115,7 @@ G=~/.cache/tinycc-review/gen                  # generated packs, before they are
    pack names in `$O/bN_all.txt`. Run `python3 $O/file_opus_bN.py --dry-run`, read the warnings, then run it without the flag.
    For `__r2` packs check that the new card replaced the old section (one `## ` heading per function). The verifiers compare
    other packs of the batch by name only: read the titles side by side for shared causes before you file.
-6. **Check and commit** in `libs/tinycc`: `git add $(cat $O/bN_files.txt) docs/review/local/*-son55-opus-bN.md`, then
+6. **Check and commit** in `apps/yascc`: `git add $(cat $O/bN_files.txt) docs/review/local/*-son55-opus-bN.md`, then
    `.venv/bin/python -m pytest -q tests/ir_tests/test_ir_checks.py -k review_cards`. Subject: `review: batch N, ...`.
 7. **Push**: tinycc `deliver/readonly`, then the gitlink bump on yasos.zig `feat/yasc-drop-readonly`. The user asked for new
    reports to be delivered and pushed this way. Then read the CI result and report it; "CI started" is not a result.
@@ -146,7 +146,7 @@ verified numbers as bugs, and name the source of each claim.
 - Before pushing yasos.zig, check that each changed gitlink is on its submodule's remote. Third-party mirrors (newlib, pico-sdk)
   cannot be pushed. No force pushes.
 - Never `pkill -f` or `pgrep -f`; kill by pid or comm.
-- The compiler to check with is `libs/tinycc/armv8m-tcc` (`make cross`). `bin/armv8m-tcc` can be stale.
+- The compiler to check with is `apps/yascc/armv8m-yasc` (`make cross`). `bin/armv8m-yasc` can be stale.
 - Judge hosts are clang and gcc with `-O2 -m32 -malign-double -funsigned-char`. `long double` still differs from ARM (12 vs 8
   bytes): not a bug. A valid program that tcc refuses, or a compiler crash, is a bug.
 - Fix bugs at the root with a regression test that fails first. No disabling of passes or the inliner, no libc workarounds.

@@ -2,7 +2,7 @@
 # Per-function instruction profile of bench_memcpy, two compilers, no board.
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
-TCC=${1:-/home/mateusz/repos/tcc-dadd/armv8m-tcc}
+TCC=${1:-/home/mateusz/repos/tcc-dadd/armv8m-yasc}
 OUT=${2:-$HERE/build}
 TROOT=$(cd "$(dirname "$TCC")" && pwd)
 BS=$TROOT/tests/benchmarks/bench_string.c

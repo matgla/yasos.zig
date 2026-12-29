@@ -201,7 +201,7 @@ ZIG_CHAIN = ("mkdir -p /tmp/zig-cache /tmp/zighome"
              " /tmp/work/hello.zig --zig-lib-dir /mnt/lib/zig"
              " --cache-dir /tmp/zig-cache -femit-bin=/tmp/work/hello_zig.c"
              " && sha256sum /tmp/work/hello_zig.c"
-             " && tcc -ccompat -c -I/mnt/lib/zig -include /mnt/lib/zig/zig_c_prelude.h"
+             " && yasc -ccompat -c -I/mnt/lib/zig -include /mnt/lib/zig/zig_c_prelude.h"
              " /tmp/work/hello_zig.c -o /tmp/work/hello_zig.o")
 
 # The battery, run against every kernel.  Fields:
@@ -223,10 +223,10 @@ WORKLOADS = [
     {"name": "ps", "cmd": "ps", "rc_only": True},
     {"name": "core-sort", "cmd": "sort /tmp/work/corpus.txt > /tmp/work/sorted.txt"},
     {"name": "core-grep", "cmd": "grep -c the /tmp/work/corpus.txt"},
-    {"name": "tcc-hello-c-O0", "cmd": "tcc -ccompat -c -O0 /tmp/work/hello.c -o /tmp/work/hello0.o"},
-    {"name": "tcc-hello-c-O2", "cmd": "tcc -ccompat -c -O2 /tmp/work/hello.c -o /tmp/work/hello2.o"},
-    {"name": "tcc-bench-c-O2", "cmd": "tcc -ccompat -c -O2 /tmp/work/bench.c -o /tmp/work/bench.o"},
-    {"name": "tcc-hello-run", "cmd": "tcc -ccompat /tmp/work/hello.c -o /tmp/work/hello && /tmp/work/hello"},
+    {"name": "tcc-hello-c-O0", "cmd": "yasc -ccompat -c -O0 /tmp/work/hello.c -o /tmp/work/hello0.o"},
+    {"name": "tcc-hello-c-O2", "cmd": "yasc -ccompat -c -O2 /tmp/work/hello.c -o /tmp/work/hello2.o"},
+    {"name": "tcc-bench-c-O2", "cmd": "yasc -ccompat -c -O2 /tmp/work/bench.c -o /tmp/work/bench.o"},
+    {"name": "tcc-hello-run", "cmd": "yasc -ccompat /tmp/work/hello.c -o /tmp/work/hello && /tmp/work/hello"},
     {"name": "zig-version", "cmd": "zig version", "needs": "zig", "silence": 60},
     {"name": "zig-obj-tcc", "cmd": ZIG_CHAIN, "needs": "zig", "silence": 1800},
 ]
@@ -302,8 +302,8 @@ def check_prereqs(variants):
                  "run `scripts/board_model.py setup` first")
     ensure_plugin()
     for v in variants:
-        if v == "tcc" and not (REPO / "libs/tinycc/bin/armv8m-tcc").is_file():
-            sys.exit("kernel_compare.py: the tcc kernel needs the cross at libs/tinycc/bin/armv8m-tcc; "
+        if v == "tcc" and not (REPO / "apps/yascc/bin/armv8m-yasc").is_file():
+            sys.exit("kernel_compare.py: the tcc kernel needs the cross at apps/yascc/bin/armv8m-yasc; "
                      "run ./build_rootfs.sh first, or drop the 'tcc' variant with --variants llvm")
 
 
@@ -507,7 +507,7 @@ def dispatch_workers(runs, elfs, payload, args):
 
 
 def print_ab_table(results):
-    print("\n== tcc -O2 vs zig/llvm kernel (guest instructions in QEMU) ==")
+    print("\n== yasc -O2 vs zig/llvm kernel (guest instructions in QEMU) ==")
     header = f"{'workload':<18} {'tcc insns':>14} {'llvm insns':>14} {'tcc/llvm':>9} {'outputs':>9} {'rcs':>8}"
     print(header)
     for wl in WORKLOADS:

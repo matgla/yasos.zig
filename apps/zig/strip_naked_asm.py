@@ -108,7 +108,7 @@ for i, l in enumerate(out):
     rewritten += 1
 
 # The named operand was the only C-visible reference to a static target; once
-# it is a literal in the asm string, an optimising compiler (tcc -O1+, gcc)
+# it is a literal in the asm string, an optimising compiler (yasc -O1+, gcc)
 # sees the function as unused and drops it, and the wrapper's `bl` fails to
 # link. A `used` table of their addresses keeps them.
 if asm_only:

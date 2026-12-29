@@ -211,7 +211,7 @@ pub fn build(b: *std.Build) !void {
     // -- the toolchain the device itself has.  llvm: Zig's LLVM backend.
     const KernelCc = enum { tcc, llvm };
     const kernel_cc = b.option(KernelCc, "kernel_cc", "Kernel compiler: tcc (default, Zig C backend + tinycc) or llvm") orelse .tcc;
-    const kernel_tcc_path = b.option([]const u8, "kernel_tcc", "Cross tcc for -Dkernel_cc=tcc (default libs/tinycc/bin/armv8m-tcc)") orelse "libs/tinycc/bin/armv8m-tcc";
+    const kernel_tcc_path = b.option([]const u8, "kernel_tcc", "Cross tcc for -Dkernel_cc=tcc (default apps/yascc/bin/armv8m-yasc)") orelse "apps/yascc/bin/armv8m-yasc";
 
     // yasboot (yasboot/, its own repository) is no longer built here: it is
     // written and built on the board (yasboot/docs/build.txt), and the
@@ -563,7 +563,7 @@ pub fn build(b: *std.Build) !void {
 
             kernel_exec.root_module.addImport("kernel", kernel_module);
             kernel_exec.root_module.addImport("yasld", yasld.module("yasld"));
-            yasld.module("yasld").addIncludePath(b.path("./libs/tinycc/source/obj"));
+            yasld.module("yasld").addIncludePath(b.path("./apps/yascc/source/obj"));
             kernel_exec.root_module.addImport("libc_imports", libc_imports_module);
             kernel_exec.root_module.addIncludePath(b.path("."));
             const arch_module = b.addModule("arch", .{

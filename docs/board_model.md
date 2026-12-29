@@ -37,7 +37,7 @@ the board does, with its tinycc swapped for whatever revision you are measuring.
 scripts/board_model.py setup                       # once: QEMU 11.1.2 with plugins + the plugin
 scripts/board_model.py image base                  # tinycc as in this tree
 scripts/board_model.py image mine --tinycc ~/repos/my-tcc-worktree   # a checkout (working tree) ...
-scripts/board_model.py image old  --tinycc f6728d73                  # ... or a libs/tinycc revision
+scripts/board_model.py image old  --tinycc f6728d73                  # ... or a apps/yascc revision
 scripts/board_model.py run base -k strlen          # -O2 by default; any pytest -k slice of tcc_suite_test.py
 scripts/board_model.py run base --opt-levels='-O0 -O1 -O2'   # the whole tcc suite
 scripts/board_model.py report base-<stamp>         # slowest compiles, passes summed over the suite
@@ -89,7 +89,7 @@ selfhost_profile.py run mine OUT --nest 2 --opt=-O0  # every unit, keeping per-P
 selfhost_profile.py funcs mine OUT                   # cycles per function, split into fetch and data
 selfhost_profile.py callers mine OUT CALLERS irop_get_vreg_w tcc_ir_op_get_src1 --unit ir_regalloc
 selfhost_profile.py run nolist WHATIF --fast tcc:names.txt --fast kernel:knames.txt
-selfhost_profile.py hotlist nolist OUT --kb 128 --module tcc --marks libs/tinycc/source/driver/hot_functions.txt
+selfhost_profile.py hotlist nolist OUT --kb 128 --module tcc --marks apps/yascc/source/driver/hot_functions.txt
 ```
 
 * A profile reads only its own build: `run` stamps `OUT/image.sha256` and refuses

@@ -1,7 +1,7 @@
 CONTAINER_VERSION ?= v0.21
 RUN_CONTAINER ?= ./scripts/run_container.sh -v ${CONTAINER_VERSION}
 
-# tcc -O levels the smoke suites run at. Every suite (tests2, ir_tests,
+# yasc -O levels the smoke suites run at. Every suite (tests2, ir_tests,
 # gcc-torture) runs once per level, so this multiplies the run; a single level
 # is roughly a third of the wall time:
 #   make run_smoke_tests_packaged SMOKE_OPT_LEVELS=-O0
@@ -54,7 +54,7 @@ run_qemu: pull_container
 	${RUN_CONTAINER} -c "./scripts/run_qemu.sh"
 
 ut:
-	$(MAKE) -C libs/tinycc/tests/unit run
+	$(MAKE) -C apps/yascc/tests/unit run
 
 run_tests:
 	${RUN_CONTAINER} -c "zig build test --summary all"

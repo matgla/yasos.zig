@@ -10,7 +10,7 @@ pool marking that yaffdump does by default is the part objdump *cannot* do, and
 is checked separately by --report-pools.
 
     tests/diff_objdump.py                       # the whole rootfs
-    tests/diff_objdump.py rootfs/usr/bin/tcc    # one module
+    tests/diff_objdump.py rootfs/usr/bin/yasc    # one module
     tests/diff_objdump.py --show 40 ...         # more mismatch examples
 
 Comments (everything after "@") and symbol annotations ("<name+0x4>") are not
