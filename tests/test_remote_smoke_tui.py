@@ -977,6 +977,7 @@ def test_qspi_recover_names_the_step_that_helped(tmp_path, flash_mode, psram, st
         assert "PIN" not in out and "PSRAM" not in out
     else:  # GPIO47: pad, then the XIP_CS1 function
         assert re.findall(r"^PIN .*$", out, re.MULTILINE) == ["PIN 0x400380c0 0x5a", "PIN 0x4002817c 0x9"]
+        assert "PSRAM 2 245" in out and out.count("PSRAM 0 153") == 1  # and it was reset, too
 
 
 def test_qspi_recover_says_when_only_a_power_cycle_is_left(tmp_path):

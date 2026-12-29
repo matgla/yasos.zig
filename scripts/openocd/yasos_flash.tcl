@@ -71,14 +71,15 @@ proc yasos_fast_clocks {} {
     yasos_qspi_recover
 }
 
-# No reset of the RP2350 resets the flash (CS0) or the PSRAM (CS1) on its QSPI lines: only
-# their own commands or a power cycle do. So a flash can stay silent through every reset and
-# rescue ("QSPI Flash id = 0xffffff not recognised", 2026-12-29, with random ids in between;
-# why it went silent is not known). A flash in power-down (B9h) looks the same: the driver
-# and `reset halt` do not wake it, the flash reset below does (tried on the rig). The PSRAM
-# steps are for one that drives the shared lines over the flash's answers; that has not been
-# reproduced. The commands go out by hand through the QMI's direct mode, mildest remedy
-# first, with the flash id read after each one -- the log then says which one it took.
+# The flash (CS0) and the PSRAM (CS1) share the QSPI data lines, and no reset of the RP2350
+# resets either chip: only their own commands or a power cycle do. The reset does let go of
+# the PSRAM's chip select, though, and a PSRAM that then takes itself for selected drives
+# the lines over the flash's answers: "QSPI Flash id = 0xffffff not recognised", random ids
+# in between, through every reset and rescue (rig board a, 2026-12-29; it answered again
+# once the PSRAM was deselected). The boot ROM's flash_exit_xip, which the driver runs, does
+# not know the PSRAM. A flash in power-down (B9h) looks much the same. So the commands go
+# out by hand through the QMI's direct mode, mildest remedy first, with the flash id read
+# after each one -- the log then says which one it took.
 
 # One chip-select window: CS is the ASSERT_CSxN bit (4 flash, 8 PSRAM), WORDS go to
 # DIRECT_TX. Returns what came back. SCK is clk_sys / 250: any clk_sys will do.
@@ -201,6 +202,10 @@ proc yasos_qspi_recover_steps {} {
     foreach {what step} $steps {
         eval $step
         if {[yasos_qspi_flash_answers]} {
+            if {$what eq "PSRAM deselected"} {
+                # The next reset lets go of the pin again: leave nothing that would answer.
+                yasos_qspi_reset_psram
+            }
             echo [format "QSPI: the flash answers again after: %s (id 0x%06x)" $what \
                 [yasos_qspi_flash_id]]
             return
