@@ -28,7 +28,7 @@
 #                      qemu relaunches, instead of restoring the pristine corpus
 #                      image before each one.
 #   --opt-levels LEVELS
-#                      tcc -O levels the smoke suites run at (default
+#                      yasc -O levels the smoke suites run at (default
 #                      "-O0 -O1 -O2"). Every suite -- tests2, ir_tests and
 #                      gcc-torture -- runs once per level, so a single level is
 #                      roughly a third of the wall time. Space- or
@@ -71,7 +71,7 @@
 # runner's .cache/remote_smoke_logs/); cleared and repopulated every run.
 #
 # The GCC torture smoke tests (tcc_suite_test.py gcc_compile/gcc_execute) are
-# enabled by default; the gcc-testsuite submodule under libs/tinycc is fetched
+# enabled by default; the gcc-testsuite submodule under apps/yascc is fetched
 # (shallow) on first use. Disable with YASOS_SMOKE_ENABLE_GCC_TORTURE=0.
 #
 # Environment overrides (consumed by tests/smoke/framework/qemu.py):
@@ -87,7 +87,7 @@
 #                         OOM-kills a qemu inside the run, not the host
 #   YASOS_SMOKE_MEM_PER_WORKER   budget per worker when sizing -n auto (default 2G)
 #   YASOS_SMOKE_MEM_LIMIT=0      disables the budget and the confinement
-#   YASOS_SMOKE_TCC_OPT_LEVELS   tcc -O levels to exercise across all suites
+#   YASOS_SMOKE_TCC_OPT_LEVELS   yasc -O levels to exercise across all suites
 #                         (default "-O0 -O1 -O2"); e.g. set "-O0" for one level
 #   YASOS_SMOKE_ANNOUNCE_AFTER   print a "RUNNING <elapsed>" line once a test has
 #                         been in flight this long (default 1s; 0 disables).
@@ -192,7 +192,7 @@ fi
 # The FP mode rootfs.img must match, and the mode it was actually built with.
 # Used by the rootfs check below (and by the --no-build warning after it); see
 # the long comment there for why a mismatch has to be caught here.
-ROOTFS_FP_STAMP="$REPO_ROOT/libs/tinycc/.yasos-build/fp-mode"
+ROOTFS_FP_STAMP="$REPO_ROOT/apps/yascc/.yasos-build/fp-mode"
 
 # What the currently configured target asks for. Deliberately the same rule as
 # build_rootfs.sh's FP_MODE block -- a mode it would rebuild for must not look
@@ -240,7 +240,7 @@ if [ "$DO_BUILD" -eq 1 ]; then
     #   Refusing to load module: UnsupportedCpuFeatures
     # so /bin/sh never starts and the harness reports "Target crashed while
     # waiting for prompt" for every single test, which reads like a kernel bug.
-    # build_rootfs.sh records the mode it built in libs/tinycc/.yasos-build/fp-mode
+    # build_rootfs.sh records the mode it built in apps/yascc/.yasos-build/fp-mode
     # (see its FP_MODE block); compare that against what the current config asks
     # for and rebuild when they disagree. No stamp means the image predates it or
     # was built some other way -- unverifiable, so rebuild rather than boot into
@@ -309,7 +309,7 @@ fi
 
 # GCC torture smoke tests run by default; pass YASOS_SMOKE_ENABLE_GCC_TORTURE=0
 # to skip them. The test sources live in the gcc-testsuite submodule nested
-# inside libs/tinycc, which points at the whole gcc repo — so instead of a full
+# inside apps/yascc, which points at the whole gcc repo — so instead of a full
 # submodule clone (~1.3 GB, minutes) we fetch only gcc.c-torture sparsely (~16
 # MB, seconds) via download_gcc_tests.sh on first use. A user-provided
 # GCC_TORTURE_PATH points at an external checkout, so no fetch is needed then.
@@ -322,10 +322,10 @@ export YASOS_SMOKE_TCC_OPT_LEVELS="${OPT_LEVELS:--O0 -O1 -O2}"
 export YASOS_SMOKE_ENABLE_GCC_TORTURE="${YASOS_SMOKE_ENABLE_GCC_TORTURE:-1}"
 case "$YASOS_SMOKE_ENABLE_GCC_TORTURE" in
     1|true|yes|on)
-        GCC_TORTURE_DIR="$REPO_ROOT/libs/tinycc/tests/gcctestsuite/gcc-testsuite/gcc/testsuite/gcc.c-torture"
+        GCC_TORTURE_DIR="$REPO_ROOT/apps/yascc/tests/gcctestsuite/gcc-testsuite/gcc/testsuite/gcc.c-torture"
         if [ -z "${GCC_TORTURE_PATH:-}" ] && [ ! -d "$GCC_TORTURE_DIR" ]; then
             echo ">> Fetching gcc-torture tests (sparse + partial, ~16 MB)"
-            bash "$REPO_ROOT/libs/tinycc/tests/gcctestsuite/download_gcc_tests.sh"
+            bash "$REPO_ROOT/apps/yascc/tests/gcctestsuite/download_gcc_tests.sh"
         fi
         ;;
 esac

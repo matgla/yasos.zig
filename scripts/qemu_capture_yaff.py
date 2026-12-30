@@ -15,7 +15,7 @@ or QEMU-machine changes required.
 
 Usage
 -----
-  scripts/qemu_capture_yaff.py --cmd 'tcc /usr/citests/arr.c -o /tmp/x && /tmp/x'
+  scripts/qemu_capture_yaff.py --cmd 'yasc /usr/citests/arr.c -o /tmp/x && /tmp/x'
   scripts/qemu_capture_yaff.py --cmd '...' --disasm     # also objdump each .text
 
 Outputs <out>/cap_<addr>.yaff (full image) and <out>/cap_<addr>.text (code
@@ -41,7 +41,7 @@ REPO = Path(__file__).resolve().parent.parent
 KERNEL = REPO / "zig-out/bin/yasos_kernel"
 PTY_RE = re.compile(r"char device redirected to (\S+)")
 
-# YaffHeader (libs/tinycc/source/obj/tccyaff.h), packed. Field byte offsets we use:
+# YaffHeader (apps/yascc/source/obj/tccyaff.h), packed. Field byte offsets we use:
 H_CODE_LEN = 8      # uint32 code_length
 H_DATA_LEN = 16     # uint32 data_length
 H_ENTRY = 24        # uint32 entry

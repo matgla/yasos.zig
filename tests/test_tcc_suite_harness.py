@@ -79,7 +79,7 @@ def test_compile_testcase_keeps_single_source_in_remote_tree(monkeypatch):
 
     suite.compile_testcase(testcase, session)
 
-    compile_command = next(command for command in session.commands if command.startswith("tcc "))
+    compile_command = next(command for command in session.commands if command.startswith("yasc "))
     assert _copy_commands(session) == []
     # Derived, not spelled out: sources live in bucket directories now (see
     # "Source sharding"), and what this test is about is that the compile reads
@@ -104,7 +104,7 @@ def test_compile_testcase_keeps_opted_out_source_in_place(monkeypatch):
 
     suite.compile_testcase(testcase, session)
 
-    compile_command = next(command for command in session.commands if command.startswith("tcc "))
+    compile_command = next(command for command in session.commands if command.startswith("yasc "))
     assert all(not command.startswith("cp ") for command in session.commands)
     assert suite.remote_source_path("18_include.c") in compile_command
     assert "/tmp/18_include__18_include.c" not in compile_command
@@ -859,7 +859,7 @@ def test_missing_input_diagnostic_drops_the_source_manifest(manifest):
 
     suite.note_compile_failure_for_manifest(
         session,
-        f"tcc: error: file '{suite.remote_source_path('00_assignment.c')}' not found",
+        f"yasc: error: file '{suite.remote_source_path('00_assignment.c')}' not found",
     )
 
     assert session.confirmed_uploads == {}

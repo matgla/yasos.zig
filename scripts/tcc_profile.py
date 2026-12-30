@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Host-side, device-representative profiler for the YASOS armv8m tcc.
 
-Runs the x86-64 cross compiler (libs/tinycc/bin/armv8m-tcc) under callgrind on a
+Runs the x86-64 cross compiler (apps/yascc/bin/armv8m-yasc) under callgrind on a
 test source. The cross compiler runs the SAME preprocess/parse/IR/ARM-codegen
 code as the on-device tcc, so its instruction profile (Ir) is a faithful device
 CPU profile -- produced in seconds instead of an ~8-minute device round-trip.
@@ -24,7 +24,7 @@ Usage:
   scripts/tcc_profile.py --compare base.json      # diff a hotspot vs a baseline
 
 Prereqs: valgrind (apt install valgrind) and the host cross compiler at
-libs/tinycc/bin/armv8m-tcc (built by build_rootfs.sh / `make cross`).
+apps/yascc/bin/armv8m-yasc (built by build_rootfs.sh / `make cross`).
 """
 import argparse
 import json
@@ -36,8 +36,8 @@ import sys
 import tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CROSS = os.path.join(REPO, "libs", "tinycc", "bin", "armv8m-tcc")
-DEFAULT_SRC = os.path.join(REPO, "libs", "tinycc", "tests", "tests2", "129_scopes.c")
+CROSS = os.path.join(REPO, "apps", "yascc", "bin", "armv8m-yasc")
+DEFAULT_SRC = os.path.join(REPO, "apps", "yascc", "tests", "tests2", "129_scopes.c")
 
 # tcc's own translation units (so we drop dynamic-loader / libc startup noise).
 TCC_RE = re.compile(r"(tccpp|tccgen|tccelf|tccasm|tccdbg|tccld|tccyaff|tccmachine"
@@ -58,7 +58,7 @@ def check_prereqs():
         die("callgrind_annotate not found (part of valgrind)")
     if not (os.path.exists(CROSS) and os.access(CROSS, os.X_OK)):
         die(f"host cross compiler not found at {os.path.relpath(CROSS, REPO)}\n"
-            f"       build it: ./build_rootfs.sh   (or cd libs/tinycc && make cross)")
+            f"       build it: ./build_rootfs.sh   (or cd apps/yascc && make cross)")
     # guard against the self-host overwriting it with an ARM binary
     ft = subprocess.run(["file", CROSS], capture_output=True, text=True).stdout
     if "x86-64" not in ft and "x86_64" not in ft:
@@ -152,7 +152,7 @@ def count_io(src, cflags, link):
 
 
 def short(name):
-    # ".../tccpp.c:next_nomacro [/.../armv8m-tcc]" -> "tccpp.c:next_nomacro"
+    # ".../tccpp.c:next_nomacro [/.../armv8m-yasc]" -> "tccpp.c:next_nomacro"
     name = re.sub(r"\s*\[[^\]]*\]\s*$", "", name)
     return re.sub(r"^.*/", "", name)
 

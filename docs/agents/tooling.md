@@ -57,7 +57,7 @@ specifics: [`board.md`](board.md).
   overwrite a file edited on the board. Default is the rig's board under its
   lock (`--flash` installs this checkout's images first); `--serial DEV` for a
   probe on this PC, `--qemu all` for a guest (sources in `/tmp`: QEMU's RAM
-  `/root` holds ~14 MB). tinycc side: `libs/tinycc/docs/native_build.md`.
+  `/root` holds ~14 MB). tinycc side: `apps/yascc/docs/native_build.md`.
 - **`scripts/kernel_tcc/zig_device.py prepare | qemu | tcc | full`** — the whole kernel
   built ON the target: `prepare` captures the two C-backend compiles of `zig build
   kernel-tcc-plan` (kernel, compiler-rt) and ships every source, generated .zig and the
@@ -117,18 +117,18 @@ specifics: [`board.md`](board.md).
   `--marks` keeps its `=` marks), `callers` (the device's call graph; the host's
   inlining hides it), `ab` (two images at -O0 and -O2: time and object identity),
   `run --fast` (what if these functions cost no fetch). The device tcc keeps its heap in PSRAM and its hot IR
-  arrays in an SRAM arena (`MAP_SLOW` / `MAP_FAST`, see `libs/tinycc/source/driver/libtcc.c`).
+  arrays in an SRAM arena (`MAP_SLOW` / `MAP_FAST`, see `apps/yascc/source/driver/libtcc.c`).
 - **`scripts/board_selfhost.py`** — the self-compile on the rig's board at each level:
   `--build` for the board config + images, `--opt=-O0` for one level, `--no-wait` and
   `--logs`. Holds the board lock, flashes private images with hash checks, and keeps a
   per-checkout tree on the card (`/root/selfhost-<label>`). Rig side: `scripts/rig/`.
-- **Debug data and `strip`** ([`docs/debugging.md`](docs/debugging.md)): `tcc -g`
+- **Debug data and `strip`** ([`docs/debugging.md`](docs/debugging.md)): `yasc -g`
   appends a `YDBG` blob (DWARF + full symtab) after the YAFF image (v6,
   `debug_offset`); `strip [-f FILE.debug]` takes it out;
-  `libs/tinycc/scripts/yaff_debug_to_elf.py` makes an ELF of it for gdb/readelf.
+  `apps/yascc/scripts/yaff_debug_to_elf.py` makes an ELF of it for gdb/readelf.
   `ptrace(2)` (stops, UDF #1 breakpoints, registers, memory, ATTACH to
   descendants; `apps/ptracetest` on the device) -- a traced exec runs from RAM.
-- **`tcc -format [-i|-n] FILES`** (tinycc `docs/tcc_format.md`) — lays out C and
+- **`yasc -format [-i|-n] FILES`** (tinycc `docs/tcc_format.md`) — lays out C and
   yasc (clang-format's LLVM style, the yasc words understood), on the host and
   the board. Opt-in per directory with `.tcc-format` (libc has one; vendored files
   and line-sensitive fixtures in `.tcc-format-ignore`); the VSCode extension
@@ -149,7 +149,7 @@ specifics: [`board.md`](board.md).
   `-ccompat`) over our C, per directory listed in `scripts/safe_mode_ratchet.json`:
   warning/error counts may only go down (CI smoke step). `--update` keeps a new
   floor, `--add DIR` starts counting a directory, `--report FILE` lists every
-  diagnostic. Needs `build_rootfs.sh`'s cross (`libs/tinycc/bin/armv8m-tcc`).
+  diagnostic. Needs `build_rootfs.sh`'s cross (`apps/yascc/bin/armv8m-yasc`).
 - **`scripts/run_qemu_smoke.sh`** — the pytest smoke suite on QEMU (no hardware).
   `--no-build` reuses the current kernel; `-k <name>` selects tests.
 - **`scripts/stack_overflow_sweep.py [--kernel ELF] [--step N]`** — overflow a
@@ -168,7 +168,7 @@ specifics: [`board.md`](board.md).
 ## Build knobs
 
 - Native tcc rebuild ~3-5 min; kernel re-embed ~1 min.
-- Force rebuilds: `rm libs/tinycc/.yasos-build/{cross,native-stage1,native-stage2}.stamp`
+- Force rebuilds: `rm apps/yascc/.yasos-build/{cross,native-stage1,native-stage2}.stamp`
   (drop `cross` only when a file compiled into the cross changed).
 - `NATIVE_TCC_OPT_OVERRIDE=-O0 ./build_rootfs.sh …` overrides the native opt
   level (default `-O1`).

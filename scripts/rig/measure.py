@@ -20,7 +20,7 @@ s = uart_session()
 t0 = time.time()
 uart_send_manifest(s, Path(payload), dest, full=mode == "full")
 print(f"upload took {time.time() - t0:.0f} s", flush=True)
-for cmd in ["uname -a", "tcc -v", 'grep -E "MemKernel|LoaderCache" /proc/meminfo', "date"]:
+for cmd in ["uname -a", "yasc -v", 'grep -E "MemKernel|LoaderCache" /proc/meminfo', "date"]:
     run(s, cmd, silence=30, echo=False, on_line=ts)
 start = time.time()
 ts("MEASURE start")

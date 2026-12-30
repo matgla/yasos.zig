@@ -3,15 +3,15 @@
 # board with the cross tcc.  tests/smoke/dl_test.py runs build/dltest.
 #
 
-CC ?= armv8m-tcc
+CC ?= armv8m-yasc
 
 CFLAGS = $(ROOTFS_DEBUG_CFLAGS)
 # tcc is safe by default (yasc, -Wall, unsafe C as errors); the casts from
 # dlsym's void * are regular C, so -ccompat whenever CC is a tcc.
-CFLAGS += $(if $(findstring tcc,$(notdir $(firstword $(CC)))),-ccompat)
+CFLAGS += $(if $(findstring yasc,$(notdir $(firstword $(CC)))),-ccompat)
 LDFLAGS = $(ROOTFS_DEBUG_CFLAGS)
 
-ifeq ($(CC), armv8m-tcc)
+ifeq ($(CC), armv8m-yasc)
 CFLAGS += -I../../rootfs/usr/include
 LDFLAGS += -L../../rootfs/lib
 endif

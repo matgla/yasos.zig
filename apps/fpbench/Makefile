@@ -6,11 +6,11 @@
 # rootfs built at a different -O would move all four columns together while
 # looking like it had not.  Debug flags still come from the build, since they
 # do not change code generation.
-CC ?= armv8m-tcc
+CC ?= armv8m-yasc
 BASE_CFLAGS = -O2 $(ROOTFS_DEBUG_CFLAGS) -fvisibility=hidden -I../../rootfs/usr/include -L../../rootfs/lib
 # tcc is safe by default (yasc, -Wall, unsafe C as errors); this code is
 # regular C until it is ported, so -ccompat whenever CC is a tcc.
-BASE_CFLAGS += $(if $(findstring tcc,$(notdir $(firstword $(CC)))),-ccompat)
+BASE_CFLAGS += $(if $(findstring yasc,$(notdir $(firstword $(CC)))),-ccompat)
 BASE_LDFLAGS = -O2 -fvisibility=hidden $(ROOTFS_DEBUG_CFLAGS) -L../../rootfs/lib
 
 # The hardware arms name no -mfpu of their own.  The toolchain is built with
@@ -31,7 +31,7 @@ ELVES = $(addsuffix .elf,$(TARGETS))
 PREFIX ?= /usr/local
 BINDIR ?= $(PREFIX)/bin
 
-ifeq ($(CC), armv8m-tcc)
+ifeq ($(CC), armv8m-yasc)
     LDFLAGS_ELF_EXTRA = -Wl,-oformat=elf32-littlearm
 endif
 

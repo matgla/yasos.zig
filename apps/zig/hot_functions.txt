@@ -1,4 +1,4 @@
-# The device zig's functions the loader runs from SRAM (tcc -Wl,--hot-text, names without
+# The device zig's functions the loader runs from SRAM (yasc -Wl,--hot-text, names without
 # Zig's numbers). Made from the board model's fetch stalls of the kernel render, 80 KB:
 # scratch zig_hot.py over scripts/zig_profile.py run, 2026-11-09 (modeled render -27% at 64 KB).
 Air_Inst_Index_unwrap

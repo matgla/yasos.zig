@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Review a matgla/yasos.zig pull request with a local model (Glimmer by default).
 # A thin wrapper over llmutils' tools/review-pr.py: it uses this checkout as the
-# clone. Pull requests of the compiler go through libs/tinycc/scripts/review_pr.sh.
+# clone. Pull requests of the compiler go through apps/yascc/scripts/review_pr.sh.
 #
 #   scripts/review_pr.sh 39                       # review, print, save JSON
 #   scripts/review_pr.sh 39 --router http://127.0.0.1:8096/v1   # share the bench's Glimmer

@@ -10,10 +10,10 @@
 #
 # Why a private copy: tcc_selfhost.py --qemu needs an an524 kernel
 # (zig-out/bin/yasos_kernel) and the build_rootfs.sh-configured cross
-# (libs/tinycc/bin/armv8m-tcc, rootfs crt/lib paths).  The shared tree is
+# (apps/yascc/bin/armv8m-yasc, rootfs crt/lib paths).  The shared tree is
 # often a board build (rp2350 kernel: QEMU locks up at reset; rp2350/static
-# rootfs: the loader refuses it on an524) and `make cross` in libs/tinycc
-# replaces bin/armv8m-tcc with a test-configured cross that links against the
+# rootfs: the loader refuses it on an524) and `make cross` in apps/yascc
+# replaces bin/armv8m-yasc with a test-configured cross that links against the
 # host's /usr/lib.  Rebuilding all of that in place would clobber the board
 # build, so the working tree (uncommitted edits included, .git and build
 # caches left behind) is copied and built for an524 there.
@@ -38,7 +38,7 @@ cd "$TREE"
 echo ">> configure for qemu_mps3_an524"
 zig build defconfig -Ddefconfig_file=configs/qemu_mps3_an524_defconfig
 # The copied stamps describe the shared tree's build; rebuild everything here.
-rm -f libs/tinycc/.yasos-build/*.stamp
+rm -f apps/yascc/.yasos-build/*.stamp
 echo ">> build rootfs (cross, native tcc, userspace)"
 ./build_rootfs.sh -c -o rootfs.img --no-kernel > build_rootfs.log 2>&1 || {
     tail -40 build_rootfs.log >&2

@@ -1,15 +1,15 @@
 # Command-line CC still overrides this, but plain `make` should use TinyCC.
-CC = tcc
+CC = yasc
 CFLAGS = -std=c11 -Wall -gdwarf -fpic -pedantic -nostdlib -nostdinc -I. -I../../rootfs/usr/include -L../../rootfs/lib -Iinclude
 # tcc is safe by default (yasc, -Wall, unsafe C as errors); this code is
 # regular C until it is ported, so -ccompat whenever CC is a tcc.
-CFLAGS += $(if $(findstring tcc,$(notdir $(firstword $(CC)))),-ccompat)
+CFLAGS += $(if $(findstring yasc,$(notdir $(firstword $(CC)))),-ccompat)
 CFLAGS += $(ROOTFS_OPT_CFLAGS)
 LDFLAGS_STATIC = -Wl,-Ttext=0x0 -Wl,-section-alignment=0x4 -nostdlib -Wl,-oformat=yaff
 # -nostdlib skips standard libs (libc, etc.) but tcc still auto-links
 # compiler runtime (libtcc1, libsoftfp) which provide __aeabi_* helpers.
 LDFLAGS = -shared -fPIC -gdwarf ${LDFLAGS_STATIC}
-LIBTCC1_PATH = $(firstword $(wildcard ../tinycc/armv8m-libtcc1.a ../tinycc/lib/tcc/armv8m-libtcc1.a))
+LIBTCC1_PATH = $(firstword $(wildcard ../../apps/yascc/armv8m-libtcc1.a ../../apps/yascc/lib/tcc/armv8m-libtcc1.a))
 # No explicit FP archive here: tcc picks the runtime that matches its -mfpu
 # (libsoftfp / libvfpv4sp / librp2350fp) as part of the compiler runtime that
 # -nostdlib keeps. Naming libsoftfp.a here used to put the software versions

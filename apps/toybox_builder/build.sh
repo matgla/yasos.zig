@@ -31,13 +31,13 @@ touch .config
 
 TOYBOX_CFLAGS="-I$1/usr/include -fvisibility=hidden${TOYBOX_EXTRA_CFLAGS:+ }$TOYBOX_EXTRA_CFLAGS"
 export LDOPTIMIZE="-Wl,--gc-sections -Wl,--as-needed"
-# No strip: make.sh would run ${CROSS_COMPILE}strip -- "armv8m-tstrip", which
+# No strip: make.sh would run ${CROSS_COMPILE}strip -- "armv8m-strip", which
 # does not exist -- with binutils flags, print "strip failed, using unstripped"
 # and copy the binary anyway.  Nothing here wants it stripped: toybox.elf is
 # kept for its symbols, and the YAFF image has debug data only in a --debug
 # build, which asked for it (apps/strip takes it out by hand if wanted).
 export NOSTRIP=1
-CROSS_COMPILE=../../libs/tinycc/bin/armv8m-t CFLAGS="$TOYBOX_CFLAGS" LDFLAGS="-Wl,-oformat=elf32-littlearm -lm" make toybox
+CROSS_COMPILE=../../apps/yascc/bin/armv8m- CC=yasc CFLAGS="$TOYBOX_CFLAGS" LDFLAGS="-Wl,-oformat=elf32-littlearm -lm" make toybox
 mv -f ../toybox/toybox ../toybox/toybox.elf
 # Per-image stack profile: toybox applets (and the shell) run in 8 KiB rather
 # than the 32 KiB default that tcc needs -- sized via the YAFF stack_size hint
@@ -47,8 +47,8 @@ mv -f ../toybox/toybox ../toybox/toybox.elf
 # smoke suite, which has no SD card, and overflowed on the first `cd /root`.
 # rp2350_timing's watch= measures it; test with qemu_mount.py --sdcard.
 # -slow-memory: a shell mostly waits for what it started, so that gets the SRAM.
-CROSS_COMPILE=../../libs/tinycc/bin/armv8m-t CFLAGS="$TOYBOX_CFLAGS" LDFLAGS="-lm -stack-size=8192 -slow-memory" make toybox
-PREFIX=$1 CROSS_COMPILE=../../libs/tinycc/bin/armv8m-t make install
+CROSS_COMPILE=../../apps/yascc/bin/armv8m- CC=yasc CFLAGS="$TOYBOX_CFLAGS" LDFLAGS="-lm -stack-size=8192 -slow-memory" make toybox
+PREFIX=$1 CROSS_COMPILE=../../apps/yascc/bin/armv8m- CC=yasc make install
 if [ -f "$1/bin/cal" ]; then
   mv "$1/bin/cal" "$(dirname "$1")/bin/cal"
 fi

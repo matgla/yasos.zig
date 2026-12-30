@@ -1,7 +1,7 @@
 /*
  * readyaff - dump the header and architecture section of a YAFF module.
  *
- *   gcc -I libs/tinycc -o readyaff scripts/readyaff.c
+ *   gcc -I apps/yascc -o readyaff scripts/readyaff.c
  *   ./readyaff rootfs/usr/bin/hello
  *
  * The layout comes from the compiler's own tccyaff.h rather than a copy kept

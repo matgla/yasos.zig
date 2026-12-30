@@ -4,13 +4,13 @@ What exists so far, toward a debugger on the board (and a gdbserver for a PC):
 
 | Piece | Where |
 |---|---|
-| `tcc -g` debug data inside the YAFF image (YAFF v6) | `libs/tinycc/source/obj/tccyaff.{h,c}` |
+| `yasc -g` debug data inside the YAFF image (YAFF v6) | `apps/yascc/source/obj/tccyaff.{h,c}` |
 | `strip`, `strip -f FILE` (debug data to a separate file) | `apps/strip`, `man strip` |
 | `yaffdump -f` shows a program's debug data or its link | `apps/yaffdump` |
 | `ptrace(2)`: stops, breakpoints, registers, memory, ATTACH/INTERRUPT/KILL/DETACH | kernel `sys_ptrace` + `ProcessManager.ptrace_*`, libc `sys/ptrace.h` |
 | a traced exec loads the program into RAM | `load_executable_node(.., in_ram)` |
 | `ptracetest`: the on-device ptrace test | `apps/ptracetest`, `tests/smoke/debug_test.py` |
-| YAFF debug data -> ELF debug file for gdb/readelf on the PC | `libs/tinycc/scripts/yaff_debug_to_elf.py` |
+| YAFF debug data -> ELF debug file for gdb/readelf on the PC | `apps/yascc/scripts/yaff_debug_to_elf.py` |
 
 Signals (minimal: no handlers) and Ctrl-C: see "Signals" below.
 
@@ -33,7 +33,7 @@ code sits at the image's code base and the data region at the process's data
 base; `/proc/<pid>/maps` gives both.
 
 ```sh
-tcc -g -o prog prog.c
+yasc -g -o prog prog.c
 strip -f prog.debug prog     # prog keeps a .yaff_debuglink naming prog.debug
 yaffdump -f prog             # -> prog.debug
 ```
@@ -44,7 +44,7 @@ a stale debug file from the right one.
 On the PC:
 
 ```sh
-libs/tinycc/scripts/yaff_debug_to_elf.py prog.debug prog.elf
+apps/yascc/scripts/yaff_debug_to_elf.py prog.debug prog.elf
 arm-none-eabi-readelf --debug-dump=decodedline prog.elf
 ```
 

@@ -11,7 +11,7 @@ DESCRIPTION
        pioasm reads a file of PIO assembly (see pio(7)), assembles every
        .program in it and writes the result in one of three formats. It
        is a C port of the Raspberry Pi Pico SDK's pioasm
-       (tools/pioasm), built by tcc so it runs on YasOS as well as on a
+       (tools/pioasm), built by yasc so it runs on YasOS as well as on a
        PC. For the formats both support (c-sdk and hex) the output is
        byte for byte what the SDK's pioasm writes for the same input;
        apps/pioasm/tests holds the regression test that checks this.
@@ -160,12 +160,12 @@ USING THE OUTPUT FROM A C PROGRAM ON YASOS
                       spi_mode0_wrap);
                return 0;
            }
-           $ tcc -o show show.c && ./show
+           $ yasc -o show show.c && ./show
             0: 6101
             1: 5101
            wrap 0..1
 
-       The same works with gcc on a PC, and with the armv8m-tcc cross
+       The same works with gcc on a PC, and with the armv8m-yasc cross
        compiler (add -I rootfs/usr/include -L rootfs/lib).
 
 USING THE OUTPUT FROM BARE-METAL CODE
@@ -238,10 +238,10 @@ DIFFERENCES FROM THE SDK PIOASM
 
 FILES
        apps/pioasm/            the sources; "make host" builds it for the
-                               PC, "make" with armv8m-tcc for YasOS,
+                               PC, "make" with armv8m-yasc for YasOS,
                                "make test" runs the regression test
        hal/libs/pico-sdk/tools/pioasm
                                the SDK's C++ pioasm it was ported from
 
 SEE ALSO
-       pio(7), rp2350-pio(7), tcc(1)
+       pio(7), rp2350-pio(7), yasc(1)

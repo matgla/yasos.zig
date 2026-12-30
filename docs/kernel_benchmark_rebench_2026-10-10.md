@@ -18,8 +18,8 @@ One workload could not be measured: the TCC kernel hardfaults inside its own
   working-tree edits present when the cross was pinned**: `source/frontend/gen/store/{struct_copy,vstore}.c`,
   `source/frontend/gen/gen_priv.h`, `source/ir/{codegen,regalloc_entry}.c`,
   the new `source/opt/{flat,ssa}/loop/decrement_carry.c` and the opt Makefiles/`unity.mk`.
-- Cross pinned before the builds: `libs/tinycc/bin/armv8m-tcc` copied to
-  `.cache/kernel_rebench_20261010/pinned/armv8m-tcc`, SHA256 `bd40731acd7d…`,
+- Cross pinned before the builds: `apps/yascc/bin/armv8m-yasc` copied to
+  `.cache/kernel_rebench_20261010/pinned/armv8m-yasc`, SHA256 `bd40731acd7d…`,
   banner `tcc version 0.9.28rc 2026-10-09 local-combined-2026-10-06@cd8aa1d3* (ARM YasOS)`.
   Both kernels were built with that pinned copy through
   `zig build -Doptimize=ReleaseFast -Dkernel_cc={tcc,llvm} -Dkernel_tcc=<pinned>`.

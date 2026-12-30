@@ -412,7 +412,7 @@ def full(args):
     # YasOS's execve takes at most 256 arguments: long lists go in several commands.
     chunks = lambda xs: [xs[i:i + 100] for i in range(0, len(xs), 100)]
     L += ["mkdir -p " + " ".join(q(d) for d in part) for part in chunks([d for d in dirs if d])]
-    L += ["s=$(date +%s); tcc -ccompat -O2 zigfix.c -o out/zigfix; step zigfix-build $? $s",
+    L += ["s=$(date +%s); yasc -ccompat -O2 zigfix.c -o out/zigfix; step zigfix-build $? $s",
           f"s=$(date +%s); \"$ZIGFIX\" fix-cbe out/yasos_kernel.c {q(plan.dev(kernel_c))}; step fix-cbe $? $s"]
     for k, c in enumerate(cmds):
         if k == c_i[0]:
@@ -450,8 +450,8 @@ def full(args):
     bin_dir = WORK / "hostbin"
     bin_dir.mkdir(exist_ok=True)
     (bin_dir / "zig").write_text(f'#!/bin/sh\nexec {FORK_ZIG} "$@"\n')
-    (bin_dir / "tcc").write_text(f'#!/bin/sh\nexec {REPO}/libs/tinycc/bin/armv8m-tcc "$@"\n')
-    for f in ("zig", "tcc"):
+    (bin_dir / "yasc").write_text(f'#!/bin/sh\nexec {REPO}/apps/yascc/bin/armv8m-yasc "$@"\n')
+    for f in ("zig", "yasc"):
         (bin_dir / f).chmod(0o755)
     subprocess.run(["gcc", "-O2", "-o", str(bin_dir / "zigfix"), str(REPO / "scripts/kernel_tcc/zigfix.c")], check=True)
     env = dict(os.environ, ROOT=str(host), ZC=str(WORK / "full_host_zc"), PATH=f"{bin_dir}:{os.environ['PATH']}",

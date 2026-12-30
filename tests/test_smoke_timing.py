@@ -359,7 +359,7 @@ def test_report_warns_when_a_component_outlasts_its_window(tmp_path, monkeypatch
 # ---------------------------------------------------------------------------
 
 _TRANSCRIPT = """\
-$ tcc -bench a.c -o /tmp/a; compile_status=$?; echo __COMPILE_STATUS__:$compile_status
+$ yasc -bench a.c -o /tmp/a; compile_status=$?; echo __COMPILE_STATUS__:$compile_status
 [ERR][tprof] sysprof pid=3 calls=169 us=8750 handler_us=8726 load_us=4053 read=26985/864 write=1460/1781 dropped=0 top=16:9/2633,15:9/2488,20:16/1781
 [ERR][tprof] openprof pid=3 calls=9 misses=0 resolve_us=109 lookup_us=991 attach_us=127 rf_hdrs=136 rf_reads=140 rf_allocs=2 rf_hdr_us=289 kheap=66/111us mount_us=60 fsget_us=993 walk_us=482 node_us=71
 __COMPILE_STATUS__:0

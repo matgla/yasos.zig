@@ -6,7 +6,7 @@ single command (default: compile a baked tcc test source), and prints the
 captured output. Detects the kernel panic-loop (no prompt return) as a crash.
 
 Usage:
-  scripts/qemu_tcc_repro.py [--cmd 'tcc ...'] [--gdb PORT] [--timeout S]
+  scripts/qemu_tcc_repro.py [--cmd 'yasc ...'] [--gdb PORT] [--timeout S]
 
 With --gdb PORT, qemu is started halted (-S) with a gdbstub on tcp::PORT so you
 can attach gdb-multiarch before the guest runs. Without it, qemu free-runs.
@@ -74,7 +74,7 @@ def drain(ser, secs):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cmd", default="tcc -ccompat /usr/citests/02_printf.c -o /tmp/02_printf && /tmp/02_printf; echo RC=$?")
+    ap.add_argument("--cmd", default="yasc -ccompat /usr/citests/02_printf.c -o /tmp/02_printf && /tmp/02_printf; echo RC=$?")
     ap.add_argument("--gdb", type=int, default=None)
     ap.add_argument("--timeout", type=float, default=30)
     ap.add_argument("--boot-wait", type=float, default=6)

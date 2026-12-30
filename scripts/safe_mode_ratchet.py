@@ -6,7 +6,7 @@ Every build passes -ccompat for now (regular C); our code moves to the safe
 default directory by directory.  This keeps the way there one-directional:
 each listed directory's tracked .c and .yc files go through
 
-    armv8m-tcc -fsyntax-only -fmax-errors=0 -I<the file's dir> -I<the directory> [-I<dir>/include] [flags]
+    armv8m-yasc -fsyntax-only -fmax-errors=0 -I<the file's dir> -I<the directory> [-I<dir>/include] [flags]
 
 in the safe default (the yasc dialect, -Wall, -Wlifetime, -W[maybe-]
 uninitialized, unsafe C as errors), and the warnings and errors are counted
@@ -20,7 +20,7 @@ count is every diagnostic, not only each file's first.
   scripts/safe_mode_ratchet.py --add apps/foo  # start counting a directory
   scripts/safe_mode_ratchet.py --report out.txt  # every diagnostic, by file
 
-The compiler is libs/tinycc/bin/armv8m-tcc as build_rootfs.sh leaves it (its
+The compiler is apps/yascc/bin/armv8m-yasc as build_rootfs.sh leaves it (its
 system headers are rootfs/usr/include), or --tcc.  A directory's extra
 compiler options (defines, include paths) go in the JSON under "flags".
 """
@@ -35,7 +35,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BASELINE = ROOT / "scripts" / "safe_mode_ratchet.json"
-DEFAULT_TCC = ROOT / "libs" / "tinycc" / "bin" / "armv8m-tcc"
+DEFAULT_TCC = ROOT / "apps" / "yascc" / "bin" / "armv8m-yasc"
 
 
 # Files that exist to draw diagnostics (libc's checks of its own header

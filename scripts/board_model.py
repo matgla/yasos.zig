@@ -174,12 +174,12 @@ def put_tinycc(spec, tcc_dst, patch):
         dirty = subprocess.run(["git", "-C", str(src), "status", "--porcelain", "-uno"], capture_output=True, text=True)
         desc = f"checkout {src} at {head.stdout.strip()}" + (" + local edits" if dirty.stdout.strip() else "")
     else:
-        rev = subprocess.run(["git", "-C", str(MAIN / "libs/tinycc"), "rev-parse", "--verify", spec + "^{commit}"],
+        rev = subprocess.run(["git", "-C", str(MAIN / "apps/yascc"), "rev-parse", "--verify", spec + "^{commit}"],
                              capture_output=True, text=True)
         if rev.returncode:
-            sys.exit(f"--tinycc {spec}: neither a directory nor a revision of libs/tinycc")
+            sys.exit(f"--tinycc {spec}: neither a directory nor a revision of apps/yascc")
         shutil.rmtree(tcc_dst / "source")
-        sh(f"git -C {MAIN / 'libs/tinycc'} archive {rev.stdout.strip()} | tar -x -C {tcc_dst}")
+        sh(f"git -C {MAIN / 'apps/yascc'} archive {rev.stdout.strip()} | tar -x -C {tcc_dst}")
         desc = f"rev {rev.stdout.strip()}"
     if patch:
         sh(f"patch -p1 -s -d {tcc_dst} < {Path(patch).resolve()}")
@@ -212,7 +212,7 @@ def cmd_image(args):
     copy_tree(src, dst)
     meta = {"name": args.name, "source": str(src), "created": datetime.datetime.now().isoformat(timespec="seconds"),
             "tinycc": "as in source tree"}
-    tcc = dst / "libs/tinycc"
+    tcc = dst / "apps/yascc"
     if args.tinycc:
         meta["tinycc"] = put_tinycc(args.tinycc, tcc, args.tinycc_patch)
     # the copied tree's tinycc build state is the source tree's: drop it
@@ -298,7 +298,7 @@ def cmd_run(args):
     run_dir = ROOT / "runs" / (args.name or f"{args.image}-{stamp}")
     run_dir.mkdir(parents=True, exist_ok=bool(args.name))
     env = qemu_env(image)
-    env["YASOS_TCC_PROFILE"] = "1"              # tcc -bench: phases + PASS_TIME, on the modeled clock
+    env["YASOS_TCC_PROFILE"] = "1"              # yasc -bench: phases + PASS_TIME, on the modeled clock
     env["YASOS_SMOKE_RESULTS_DIR"] = str(run_dir / "results")
     env["YASOS_SMOKE_ENABLE_GCC_TORTURE"] = "1"
     cmd = [str(image / "scripts/run_qemu_smoke.sh"), "--no-build", "--opt-levels", args.opt_levels,
@@ -406,7 +406,7 @@ def cmd_compare(args):
 # --------------------------------------------------------------------------- calibration
 
 GUEST_ROOT = "/root/ci/sources/v2/"
-TESTS = REPO / "libs/tinycc/tests"
+TESTS = REPO / "apps/yascc/tests"
 LOCAL = [("gcc_torture/compile/", TESTS / "gcctestsuite/gcc-testsuite/gcc/testsuite/gcc.c-torture/compile"),
          ("gcc_torture/execute/", TESTS / "gcctestsuite/gcc-testsuite/gcc/testsuite/gcc.c-torture/execute"),
          ("ir_tests/", TESTS / "ir_tests"), ("tests2/", TESTS / "tests2")]
@@ -427,7 +427,7 @@ def board_commands(run_dir):
         if not f:
             continue
         line = next((l for l in f.read_text(errors="replace").replace("\r", "").splitlines()
-                     if l.startswith("$ ") and " tcc " in f" {l[2:]}"), None)
+                     if l.startswith("$ ") and " yasc " in f" {l[2:]}"), None)
         if line:
             out[t["test_id"]] = (t["compile_ms"], line[2:])
     return out
@@ -474,7 +474,7 @@ def replay(image, label, files, cmd, out):
     plog = out / f"{label}.plugin.log"
     env = qemu_env(image, f" -d plugin -D {plog}")
     env["YASOS_QEMU_EXTRA_ARGS"] = AN524_ARGS + " " + env.pop("YASOS_QEMU_EXTRA_ARGS_APPEND")
-    py = next((r / "libs/tinycc/venv/bin/python3" for r in HELPER_ROOTS if (r / "libs/tinycc/venv/bin/python3").exists()),
+    py = next((r / "apps/yascc/venv/bin/python3" for r in HELPER_ROOTS if (r / "apps/yascc/venv/bin/python3").exists()),
               REPO / ".qemu_smoke_venv/bin/python3")
     r = subprocess.run([str(py if py.exists() else sys.executable), str(REPO / "scripts/qemu_mount.py"),
                         "--kernel", str(image / "zig-out/bin/yasos_kernel"), str(work / "mnt"), "--silence", "1800",
@@ -559,7 +559,7 @@ def main():
     s.add_argument("--rebuild-qemu", action="store_true")
     s = sub.add_parser("image", help="build a board-model image (an524, board memory map)")
     s.add_argument("name")
-    s.add_argument("--tinycc", help="a libs/tinycc git revision, or a tinycc checkout directory")
+    s.add_argument("--tinycc", help="a apps/yascc git revision, or a tinycc checkout directory")
     s.add_argument("--tinycc-patch", help="patch applied to the image's tinycc (-p1)")
     s.add_argument("--source", help="yasos tree to copy (default: this one)")
     s.add_argument("--force", action="store_true")

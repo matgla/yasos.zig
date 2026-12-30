@@ -12,20 +12,20 @@ before you change anything. Your output should look like them.
 Read these as well:
 
 - `libs/libc/docs/module_export_layout.md`: the order inside export blocks.
-- `libs/tinycc/docs/yasc_cheatsheet.md`: the dialect. The pointer defaults
+- `apps/yascc/docs/yasc_cheatsheet.md`: the dialect. The pointer defaults
   and "Declaration words" are the parts people get wrong.
-- `libs/tinycc/docs/yasc_modules.md`: constexpr, constexpr functions, alias,
+- `apps/yascc/docs/yasc_modules.md`: constexpr, constexpr functions, alias,
   `constexpr if`, and re-exports by name list.
 - `.opencode/skills/libc-yasc-port/SKILL.md`: how to write contracts and
   bodies in yasc.
 
-Work in `libs/libc` (a submodule). In `libs/tinycc` you only write bug reports
+Work in `libs/libc` (a submodule). In `apps/yascc` you only write bug reports
 under `docs/bugs/` (step 12), never code. Both are **shared trees**
 that other sessions edit at the same time. **Never commit.** Before you edit a
 file, run `git -C libs/libc diff --stat -- FILE`. If the file has edits you did
 not make, tell the user and leave them alone.
 
-Use the cross at `libs/tinycc/armv8m-tcc`. `libs/tinycc/bin/armv8m-tcc` may be
+Use the cross at `apps/yascc/armv8m-yasc`. `apps/yascc/bin/armv8m-yasc` may be
 stale. Never build a cross with plain `make`.
 
 Helper scripts (run them with `python3`):
@@ -291,7 +291,7 @@ UTEST(devctl, posix_devctl_is_not_written) {
 
 ### 10. Layout
 
-Run `libs/tinycc/armv8m-tcc -format -i FILES` on every file you touched (libc
+Run `apps/yascc/armv8m-yasc -format -i FILES` on every file you touched (libc
 has a `.tcc-format`; ColumnLimit is 80). **Never break a line by hand.** VSCode
 formats on save and would undo it. If the formatter lays something out badly,
 that is a tinycc bug (step 12).
@@ -334,8 +334,8 @@ compiler bug until proven otherwise:
 `-Wno-…`, no lower `-O` for one file, no skipped test, and no code reshuffled
 to dodge the bug.
 
-**Don't fix the compiler either.** Never edit `libs/tinycc/source`,
-`libs/tinycc/tests` or tinycc's docs, apart from the report below. A stronger
+**Don't fix the compiler either.** Never edit `apps/yascc/source`,
+`apps/yascc/tests` or tinycc's docs, apart from the report below. A stronger
 model fixes the bugs later, working from the reports. Your job is a report that
 person can act on without asking you anything.
 
@@ -344,7 +344,7 @@ person can act on without asking you anything.
      *inner* pointer);
    - a header and a definition whose contracts really differ;
    - yasc words inside the arguments of a regular-C macro;
-   - a stale cross (`armv8m-tcc -v`) or stale `.ymi` files (clear
+   - a stale cross (`armv8m-yasc -v`) or stale `.ymi` files (clear
      `tests/build/qemu/*/modules`).
 
    Where the question is plain C, compare with
@@ -353,9 +353,9 @@ person can act on without asking you anything.
    includes where you can; for a module bug, use two or three small `.yc`
    files. Keep the exact command line and the exact output.
 3. **Check it is not already reported**:
-   `grep -ril 'KEYWORD' libs/tinycc/docs/bugs/`. If it is, add your repro
+   `grep -ril 'KEYWORD' apps/yascc/docs/bugs/`. If it is, add your repro
    under that report's `## Reproducer` as a second case, with today's date.
-4. **Write `libs/tinycc/docs/bugs/<slug>.md`.** The slug is short, lowercase
+4. **Write `apps/yascc/docs/bugs/<slug>.md`.** The slug is short, lowercase
    and dashed, and names the area: `yasc-out-param-false-leak.md`,
    `module-reexport-drops-typedef.md`, `format-breaks-borrows-parens.md`,
    `o2-miscompile-<shape>.md`. Copy the shape of the existing reports:
@@ -377,7 +377,7 @@ person can act on without asking you anything.
    ```
 
    ```
-   $ libs/tinycc/armv8m-tcc <exact flags> repro.yc
+   $ apps/yascc/armv8m-yasc <exact flags> repro.yc
    <exact output>
    ```
 
@@ -390,7 +390,7 @@ person can act on without asking you anything.
 
    ## Root cause
 
-   Only if you found it: the file/function in `libs/tinycc/source`. Otherwise
+   Only if you found it: the file/function in `apps/yascc/source`. Otherwise
    write "not investigated". Never guess.
    ````
 

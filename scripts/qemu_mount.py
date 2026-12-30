@@ -21,7 +21,7 @@
     scripts/qemu_mount.py src/                       # a shell, Ctrl-] to quit
     scripts/qemu_mount.py src/ -c 'ls /mnt'          # run, print, exit with its status
     scripts/qemu_mount.py src/ --dest /tmp/src -c 'cd /tmp/src && make'
-    scripts/qemu_mount.py src/ -c 'tcc -c /mnt/a.c -o /mnt/a.o' --pull out/
+    scripts/qemu_mount.py src/ -c 'yasc -c /mnt/a.c -o /mnt/a.o' --pull out/
     scripts/qemu_mount.py --sdcard -c 'cat /proc/mounts'   # a partitioned SD card
 
 The directory goes onto the an524's fatdisk window as a FAT volume with long

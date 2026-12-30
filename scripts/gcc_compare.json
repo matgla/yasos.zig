@@ -2030,7 +2030,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/driver/tcc.c",
    "tcc0_text": 7962,
    "tcc0_all": 14287,
@@ -2043,7 +2043,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/driver/libtcc.c",
    "tcc0_text": 17882,
    "tcc0_all": 21785,
@@ -2056,7 +2056,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/tccpp.c",
    "tcc0_text": 35422,
    "tcc0_all": 51744,
@@ -2069,7 +2069,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/tccasm.c",
    "tcc0_text": 13542,
    "tcc0_all": 14754,
@@ -2082,7 +2082,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/svalue.c",
    "tcc0_text": 240,
    "tcc0_all": 240,
@@ -2095,7 +2095,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/builtin/call.c",
    "tcc0_text": 19174,
    "tcc0_all": 20227,
@@ -2108,7 +2108,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/builtin/chk.c",
    "tcc0_text": 4074,
    "tcc0_all": 4724,
@@ -2121,7 +2121,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/builtin/fp.c",
    "tcc0_text": 6688,
    "tcc0_all": 6822,
@@ -2134,7 +2134,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/builtin/fp2.c",
    "tcc0_text": 6546,
    "tcc0_all": 6622,
@@ -2147,7 +2147,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/builtin/misc.c",
    "tcc0_text": 1046,
    "tcc0_all": 1046,
@@ -2160,7 +2160,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/builtin/overflow.c",
    "tcc0_text": 4436,
    "tcc0_all": 4489,
@@ -2173,7 +2173,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/builtin/simd.c",
    "tcc0_text": 4990,
    "tcc0_all": 5761,
@@ -2186,7 +2186,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/builtin/string.c",
    "tcc0_text": 6206,
    "tcc0_all": 6847,
@@ -2199,7 +2199,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/core/predicates.c",
    "tcc0_text": 432,
    "tcc0_all": 482,
@@ -2212,7 +2212,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/core/state.c",
    "tcc0_text": 2418,
    "tcc0_all": 2452,
@@ -2225,7 +2225,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/core/suppress.c",
    "tcc0_text": 386,
    "tcc0_all": 386,
@@ -2238,7 +2238,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/decl/attribute.c",
    "tcc0_text": 3314,
    "tcc0_all": 3901,
@@ -2251,7 +2251,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/decl/btype.c",
    "tcc0_text": 2828,
    "tcc0_all": 3181,
@@ -2264,7 +2264,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/decl/decl.c",
    "tcc0_text": 8260,
    "tcc0_all": 8768,
@@ -2277,7 +2277,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/decl/declarator.c",
    "tcc0_text": 2756,
    "tcc0_all": 3070,
@@ -2290,7 +2290,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/decl/predef_protos.c",
    "tcc0_text": 842,
    "tcc0_all": 2485,
@@ -2303,7 +2303,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/decl/struct.c",
    "tcc0_text": 5660,
    "tcc0_all": 6220,
@@ -2316,7 +2316,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/expr/atomic.c",
    "tcc0_text": 1402,
    "tcc0_all": 1552,
@@ -2329,7 +2329,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/expr/cond.c",
    "tcc0_text": 2852,
    "tcc0_all": 2913,
@@ -2342,7 +2342,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/expr/indir.c",
    "tcc0_text": 2310,
    "tcc0_all": 2391,
@@ -2355,7 +2355,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/expr/infix.c",
    "tcc0_text": 1522,
    "tcc0_all": 1578,
@@ -2368,7 +2368,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/expr/primary.c",
    "tcc0_text": 11846,
    "tcc0_all": 12540,
@@ -2381,7 +2381,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/expr/unary.c",
    "tcc0_text": 3424,
    "tcc0_all": 3604,
@@ -2394,7 +2394,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/init/alloc.c",
    "tcc0_text": 7176,
    "tcc0_all": 7361,
@@ -2407,7 +2407,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/init/initializer.c",
    "tcc0_text": 5794,
    "tcc0_all": 6321,
@@ -2420,7 +2420,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/inline/analysis.c",
    "tcc0_text": 5428,
    "tcc0_all": 5474,
@@ -2433,7 +2433,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/inline/const_eval.c",
    "tcc0_text": 3994,
    "tcc0_all": 4034,
@@ -2446,7 +2446,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/inline/emit.c",
    "tcc0_text": 3168,
    "tcc0_all": 3399,
@@ -2459,7 +2459,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/nested/nested.c",
    "tcc0_text": 5516,
    "tcc0_all": 5539,
@@ -2472,7 +2472,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/op/complex.c",
    "tcc0_text": 15530,
    "tcc0_all": 15568,
@@ -2485,7 +2485,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/op/float.c",
    "tcc0_text": 3564,
    "tcc0_all": 3564,
@@ -2498,7 +2498,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/op/fold_math.c",
    "tcc0_text": 3736,
    "tcc0_all": 4381,
@@ -2511,7 +2511,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/op/int.c",
    "tcc0_text": 4776,
    "tcc0_all": 4805,
@@ -2524,7 +2524,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/op/op.c",
    "tcc0_text": 2330,
    "tcc0_all": 2373,
@@ -2537,7 +2537,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/op/vector.c",
    "tcc0_text": 6844,
    "tcc0_all": 6992,
@@ -2550,7 +2550,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/stmt/block.c",
    "tcc0_text": 6652,
    "tcc0_all": 6965,
@@ -2563,7 +2563,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/stmt/cleanup.c",
    "tcc0_text": 2452,
    "tcc0_all": 2452,
@@ -2576,7 +2576,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/stmt/ret.c",
    "tcc0_text": 3764,
    "tcc0_all": 3809,
@@ -2589,7 +2589,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/stmt/switch.c",
    "tcc0_text": 1858,
    "tcc0_all": 1916,
@@ -2602,7 +2602,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/store/struct_copy.c",
    "tcc0_text": 1548,
    "tcc0_all": 1548,
@@ -2615,7 +2615,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/store/vstore.c",
    "tcc0_text": 11294,
    "tcc0_all": 11368,
@@ -2628,7 +2628,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/sym/attr_merge.c",
    "tcc0_text": 3012,
    "tcc0_all": 3277,
@@ -2641,7 +2641,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/sym/elfsym.c",
    "tcc0_text": 1006,
    "tcc0_all": 1277,
@@ -2654,7 +2654,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/sym/symtab.c",
    "tcc0_text": 3056,
    "tcc0_all": 3184,
@@ -2667,7 +2667,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/type/assign_check.c",
    "tcc0_text": 1378,
    "tcc0_all": 1683,
@@ -2680,7 +2680,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/type/cast.c",
    "tcc0_text": 8806,
    "tcc0_all": 8957,
@@ -2693,7 +2693,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/type/compare.c",
    "tcc0_text": 5224,
    "tcc0_all": 5723,
@@ -2706,7 +2706,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/type/size.c",
    "tcc0_text": 836,
    "tcc0_all": 854,
@@ -2719,7 +2719,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/value/load.c",
    "tcc0_text": 4394,
    "tcc0_all": 4463,
@@ -2732,7 +2732,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/value/longlong.c",
    "tcc0_text": 6896,
    "tcc0_all": 6896,
@@ -2745,7 +2745,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/value/strlit_pool.c",
    "tcc0_text": 982,
    "tcc0_all": 1022,
@@ -2758,7 +2758,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/frontend/gen/value/vstack.c",
    "tcc0_text": 2028,
    "tcc0_all": 2093,
@@ -2771,7 +2771,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/function_pipeline.c",
    "tcc0_text": 3336,
    "tcc0_all": 4049,
@@ -2784,7 +2784,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/util/pass_disable.c",
    "tcc0_text": 0,
    "tcc0_all": 0,
@@ -2797,7 +2797,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/util/volatile_access.c",
    "tcc0_text": 380,
    "tcc0_all": 380,
@@ -2810,7 +2810,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/util/const_eval.c",
    "tcc0_text": 2746,
    "tcc0_all": 2746,
@@ -2823,7 +2823,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/util/const_string_eval.c",
    "tcc0_text": 5546,
    "tcc0_all": 5970,
@@ -2836,7 +2836,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/util/cond_util.c",
    "tcc0_text": 2408,
    "tcc0_all": 2408,
@@ -2849,7 +2849,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/util/block_scan.c",
    "tcc0_text": 1598,
    "tcc0_all": 1627,
@@ -2862,7 +2862,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/util/purity.c",
    "tcc0_text": 2206,
    "tcc0_all": 3302,
@@ -2875,7 +2875,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/util/expr_equal.c",
    "tcc0_text": 5284,
    "tcc0_all": 5284,
@@ -2888,7 +2888,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/util/call_params.c",
    "tcc0_text": 1388,
    "tcc0_all": 1388,
@@ -2901,7 +2901,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/util/vreg_query.c",
    "tcc0_text": 542,
    "tcc0_all": 542,
@@ -2914,7 +2914,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/util/vreg_def_use.c",
    "tcc0_text": 400,
    "tcc0_all": 400,
@@ -2927,7 +2927,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/util/xform.c",
    "tcc0_text": 220,
    "tcc0_all": 220,
@@ -2940,7 +2940,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/util/ir_insert.c",
    "tcc0_text": 492,
    "tcc0_all": 520,
@@ -2953,7 +2953,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/analysis/du_chains.c",
    "tcc0_text": 1398,
    "tcc0_all": 1430,
@@ -2966,7 +2966,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/analysis/alias.c",
    "tcc0_text": 1082,
    "tcc0_all": 1082,
@@ -2979,7 +2979,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/analysis/memref.c",
    "tcc0_text": 1776,
    "tcc0_all": 1776,
@@ -2992,7 +2992,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/analysis/mem_ssa.c",
    "tcc0_text": 5122,
    "tcc0_all": 5513,
@@ -3005,7 +3005,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/engine/ctx.c",
    "tcc0_text": 492,
    "tcc0_all": 492,
@@ -3018,7 +3018,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/engine/run_gens.c",
    "tcc0_text": 622,
    "tcc0_all": 622,
@@ -3031,7 +3031,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/engine/pipeline_run.c",
    "tcc0_text": 1444,
    "tcc0_all": 1595,
@@ -3044,7 +3044,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/engine/pipeline_table.c",
    "tcc0_text": 990,
    "tcc0_all": 1957,
@@ -3057,7 +3057,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/engine/gen_adapters.c",
    "tcc0_text": 342,
    "tcc0_all": 342,
@@ -3070,7 +3070,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/engine/pass_timing.c",
    "tcc0_text": 1486,
    "tcc0_all": 1764,
@@ -3083,7 +3083,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/engine/fp_cache_shim.c",
    "tcc0_text": 120,
    "tcc0_all": 120,
@@ -3096,7 +3096,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/engine/fp_mat_cache.c",
    "tcc0_text": 1120,
    "tcc0_all": 1153,
@@ -3109,7 +3109,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/engine/pass_registry.c",
    "tcc0_text": 764,
    "tcc0_all": 946,
@@ -3122,7 +3122,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ra/const_branch_fold.c",
    "tcc0_text": 1892,
    "tcc0_all": 1926,
@@ -3135,7 +3135,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ra/incomplete_calls.c",
    "tcc0_text": 424,
    "tcc0_all": 424,
@@ -3148,7 +3148,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ra/phi_const_chain.c",
    "tcc0_text": 1862,
    "tcc0_all": 1894,
@@ -3161,7 +3161,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/string/const_string_fold.c",
    "tcc0_text": 882,
    "tcc0_all": 1387,
@@ -3174,7 +3174,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/string/str_strlen.c",
    "tcc0_text": 368,
    "tcc0_all": 375,
@@ -3187,7 +3187,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/string/str_strcmp.c",
    "tcc0_text": 694,
    "tcc0_all": 717,
@@ -3200,7 +3200,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/string/str_strcpy.c",
    "tcc0_text": 648,
    "tcc0_all": 655,
@@ -3213,7 +3213,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/string/str_strspn.c",
    "tcc0_text": 548,
    "tcc0_all": 564,
@@ -3226,7 +3226,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/string/str_strchr.c",
    "tcc0_text": 774,
    "tcc0_all": 805,
@@ -3239,7 +3239,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/string/str_strstr.c",
    "tcc0_text": 782,
    "tcc0_all": 798,
@@ -3252,7 +3252,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/string/str_memchr.c",
    "tcc0_text": 740,
    "tcc0_all": 747,
@@ -3265,7 +3265,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/memory/global_addr_hoist.c",
    "tcc0_text": 9396,
    "tcc0_all": 9461,
@@ -3278,7 +3278,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/memory/load_cse.c",
    "tcc0_text": 17998,
    "tcc0_all": 18055,
@@ -3291,7 +3291,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/memory/diamond_store_fwd.c",
    "tcc0_text": 5260,
    "tcc0_all": 5282,
@@ -3304,7 +3304,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/scalar/bitop_const_fold.c",
    "tcc0_text": 2094,
    "tcc0_all": 2297,
@@ -3317,7 +3317,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/scalar/strength.c",
    "tcc0_text": 2570,
    "tcc0_all": 2594,
@@ -3330,7 +3330,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/scalar/reassoc.c",
    "tcc0_text": 5264,
    "tcc0_all": 5384,
@@ -3343,7 +3343,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/scalar/narrow.c",
    "tcc0_text": 7306,
    "tcc0_all": 7486,
@@ -3356,7 +3356,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/scalar/fold.c",
    "tcc0_text": 34826,
    "tcc0_all": 35085,
@@ -3369,7 +3369,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/scalar/gvn.c",
    "tcc0_text": 11650,
    "tcc0_all": 11719,
@@ -3382,7 +3382,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/scalar/var_imm_prop.c",
    "tcc0_text": 2954,
    "tcc0_all": 2997,
@@ -3395,7 +3395,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/scalar/cprop.c",
    "tcc0_text": 14344,
    "tcc0_all": 14411,
@@ -3408,7 +3408,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/scalar/setif_or_taut.c",
    "tcc0_text": 5604,
    "tcc0_all": 5642,
@@ -3421,7 +3421,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/scalar/bool_norm.c",
    "tcc0_text": 2696,
    "tcc0_all": 2696,
@@ -3434,7 +3434,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/scalar/cmp_offset_fold.c",
    "tcc0_text": 2260,
    "tcc0_all": 2260,
@@ -3447,7 +3447,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/scalar/tmp_block_const.c",
    "tcc0_text": 2694,
    "tcc0_all": 2734,
@@ -3460,7 +3460,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/cfg/phi.c",
    "tcc0_text": 3794,
    "tcc0_all": 3819,
@@ -3473,7 +3473,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/cfg/branch.c",
    "tcc0_text": 19050,
    "tcc0_all": 19282,
@@ -3486,7 +3486,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/cfg/switch_fold.c",
    "tcc0_text": 794,
    "tcc0_all": 794,
@@ -3499,7 +3499,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/cfg/or_bool_diamond.c",
    "tcc0_text": 2130,
    "tcc0_all": 2130,
@@ -3512,7 +3512,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/cfg/cmp_eq.c",
    "tcc0_text": 2462,
    "tcc0_all": 2531,
@@ -3525,7 +3525,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/cfg/vrp.c",
    "tcc0_text": 15340,
    "tcc0_all": 15409,
@@ -3538,7 +3538,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/dce/temp_worklist.c",
    "tcc0_text": 1082,
    "tcc0_all": 1117,
@@ -3551,7 +3551,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/dce/unreachable.c",
    "tcc0_text": 1760,
    "tcc0_all": 1793,
@@ -3564,7 +3564,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/dce/dead_var_stores.c",
    "tcc0_text": 2356,
    "tcc0_all": 2393,
@@ -3577,7 +3577,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/dce/stackloc_stores.c",
    "tcc0_text": 2228,
    "tcc0_all": 2228,
@@ -3590,7 +3590,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/dce/dce_common.c",
    "tcc0_text": 194,
    "tcc0_all": 194,
@@ -3603,7 +3603,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/dce/orphan_params.c",
    "tcc0_text": 620,
    "tcc0_all": 655,
@@ -3616,7 +3616,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/dce/ret_path_frame_store.c",
    "tcc0_text": 878,
    "tcc0_all": 878,
@@ -3629,7 +3629,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/dce/dead_phi_cycles.c",
    "tcc0_text": 3802,
    "tcc0_all": 3848,
@@ -3642,7 +3642,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/dce/dead_overwrite_stores.c",
    "tcc0_text": 3094,
    "tcc0_all": 3094,
@@ -3655,7 +3655,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/dce/dead_global_stores.c",
    "tcc0_text": 3924,
    "tcc0_all": 3924,
@@ -3668,7 +3668,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/dce/var_liveness.c",
    "tcc0_text": 2884,
    "tcc0_all": 2918,
@@ -3681,7 +3681,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/dce/dce.c",
    "tcc0_text": 722,
    "tcc0_all": 829,
@@ -3694,7 +3694,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/loop/loop_rotate.c",
    "tcc0_text": 1514,
    "tcc0_all": 1564,
@@ -3707,7 +3707,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/loop/first_iter_exit.c",
    "tcc0_text": 4218,
    "tcc0_all": 4256,
@@ -3720,7 +3720,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/loop/loop_cand.c",
    "tcc0_text": 536,
    "tcc0_all": 568,
@@ -3733,7 +3733,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/loop/ptr_iv_exit_subst.c",
    "tcc0_text": 5376,
    "tcc0_all": 5428,
@@ -3746,7 +3746,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/loop/loop_const_sim.c",
    "tcc0_text": 1636,
    "tcc0_all": 1673,
@@ -3759,7 +3759,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/loop/loop_unroll.c",
    "tcc0_text": 1218,
    "tcc0_all": 1252,
@@ -3772,7 +3772,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/loop/iv_strength_reduction.c",
    "tcc0_text": 1296,
    "tcc0_all": 1340,
@@ -3785,7 +3785,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/loop/decrement_to_zero.c",
    "tcc0_text": 1096,
    "tcc0_all": 1136,
@@ -3798,7 +3798,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/loop/dead_loop.c",
    "tcc0_text": 10744,
    "tcc0_all": 11020,
@@ -3811,7 +3811,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/scalar/sccp.c",
    "tcc0_text": 19876,
    "tcc0_all": 20048,
@@ -3824,7 +3824,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/memory/global_store_dse.c",
    "tcc0_text": 1284,
    "tcc0_all": 1325,
@@ -3837,7 +3837,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/memory/ptr_store_dse.c",
    "tcc0_text": 1254,
    "tcc0_all": 1292,
@@ -3850,7 +3850,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/cfg/guard_collapse.c",
    "tcc0_text": 822,
    "tcc0_all": 841,
@@ -3863,7 +3863,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/engine/use_def.c",
    "tcc0_text": 1852,
    "tcc0_all": 1884,
@@ -3876,7 +3876,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/engine/rewrite.c",
    "tcc0_text": 1362,
    "tcc0_all": 1362,
@@ -3889,7 +3889,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/engine/stack_resolve.c",
    "tcc0_text": 1838,
    "tcc0_all": 1838,
@@ -3902,7 +3902,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/ssa/engine/driver.c",
    "tcc0_text": 5552,
    "tcc0_all": 6075,
@@ -3915,7 +3915,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/bool.c",
    "tcc0_text": 1266,
    "tcc0_all": 1310,
@@ -3928,7 +3928,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/branch.c",
    "tcc0_text": 8212,
    "tcc0_all": 8332,
@@ -3941,7 +3941,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/branch_fold.c",
    "tcc0_text": 2348,
    "tcc0_all": 2348,
@@ -3954,7 +3954,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/stack_bool_diamond.c",
    "tcc0_text": 1714,
    "tcc0_all": 1725,
@@ -3967,7 +3967,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/const_string_calls.c",
    "tcc0_text": 1024,
    "tcc0_all": 1561,
@@ -3980,7 +3980,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/const_call_fold.c",
    "tcc0_text": 9396,
    "tcc0_all": 9437,
@@ -3993,7 +3993,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/addrof_const_fold.c",
    "tcc0_text": 8620,
    "tcc0_all": 8663,
@@ -4006,7 +4006,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/global_init_prop.c",
    "tcc0_text": 2266,
    "tcc0_all": 2266,
@@ -4019,7 +4019,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/symref_const_prop.c",
    "tcc0_text": 1232,
    "tcc0_all": 1275,
@@ -4032,7 +4032,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/complex_const_param_fold.c",
    "tcc0_text": 1270,
    "tcc0_all": 1270,
@@ -4045,7 +4045,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/stack_addr_fold.c",
    "tcc0_text": 3828,
    "tcc0_all": 3882,
@@ -4058,7 +4058,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/single_value_tmp.c",
    "tcc0_text": 1546,
    "tcc0_all": 1546,
@@ -4071,7 +4071,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/call_result.c",
    "tcc0_text": 4928,
    "tcc0_all": 5016,
@@ -4084,7 +4084,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/self_arith.c",
    "tcc0_text": 1584,
    "tcc0_all": 1652,
@@ -4097,7 +4097,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/narrow_store.c",
    "tcc0_text": 890,
    "tcc0_all": 922,
@@ -4110,7 +4110,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/self_copy.c",
    "tcc0_text": 884,
    "tcc0_all": 920,
@@ -4123,7 +4123,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/var_tmp_fwd.c",
    "tcc0_text": 2196,
    "tcc0_all": 2252,
@@ -4136,7 +4136,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/inline_param_copy.c",
    "tcc0_text": 3044,
    "tcc0_all": 3090,
@@ -4149,7 +4149,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/known_bits.c",
    "tcc0_text": 17396,
    "tcc0_all": 17535,
@@ -4162,7 +4162,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/const_prop_tmp.c",
    "tcc0_text": 8404,
    "tcc0_all": 8524,
@@ -4175,7 +4175,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/value_tracking.c",
    "tcc0_text": 17820,
    "tcc0_all": 18627,
@@ -4188,7 +4188,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/const_var_prop.c",
    "tcc0_text": 8510,
    "tcc0_all": 8566,
@@ -4201,7 +4201,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/const_aggregate.c",
    "tcc0_text": 14758,
    "tcc0_all": 14831,
@@ -4214,7 +4214,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/switch_collapse.c",
    "tcc0_text": 804,
    "tcc0_all": 845,
@@ -4227,7 +4227,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/add_reassoc.c",
    "tcc0_text": 2170,
    "tcc0_all": 2170,
@@ -4240,7 +4240,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/cmp_field_fuse.c",
    "tcc0_text": 2424,
    "tcc0_all": 2424,
@@ -4253,7 +4253,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/cmp_expr_fold.c",
    "tcc0_text": 6146,
    "tcc0_all": 6146,
@@ -4266,7 +4266,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/float_narrow.c",
    "tcc0_text": 1474,
    "tcc0_all": 1618,
@@ -4279,7 +4279,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/bitfield.c",
    "tcc0_text": 4674,
    "tcc0_all": 4708,
@@ -4292,7 +4292,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/symaddr_cse.c",
    "tcc0_text": 11064,
    "tcc0_all": 11245,
@@ -4305,7 +4305,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/dse.c",
    "tcc0_text": 19804,
    "tcc0_all": 19878,
@@ -4318,7 +4318,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/var_store_elim.c",
    "tcc0_text": 3670,
    "tcc0_all": 3727,
@@ -4331,7 +4331,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/entry_store_prop.c",
    "tcc0_text": 14920,
    "tcc0_all": 14962,
@@ -4344,7 +4344,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/sl_forward.c",
    "tcc0_text": 37414,
    "tcc0_all": 37484,
@@ -4357,7 +4357,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/copy_source_load_fwd.c",
    "tcc0_text": 10074,
    "tcc0_all": 10490,
@@ -4370,7 +4370,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/dead_local_slot.c",
    "tcc0_text": 16768,
    "tcc0_all": 16835,
@@ -4383,7 +4383,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/dead_temp_local.c",
    "tcc0_text": 2836,
    "tcc0_all": 2990,
@@ -4396,7 +4396,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/dead_static_store.c",
    "tcc0_text": 1728,
    "tcc0_all": 1728,
@@ -4409,7 +4409,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/global_base_share.c",
    "tcc0_text": 1670,
    "tcc0_all": 1670,
@@ -4422,7 +4422,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/byte_store_merge.c",
    "tcc0_text": 10012,
    "tcc0_all": 10125,
@@ -4435,7 +4435,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/mem_inline.c",
    "tcc0_text": 5042,
    "tcc0_all": 5213,
@@ -4448,7 +4448,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/indexed_chain.c",
    "tcc0_text": 1048,
    "tcc0_all": 1092,
@@ -4461,7 +4461,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/pair_reorder.c",
    "tcc0_text": 1392,
    "tcc0_all": 1436,
@@ -4474,7 +4474,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/disp.c",
    "tcc0_text": 1878,
    "tcc0_all": 1942,
@@ -4487,7 +4487,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/gens_fusion.c",
    "tcc0_text": 8538,
    "tcc0_all": 8642,
@@ -4500,7 +4500,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/add_deref_fold.c",
    "tcc0_text": 1866,
    "tcc0_all": 1866,
@@ -4513,7 +4513,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/call_chain_rename.c",
    "tcc0_text": 1034,
    "tcc0_all": 1034,
@@ -4526,7 +4526,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/stackoff_addr_cse.c",
    "tcc0_text": 3090,
    "tcc0_all": 3090,
@@ -4539,7 +4539,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/lea_fold.c",
    "tcc0_text": 3768,
    "tcc0_all": 3769,
@@ -4552,7 +4552,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/lea_rmw_fold.c",
    "tcc0_text": 2650,
    "tcc0_all": 2650,
@@ -4565,7 +4565,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/assign_fuse.c",
    "tcc0_text": 816,
    "tcc0_all": 816,
@@ -4578,7 +4578,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/pack64.c",
    "tcc0_text": 4758,
    "tcc0_all": 4758,
@@ -4591,7 +4591,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/pack64_tautology.c",
    "tcc0_text": 2084,
    "tcc0_all": 2126,
@@ -4604,7 +4604,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/cmp_narrow_64.c",
    "tcc0_text": 2810,
    "tcc0_all": 2849,
@@ -4617,7 +4617,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/cmp_imm_swap.c",
    "tcc0_text": 1458,
    "tcc0_all": 1496,
@@ -4630,7 +4630,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/and64_narrow.c",
    "tcc0_text": 954,
    "tcc0_all": 954,
@@ -4643,7 +4643,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/shl32_or_chain.c",
    "tcc0_text": 1252,
    "tcc0_all": 1260,
@@ -4656,7 +4656,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/sdiv_pow2.c",
    "tcc0_text": 1196,
    "tcc0_all": 1196,
@@ -4669,7 +4669,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/dead_lea_store.c",
    "tcc0_text": 5446,
    "tcc0_all": 5510,
@@ -4682,7 +4682,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/store_inplace_arith.c",
    "tcc0_text": 1090,
    "tcc0_all": 1090,
@@ -4695,7 +4695,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/redundant_loop_check.c",
    "tcc0_text": 1368,
    "tcc0_all": 1368,
@@ -4708,7 +4708,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/cfg/if_convert.c",
    "tcc0_text": 8794,
    "tcc0_all": 8827,
@@ -4721,7 +4721,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/dce/body_essential.c",
    "tcc0_text": 14854,
    "tcc0_all": 15181,
@@ -4734,7 +4734,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/dce/noreturn_collapse.c",
    "tcc0_text": 1326,
    "tcc0_all": 1326,
@@ -4747,7 +4747,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/dce/infinite_loop_simplify.c",
    "tcc0_text": 2790,
    "tcc0_all": 2790,
@@ -4760,7 +4760,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/dce/trap_only_body_suppress.c",
    "tcc0_text": 316,
    "tcc0_all": 316,
@@ -4773,7 +4773,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/dce/infinite_self_recursion.c",
    "tcc0_text": 918,
    "tcc0_all": 918,
@@ -4786,7 +4786,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/dce/noreturn_call_epilogue.c",
    "tcc0_text": 558,
    "tcc0_all": 558,
@@ -4799,7 +4799,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/dce/dead_addrvar_elim.c",
    "tcc0_text": 2720,
    "tcc0_all": 2760,
@@ -4812,7 +4812,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/dce/dead_trailing_addrvar_store.c",
    "tcc0_text": 2752,
    "tcc0_all": 2802,
@@ -4825,7 +4825,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/dce/uninit_ub.c",
    "tcc0_text": 5348,
    "tcc0_all": 5380,
@@ -4838,7 +4838,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/dce/ub_only_body_elide.c",
    "tcc0_text": 3374,
    "tcc0_all": 3374,
@@ -4851,7 +4851,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/dce/const_return_uninit_elide.c",
    "tcc0_text": 2772,
    "tcc0_all": 2772,
@@ -4864,7 +4864,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/dce/null_store_dom_return.c",
    "tcc0_text": 2398,
    "tcc0_all": 2398,
@@ -4877,7 +4877,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/dce/dce.c",
    "tcc0_text": 2272,
    "tcc0_all": 2338,
@@ -4890,7 +4890,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/dce/compact_nops.c",
    "tcc0_text": 1308,
    "tcc0_all": 1343,
@@ -4903,7 +4903,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/dce/orphan_cmp_elim.c",
    "tcc0_text": 726,
    "tcc0_all": 764,
@@ -4916,7 +4916,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/dce/redundant_cmp.c",
    "tcc0_text": 1734,
    "tcc0_all": 1770,
@@ -4929,7 +4929,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/dce/zero_vla_elim.c",
    "tcc0_text": 1490,
    "tcc0_all": 1490,
@@ -4942,7 +4942,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/loop/loop_ir_mutate.c",
    "tcc0_text": 1036,
    "tcc0_all": 1074,
@@ -4955,7 +4955,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/loop/iv_analysis.c",
    "tcc0_text": 8206,
    "tcc0_all": 8428,
@@ -4968,7 +4968,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/loop/iv_strength_reduction.c",
    "tcc0_text": 8320,
    "tcc0_all": 8331,
@@ -4981,7 +4981,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/loop/loop_exit_analysis.c",
    "tcc0_text": 2274,
    "tcc0_all": 2279,
@@ -4994,7 +4994,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/loop/loop_eliminate.c",
    "tcc0_text": 3824,
    "tcc0_all": 3824,
@@ -5007,7 +5007,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/loop/loop_unroll.c",
    "tcc0_text": 3540,
    "tcc0_all": 3575,
@@ -5020,7 +5020,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/loop/loop_rotate.c",
    "tcc0_text": 7994,
    "tcc0_all": 8049,
@@ -5033,7 +5033,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/loop/loop_relayout.c",
    "tcc0_text": 2100,
    "tcc0_all": 2137,
@@ -5046,7 +5046,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/loop/seq_guard_elim.c",
    "tcc0_text": 5230,
    "tcc0_all": 5230,
@@ -5059,7 +5059,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/loop/decrement_to_zero.c",
    "tcc0_text": 2260,
    "tcc0_all": 2260,
@@ -5072,7 +5072,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/loop/const_sim.c",
    "tcc0_text": 21058,
    "tcc0_all": 21491,
@@ -5085,7 +5085,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/neg_chain_cse.c",
    "tcc0_text": 1912,
    "tcc0_all": 1951,
@@ -5098,7 +5098,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/loop/reroll.c",
    "tcc0_text": 5286,
    "tcc0_all": 5316,
@@ -5111,7 +5111,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/cfg/switch_to_data.c",
    "tcc0_text": 2520,
    "tcc0_all": 2623,
@@ -5124,7 +5124,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/dce/dead_vla.c",
    "tcc0_text": 7018,
    "tcc0_all": 7049,
@@ -5137,7 +5137,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/cfg/jump_thread.c",
    "tcc0_text": 1208,
    "tcc0_all": 1251,
@@ -5150,7 +5150,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/cfg/bool_diamond_branch.c",
    "tcc0_text": 1542,
    "tcc0_all": 1566,
@@ -5163,7 +5163,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/cfg/jumpif_invert.c",
    "tcc0_text": 854,
    "tcc0_all": 854,
@@ -5176,7 +5176,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/scalar/var_to_tmp.c",
    "tcc0_text": 2216,
    "tcc0_all": 2252,
@@ -5189,7 +5189,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/cfg/returnvalue_merge.c",
    "tcc0_text": 558,
    "tcc0_all": 558,
@@ -5202,7 +5202,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/loop/backedge_phi_hoist.c",
    "tcc0_text": 3626,
    "tcc0_all": 3626,
@@ -5215,7 +5215,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/cfg/abort_tail_merge.c",
    "tcc0_text": 1578,
    "tcc0_all": 1578,
@@ -5228,7 +5228,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/loop/loop_detect.c",
    "tcc0_text": 2740,
    "tcc0_all": 2830,
@@ -5241,7 +5241,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/loop/func_purity.c",
    "tcc0_text": 1330,
    "tcc0_all": 1921,
@@ -5254,7 +5254,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/loop/licm.c",
    "tcc0_text": 19360,
    "tcc0_all": 19552,
@@ -5267,7 +5267,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/loop/stack_param_promote.c",
    "tcc0_text": 2092,
    "tcc0_all": 2135,
@@ -5280,7 +5280,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/invariant_global_load_hoist.c",
    "tcc0_text": 1952,
    "tcc0_all": 2005,
@@ -5293,7 +5293,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/invariant_temp_deref_hoist.c",
    "tcc0_text": 3954,
    "tcc0_all": 4006,
@@ -5306,7 +5306,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/global_deref_cse.c",
    "tcc0_text": 2104,
    "tcc0_all": 2121,
@@ -5319,7 +5319,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/deref_operand_cse.c",
    "tcc0_text": 2736,
    "tcc0_all": 2798,
@@ -5332,7 +5332,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/bitfield_unit_narrow.c",
    "tcc0_text": 5302,
    "tcc0_all": 5323,
@@ -5345,7 +5345,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/rmw_byte_clear.c",
    "tcc0_text": 4516,
    "tcc0_all": 4516,
@@ -5358,7 +5358,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/local_copy_prop.c",
    "tcc0_text": 3508,
    "tcc0_all": 3580,
@@ -5371,7 +5371,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/struct_copy_roundtrip_elim.c",
    "tcc0_text": 6564,
    "tcc0_all": 6578,
@@ -5384,7 +5384,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/barrel_shift.c",
    "tcc0_text": 1882,
    "tcc0_all": 1920,
@@ -5397,7 +5397,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/shift_pair_ubfx.c",
    "tcc0_text": 968,
    "tcc0_all": 973,
@@ -5410,7 +5410,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/shift64_dead_half.c",
    "tcc0_text": 1674,
    "tcc0_all": 1717,
@@ -5423,7 +5423,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/zero_half64.c",
    "tcc0_text": 3964,
    "tcc0_all": 4011,
@@ -5436,7 +5436,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/fusion/shift64_extract_ubfx.c",
    "tcc0_text": 1310,
    "tcc0_all": 1310,
@@ -5449,7 +5449,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/ipa/pure_via_sret.c",
    "tcc0_text": 2278,
    "tcc0_all": 2314,
@@ -5462,7 +5462,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/ipa/func_write_summary.c",
    "tcc0_text": 3372,
    "tcc0_all": 3413,
@@ -5475,7 +5475,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/ipa/tu_func_summary.c",
    "tcc0_text": 6004,
    "tcc0_all": 6347,
@@ -5488,7 +5488,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/ipa/tu_noreturn.c",
    "tcc0_text": 362,
    "tcc0_all": 362,
@@ -5501,7 +5501,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/ipa/tu_dead_statics.c",
    "tcc0_text": 962,
    "tcc0_all": 962,
@@ -5514,7 +5514,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/dead_init_via_call.c",
    "tcc0_text": 1068,
    "tcc0_all": 1068,
@@ -5527,7 +5527,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/stack_addr_cse.c",
    "tcc0_text": 1574,
    "tcc0_all": 1574,
@@ -5540,7 +5540,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/block_copy_init.c",
    "tcc0_text": 1592,
    "tcc0_all": 1615,
@@ -5553,7 +5553,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/small_memset_to_store.c",
    "tcc0_text": 1024,
    "tcc0_all": 1047,
@@ -5566,7 +5566,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/small_global_memset_to_store.c",
    "tcc0_text": 1502,
    "tcc0_all": 1525,
@@ -5579,7 +5579,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/mem_init.c",
    "tcc0_text": 116,
    "tcc0_all": 185,
@@ -5592,7 +5592,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/addrof_var_fwd.c",
    "tcc0_text": 2202,
    "tcc0_all": 2217,
@@ -5605,7 +5605,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/ptr_local_fwd.c",
    "tcc0_text": 3864,
    "tcc0_all": 3903,
@@ -5618,7 +5618,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/opt/flat/memory/memmove_to_indexed_stores.c",
    "tcc0_text": 9536,
    "tcc0_all": 9559,
@@ -5631,7 +5631,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/type.c",
    "tcc0_text": 562,
    "tcc0_all": 562,
@@ -5644,7 +5644,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/pool.c",
    "tcc0_text": 632,
    "tcc0_all": 719,
@@ -5657,7 +5657,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/vreg.c",
    "tcc0_text": 2684,
    "tcc0_all": 2884,
@@ -5670,7 +5670,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/stack.c",
    "tcc0_text": 2420,
    "tcc0_all": 2438,
@@ -5683,7 +5683,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/dump.c",
    "tcc0_text": 8130,
    "tcc0_all": 9769,
@@ -5696,7 +5696,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/codegen.c",
    "tcc0_text": 51986,
    "tcc0_all": 52562,
@@ -5709,7 +5709,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/cfg.c",
    "tcc0_text": 5160,
    "tcc0_all": 5176,
@@ -5722,7 +5722,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/ssa.c",
    "tcc0_text": 9902,
    "tcc0_all": 9918,
@@ -5735,7 +5735,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/regalloc.c",
    "tcc0_text": 89962,
    "tcc0_all": 91516,
@@ -5748,7 +5748,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/machine_op.c",
    "tcc0_text": 2444,
    "tcc0_all": 2444,
@@ -5761,7 +5761,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/tccir_operand.c",
    "tcc0_text": 12590,
    "tcc0_all": 13269,
@@ -5774,7 +5774,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/gen/state.c",
    "tcc0_text": 1780,
    "tcc0_all": 1945,
@@ -5787,7 +5787,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/gen/put.c",
    "tcc0_text": 2430,
    "tcc0_all": 2598,
@@ -5800,7 +5800,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/gen/params.c",
    "tcc0_text": 2620,
    "tcc0_all": 2620,
@@ -5813,7 +5813,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/gen/arith.c",
    "tcc0_text": 636,
    "tcc0_all": 681,
@@ -5826,7 +5826,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/gen/float.c",
    "tcc0_text": 1742,
    "tcc0_all": 1795,
@@ -5839,7 +5839,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/gen/control.c",
    "tcc0_text": 30,
    "tcc0_all": 30,
@@ -5852,7 +5852,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/gen/vla.c",
    "tcc0_text": 242,
    "tcc0_all": 242,
@@ -5865,7 +5865,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/gen/util.c",
    "tcc0_text": 128,
    "tcc0_all": 128,
@@ -5878,7 +5878,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/gen/jump.c",
    "tcc0_text": 444,
    "tcc0_all": 444,
@@ -5891,7 +5891,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/gen/asm.c",
    "tcc0_text": 932,
    "tcc0_all": 1106,
@@ -5904,7 +5904,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/gen/softfloat.c",
    "tcc0_text": 1152,
    "tcc0_all": 1197,
@@ -5917,7 +5917,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/gen/config.c",
    "tcc0_text": 0,
    "tcc0_all": 88,
@@ -5930,7 +5930,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/ir/gen/live.c",
    "tcc0_text": 480,
    "tcc0_all": 610,
@@ -5943,7 +5943,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/backend/generators/function.c",
    "tcc0_text": 6964,
    "tcc0_all": 7205,
@@ -5956,7 +5956,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/backend/generators/regalloc.c",
    "tcc0_text": 8750,
    "tcc0_all": 9059,
@@ -5969,7 +5969,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/machine/tccls.c",
    "tcc0_text": 2958,
    "tcc0_all": 2981,
@@ -5982,7 +5982,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/machine/tccmachine.c",
    "tcc0_text": 490,
    "tcc0_all": 518,
@@ -5995,7 +5995,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/obj/tccelf.c",
    "tcc0_text": 49570,
    "tcc0_all": 52485,
@@ -6008,7 +6008,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/obj/tccld.c",
    "tcc0_text": 10892,
    "tcc0_all": 12023,
@@ -6021,7 +6021,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/obj/tccyaff.c",
    "tcc0_text": 10340,
    "tcc0_all": 10795,
@@ -6034,7 +6034,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/obj/tccdbg.c",
    "tcc0_text": 24576,
    "tcc0_all": 26038,
@@ -6047,7 +6047,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/support/tccdebug.c",
    "tcc0_text": 3324,
    "tcc0_all": 4020,
@@ -6060,7 +6060,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/memory/unique_ptr.c",
    "tcc0_text": 152,
    "tcc0_all": 152,
@@ -6073,7 +6073,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "source/memory/vector.c",
    "tcc0_text": 886,
    "tcc0_all": 909,
@@ -6086,7 +6086,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "arm.c",
    "tcc0_text": 654,
    "tcc0_all": 679,
@@ -6099,7 +6099,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "arm_aapcs.c",
    "tcc0_text": 1656,
    "tcc0_all": 1668,
@@ -6112,7 +6112,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "arm_regalloc.c",
    "tcc0_text": 128,
    "tcc0_all": 308,
@@ -6125,7 +6125,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "ssa_opt_arm.c",
    "tcc0_text": 8020,
    "tcc0_all": 8130,
@@ -6138,7 +6138,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "arm-link.c",
    "tcc0_text": 3890,
    "tcc0_all": 4101,
@@ -6151,7 +6151,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "fpv5-sp-d16.c",
    "tcc0_text": 0,
    "tcc0_all": 16,
@@ -6164,7 +6164,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "fpv5-d16.c",
    "tcc0_text": 0,
    "tcc0_all": 16,
@@ -6177,7 +6177,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "rp2350-dcp.c",
    "tcc0_text": 0,
    "tcc0_all": 16,
@@ -6190,7 +6190,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thumb.c",
    "tcc0_text": 6796,
    "tcc0_all": 8151,
@@ -6203,7 +6203,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_alu_imm.c",
    "tcc0_text": 1576,
    "tcc0_all": 1952,
@@ -6216,7 +6216,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_alu_reg.c",
    "tcc0_text": 828,
    "tcc0_all": 1100,
@@ -6229,7 +6229,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_cmp.c",
    "tcc0_text": 778,
    "tcc0_all": 1026,
@@ -6242,7 +6242,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_shift_imm.c",
    "tcc0_text": 468,
    "tcc0_all": 584,
@@ -6255,7 +6255,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_shift_reg.c",
    "tcc0_text": 362,
    "tcc0_all": 478,
@@ -6268,7 +6268,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_mem_reg.c",
    "tcc0_text": 1120,
    "tcc0_all": 1273,
@@ -6281,7 +6281,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_mem_unpriv.c",
    "tcc0_text": 1024,
    "tcc0_all": 1142,
@@ -6294,7 +6294,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_mem_exclusive.c",
    "tcc0_text": 358,
    "tcc0_all": 451,
@@ -6307,7 +6307,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_mem_imm.c",
    "tcc0_text": 1120,
    "tcc0_all": 1669,
@@ -6320,7 +6320,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_extend.c",
    "tcc0_text": 450,
    "tcc0_all": 579,
@@ -6333,7 +6333,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_rev.c",
    "tcc0_text": 294,
    "tcc0_all": 463,
@@ -6346,7 +6346,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_bitfield.c",
    "tcc0_text": 672,
    "tcc0_all": 933,
@@ -6359,7 +6359,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_vfp.c",
    "tcc0_text": 5394,
    "tcc0_all": 6222,
@@ -6372,7 +6372,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_coproc.c",
    "tcc0_text": 1120,
    "tcc0_all": 1242,
@@ -6385,7 +6385,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_system.c",
    "tcc0_text": 2626,
    "tcc0_all": 3214,
@@ -6398,7 +6398,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_branch.c",
    "tcc0_text": 1526,
    "tcc0_all": 1919,
@@ -6411,7 +6411,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_block.c",
    "tcc0_text": 892,
    "tcc0_all": 1378,
@@ -6424,7 +6424,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_mul.c",
    "tcc0_text": 1314,
    "tcc0_all": 1611,
@@ -6437,7 +6437,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_dsp.c",
    "tcc0_text": 606,
    "tcc0_all": 732,
@@ -6450,7 +6450,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_tbb.c",
    "tcc0_text": 434,
    "tcc0_all": 545,
@@ -6463,7 +6463,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_ldrd.c",
    "tcc0_text": 446,
    "tcc0_all": 515,
@@ -6476,7 +6476,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_ldrex.c",
    "tcc0_text": 708,
    "tcc0_all": 943,
@@ -6489,7 +6489,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_ldaex.c",
    "tcc0_text": 672,
    "tcc0_all": 819,
@@ -6502,7 +6502,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_mrs.c",
    "tcc0_text": 308,
    "tcc0_all": 416,
@@ -6515,7 +6515,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_pld.c",
    "tcc0_text": 416,
    "tcc0_all": 428,
@@ -6528,7 +6528,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_mov.c",
    "tcc0_text": 972,
    "tcc0_all": 1392,
@@ -6541,7 +6541,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_mvn.c",
    "tcc0_text": 426,
    "tcc0_all": 574,
@@ -6554,7 +6554,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_adr.c",
    "tcc0_text": 128,
    "tcc0_all": 276,
@@ -6567,7 +6567,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "thop_ldr_literal.c",
    "tcc0_text": 230,
    "tcc0_all": 334,
@@ -6580,7 +6580,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "arm-thumb-gen.c",
    "tcc0_text": 116736,
    "tcc0_all": 123232,
@@ -6593,7 +6593,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "arm-thumb-callsite.c",
    "tcc0_text": 3364,
    "tcc0_all": 3577,
@@ -6606,7 +6606,7 @@
   },
   {
    "cat": "the compiler",
-   "dir": "libs/tinycc",
+   "dir": "apps/yascc",
    "src": "arm-thumb-asm.c",
    "tcc0_text": 28620,
    "tcc0_all": 31324,

@@ -12,6 +12,9 @@
 #   the rig 2026-12-01. A `reset halt` (SYSRESETREQ) keeps whatever clocks the kernel
 #   had set, so the switch goes through clk_ref before PLL_SYS is touched.
 #
+# yasos_qspi_recover: gets a flash that has stopped answering back without a power cycle
+#   (yasos_fast_clocks ends with it; tests/smoke/reset_target.sh calls it too).
+#
 # yasos_flash_delta: erase + write only the 64 KiB blocks whose on-target checksum
 #   differs from the image (erase alone is ~30 s for an 8 MB rootfs).
 
@@ -65,6 +68,151 @@ proc yasos_fast_clocks {} {
     mww [expr {$clocks + 0x3c}] 1
     yasos_wait [expr {$clocks + 0x44}] 0xffffffff 2 "clk_sys on PLL_SYS"
     echo "Flashing with clk_sys on PLL_SYS at 150 MHz"
+    yasos_qspi_recover
+}
+
+# The flash (CS0) and the PSRAM (CS1) share the QSPI data lines, and no reset of the RP2350
+# resets either chip: only their own commands or a power cycle do. The reset does let go of
+# the PSRAM's chip select, though, and a PSRAM that then takes itself for selected drives
+# the lines over the flash's answers: "QSPI Flash id = 0xffffff not recognised", random ids
+# in between, through every reset and rescue (rig board a, 2026-12-29; it answered again
+# once the PSRAM was deselected). The boot ROM's flash_exit_xip, which the driver runs, does
+# not know the PSRAM. A flash in power-down (B9h) looks much the same. So the commands go
+# out by hand through the QMI's direct mode, mildest remedy first, with the flash id read
+# after each one -- the log then says which one it took.
+
+# One chip-select window: CS is the ASSERT_CSxN bit (4 flash, 8 PSRAM), WORDS go to
+# DIRECT_TX. Returns what came back. SCK is clk_sys / 250: any clk_sys will do.
+proc yasos_qspi_xfer {cs words} {
+    set qmi 0x400d0000
+    set csr [expr {(250 << 22) | 1}]
+    set rx {}
+    mww $qmi $csr
+    mww $qmi [expr {$csr | $cs}]
+    foreach w $words {
+        mww [expr {$qmi + 4}] $w
+        # TXEMPTY and not BUSY
+        yasos_wait $qmi 0x802 0x800 "the QMI direct mode"
+        while {([yasos_r32 $qmi] & 0x10000) == 0} {
+            lappend rx [expr {[yasos_r32 [expr {$qmi + 8}]] & 0xff}]
+        }
+    }
+    mww $qmi $csr
+    return $rx
+}
+
+# BYTE on all four lines: IWIDTH quad, OE, NOPUSH.
+proc yasos_qspi_quad {byte} {
+    return [expr {$byte | (2 << 16) | (1 << 19) | (1 << 20)}]
+}
+
+# The JEDEC id in the driver's byte order (W25Q128: 0x1840ef).
+proc yasos_qspi_flash_id {} {
+    set rx [yasos_qspi_xfer 4 {0x9f 0 0 0}]
+    return [expr {[lindex $rx 1] | ([lindex $rx 2] << 8) | ([lindex $rx 3] << 16)}]
+}
+
+# A manufacturer, a capacity of 1 to 64 MiB, and the same answer twice.
+proc yasos_qspi_flash_answers {} {
+    set id [yasos_qspi_flash_id]
+    set maker [expr {$id & 0xff}]
+    set capacity [expr {$id >> 16}]
+    return [expr {$maker != 0 && $maker != 0xff && $capacity >= 0x14 && $capacity <= 0x1a
+        && [yasos_qspi_flash_id] == $id}]
+}
+
+# Out of continuous read (ones on all lines through the address and mode bits) and of
+# QPI, out of power-down, then a reset. The status register's QE bit is non-volatile.
+proc yasos_qspi_reset_flash {} {
+    set ones [yasos_qspi_quad 0xff]
+    yasos_qspi_xfer 4 [list $ones $ones $ones $ones]
+    yasos_qspi_xfer 4 [list $ones]
+    yasos_qspi_xfer 4 {0xff 0xff}
+    foreach cmd {0xab 0x66 0x99} {
+        yasos_qspi_xfer 4 [list $cmd]
+    }
+    sleep 1
+}
+
+# The PSRAM's chip select: the pin's pull-up on (IE, 4 mA, Schmitt, no isolation), XIP_CS1.
+proc yasos_qspi_deselect_psram {gpio} {
+    mww [expr {0x40038004 + 4 * $gpio}] 0x5a
+    mww [expr {0x40028004 + 8 * $gpio}] 9
+}
+
+# Out of quad mode (F5h) and a reset, in quad mode and then in serial mode.
+proc yasos_qspi_reset_psram {} {
+    foreach cmd {0xf5 0x66 0x99} {
+        yasos_qspi_xfer 8 [list [yasos_qspi_quad $cmd]]
+    }
+    foreach cmd {0x66 0x99} {
+        yasos_qspi_xfer 8 [list $cmd]
+    }
+    sleep 1
+}
+
+# The GPIO of the PSRAM's chip select: YASOS_PSRAM_CS, else by the board's type
+# (hal/boards/*, psram.cs); empty when unknown -- another board's pin is not ours to drive.
+proc yasos_psram_cs {} {
+    global env
+    if {[info exists env(YASOS_PSRAM_CS)]} {
+        return $env(YASOS_PSRAM_CS)
+    }
+    if {[info exists env(YASOS_BOARD_TYPE)]} {
+        switch -glob -- $env(YASOS_BOARD_TYPE) {
+            pimoroni_pico_plus2* { return 47 }
+            mspc* { return 0 }
+        }
+    }
+    return ""
+}
+
+# Never fails: whatever comes next reports a flash that is still silent.
+proc yasos_qspi_recover {} {
+    if {[catch {yasos_qspi_recover_steps} err]} {
+        echo "QSPI: recovery stopped: $err"
+    }
+    catch {mww 0x400d0000 0}
+}
+
+proc yasos_qspi_recover_steps {} {
+    # IO and pads of both banks out of reset; the QSPI pins to the QMI, not isolated.
+    mww 0x40023000 0x6c0
+    yasos_wait 0x40020008 0x6c0 0x6c0 "the pads out of reset"
+    foreach ctrl {0x14 0x1c 0x24 0x2c 0x34 0x3c} {
+        mww [expr {0x40030000 + $ctrl}] 0
+    }
+    foreach pad {0x04 0x08 0x0c 0x10 0x14 0x18} {
+        mww [expr {0x40043000 + $pad}] 0x100
+    }
+
+    if {[yasos_qspi_flash_answers]} {
+        return
+    }
+    echo [format "QSPI: the flash does not answer (id 0x%06x)" [yasos_qspi_flash_id]]
+    set steps [list {flash reset} {yasos_qspi_reset_flash}]
+    set cs [yasos_psram_cs]
+    if {$cs ne ""} {
+        lappend steps {PSRAM deselected} \
+            "yasos_qspi_deselect_psram $cs; yasos_qspi_reset_flash" \
+            {PSRAM reset} {yasos_qspi_reset_psram; yasos_qspi_reset_flash}
+    } else {
+        echo "QSPI: PSRAM left alone, its chip select is unknown (YASOS_PSRAM_CS=<gpio>)"
+    }
+    foreach {what step} $steps {
+        eval $step
+        if {[yasos_qspi_flash_answers]} {
+            if {$what eq "PSRAM deselected"} {
+                # The next reset lets go of the pin again: leave nothing that would answer.
+                yasos_qspi_reset_psram
+            }
+            echo [format "QSPI: the flash answers again after: %s (id 0x%06x)" $what \
+                [yasos_qspi_flash_id]]
+            return
+        }
+        echo [format "QSPI: still silent after: %s (id 0x%06x)" $what [yasos_qspi_flash_id]]
+    }
+    echo "QSPI: the flash needs a power cycle (on the rig: reboot the Pi)"
 }
 
 # Make the flash readable through XIP: after a reset the chip may still be in the

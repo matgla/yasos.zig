@@ -26,7 +26,7 @@ def _declaration(source, marker):
 def test_pool_hint_scan_keeps_metadata_outside_loop(tmp_path):
     zig = shutil.which("zig")
     objdump = shutil.which("arm-none-eabi-objdump")
-    compiler = ROOT / "libs/tinycc/bin/armv8m-tcc"
+    compiler = ROOT / "apps/yascc/bin/armv8m-yasc"
     if not zig or not objdump or not compiler.exists():
         pytest.skip("requires Zig, the YasOS cross compiler, and objdump")
     source = (ROOT / "source/kernel/memory/heap/process_memory_pool.zig").read_text()

@@ -25,7 +25,7 @@
 #     `scripts/target_sync.py push sdcard/var/lib/zig /var/lib/zig`; on QEMU
 #     the harnesses put it on the fatdisk volume and pass --zig-lib-dir.
 #
-# CC is the YasOS cross (default armv8m-tcc); ZIG is the host zig that builds
+# CC is the YasOS cross (default armv8m-yasc); ZIG is the host zig that builds
 # the host compiler (default zig). ZIG_OPT is the cross's level (default -O2).
 # ZIG_CPU_FAMILIES (default arm) are the architecture families the device
 # compiler can target: the CPU tables of every other family are left out, which
@@ -39,7 +39,7 @@
 # wrappers: Zig's off_t is 64-bit, YasOS's libc takes a 32-bit one.
 #
 # `zig build` on the device: the device compiler is built with -Dtcc-default
-# (every native or ARM compile goes C backend -> a `tcc` child process,
+# (every native or ARM compile goes C backend -> a `yasc` child process,
 # `-ftcc`) and -Dyasos-host (native programs link the YasOS libc,
 # single-threaded).  Its lib directory on the card carries what that needs, in
 # tcc/:
@@ -56,7 +56,7 @@ ZIG_SRC="$(realpath "${1:?zig source dir}")"
 ROOTFS="$(realpath "${2:?rootfs dir}")"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WORK="$(realpath -m "${3:-$HERE/../../.cache/zig-build}")"
-CC="${CC:-armv8m-tcc}"
+CC="${CC:-armv8m-yasc}"
 HOST_ZIG="${ZIG:-zig}"
 ZIG_OPT="${ZIG_OPT:--O2}"
 CPU_FAMILY_FLAGS=()
@@ -85,7 +85,7 @@ echo "zig: rendering the compiler as C"
     -Denable-llvm=false -Dsingle-threaded -Dforce-link-libc -Dtarget=thumb-linux-musleabi \
     -Dcpu=cortex_m33 -Doptimize=ReleaseFast -Dstrip ${CPU_FAMILY_FLAGS[@]+"${CPU_FAMILY_FLAGS[@]}"} \
     -Dzir-budget="$ZIR_BUDGET" -Dzig-lib-search="$LIB_ON_CARD" \
-    -Dtcc-default -Dyasos-host -Dprebuilt-maker=/usr/bin/zig-maker \
+    -Dtcc-default -Dtcc-exe=yasc -Dyasos-host -Dprebuilt-maker=/usr/bin/zig-maker \
     -Dprebuilt-translate-c=compiler/translate-c --prefix "$WORK/zigc")
 
 echo "zig: compiler-rt"
@@ -160,7 +160,7 @@ ZIG_LIB_DIR="$CARD_DIR$LIB_ON_CARD" ZIG_TCC="$(command -v "$CC")" "$WORK/host-st
 # the card with Aro's builtin headers (compiler/aro/include), 2.4 MB.  Its root module has
 # to be lib/compiler (translate-c imports ../util.zig), hence the shim directory.  Stack:
 # the YasOS libc headers (stdio.h, unistd.h, signal.h...) overflow 256 KB in Aro's parser.
-# ReleaseFast, i.e. tcc -O2.  Before tinycc fix/link-split-text-mixed-chunks the -Os and -O0
+# ReleaseFast, i.e. yasc -O2.  Before tinycc fix/link-split-text-mixed-chunks the -Os and -O0
 # builds called a missing copy of zig.h's static zig_shr_i128: the link dropped the C's copy
 # of a function compiler_rt.o also defines statically (2026-11-18).
 echo "zig: translate-c for YasOS"

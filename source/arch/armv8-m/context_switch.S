@@ -41,7 +41,7 @@
 // process start its own DCP sequence, and the first resumes on top of foreign
 // state: a wrong double result, silently, with no fault.
 //
-// So when user code may execute DCP sequences (tcc -mfpu=rp2350, i.e.
+// So when user code may execute DCP sequences (yasc -mfpu=rp2350, i.e.
 // CONFIG_BUILD_USERSPACE_HARDWARE_FP on a CONFIG_CPU_HAS_DCP part) the switch
 // saves and restores that state. This is the scheduler-side half of the
 // "preemptor saves" contract; pico-sdk implements the same save/restore inside

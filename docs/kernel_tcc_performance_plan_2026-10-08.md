@@ -5,7 +5,7 @@ measures **153,627 TCC versus 108,626 LLVM CPU0 instructions per warm launch
 (1.414×)**, with a private cross built from current working-tree sources and a
 fixed rootfs. It updates the hotspot priorities below.
 
-The [afternoon rebenchmark](../libs/tinycc/docs/bugs/tcc_kernel_ab_rebench_2026-10-09b.md)
+The [afternoon rebenchmark](../apps/yascc/docs/bugs/tcc_kernel_ab_rebench_2026-10-09b.md)
 reused those hash-identical artifacts and reproduced the numbers (**154,432
 versus 109,078 both-CPU instructions, 1.416×**; all 15 workloads and the
 8-object compile matrix green), then root-caused the six largest
@@ -19,7 +19,7 @@ thunk loop (fixed: late `ra:licm` + `stack_param_promote`), the CAS
 desired-value stack round trip (fixed in `a18f690d`), and byte-assembled
 word compares through a stack buffer (fixed in `f17818b9`, `mem.eql` 6,090
 instructions per launch) — those three reports are closed in git history — plus
-[per-page invariant reloads in the allocator bitmap helpers](../libs/tinycc/docs/bugs/pool-mark-per-page-invariant-reloads.md)
+[per-page invariant reloads in the allocator bitmap helpers](../apps/yascc/docs/bugs/pool-mark-per-page-invariant-reloads.md)
 (16,102 instructions per launch) and
 out-of-line wyhash wrappers (fixed kernel-side by the integer context in K3;
 previously 35 hash calls + 35 state-copying inits per launch). The `kernel_compare`
@@ -34,7 +34,7 @@ keys. These are the next targets; another ROMFS lookup cache is unnecessary.
 This document is a plan. No further compiler or loader optimization was applied
 while collecting these measurements.
 
-The [current recollection at `9bda2a24` plus working-tree improvements](../libs/tinycc/docs/bugs/tcc_stack_recollect_9bda2a24_2026-10-08.md)
+The [current recollection at `9bda2a24` plus working-tree improvements](../apps/yascc/docs/bugs/tcc_stack_recollect_9bda2a24_2026-10-08.md)
 shows **187,683 TCC versus 115,181 LLVM instructions (1.629×)**.
 Against the previous read-only-loop fix, instructions fall **0.25%**,
 direct SP accesses **1.83%**, stack bytes **0.66%** and calls **0.45%**.
@@ -43,7 +43,7 @@ remains **22,507 versus 10,113 instructions**. Six fresh boots per variant and
 the frozen-native compile matrix pass. **Self-host and fuzz testing are deferred
 until optimizations are complete and stabilization begins.**
 
-The [read-only loop inliner fix](../libs/tinycc/docs/bugs/tcc_readonly_loop_inliner_fix_2026-10-08.md)
+The [read-only loop inliner fix](../apps/yascc/docs/bugs/tcc_readonly_loop_inliner_fix_2026-10-08.md)
 recovers the scan regression while retaining atomic-loop inlining. Six fresh
 boots each for control, fixed and LLVM show **198,951 → 188,129 instructions
 (−5.44%, 1.637× LLVM)**. Synchronization/atomic helper calls remain about 37.
@@ -51,7 +51,7 @@ Restoring reusable scan calls raises total calls 16.94% and stack bytes 1.42%
 against the regression control. The full suite and frozen-native matrix pass;
 no new fuzz divergences appear in the rechecked failing seeds.
 
-The [earlier recollection at `b7833dbc` plus the working-tree fixes](../libs/tinycc/docs/bugs/tcc_stack_recollect_b7833dbc_2026-10-08.md)
+The [earlier recollection at `b7833dbc` plus the working-tree fixes](../apps/yascc/docs/bugs/tcc_stack_recollect_b7833dbc_2026-10-08.md)
 includes inline atomics and the current atomic header. Against the previous
 general-inliner build, calls fall **30.91%**, direct SP accesses **8.76%** and
 stack bytes **19.01%**, but instructions rise **1.20%** to **198,973**
@@ -61,25 +61,25 @@ call-result reuse can eliminate them. Disabling `inline:small_loop` recovers
 read-only scan reuse while keeping atomic-loop inlining is the next compiler
 target; replay remains 55,345 instructions and 5,577 direct SP accesses.
 
-The [fresh instruction comparison](../libs/tinycc/docs/bugs/tcc_instruction_comparison_2026-10-08.md)
+The [fresh instruction comparison](../apps/yascc/docs/bugs/tcc_instruction_comparison_2026-10-08.md)
 adds six profiles each for frozen LLVM, TCC control and the isolated equal-end
 allocator probe. It includes instruction mix, function attribution and stack
 traffic: control remains 2.343× LLVM in instructions, and the probe 2.329×.
 
-The [recheck after delivered fixes](../libs/tinycc/docs/bugs/tcc_stack_recheck_2026-10-08.md) builds
+The [recheck after delivered fixes](../apps/yascc/docs/bugs/tcc_stack_recheck_2026-10-08.md) builds
 the same frozen C with TinyCC `8f6ae7b4`: launch instructions fall 4.60% and
 direct SP traffic 21.31% against the frozen control. A caller-save on/off
 comparison confirms the replay induction-spill improvement. Current TCC
 remains 2.233× LLVM in instructions; the frozen measurements below retain
 their original scope.
 
-The [recollection at `ca1f6655`](../libs/tinycc/docs/bugs/tcc_stack_recollect_ca1f6655_2026-10-08.md)
+The [recollection at `ca1f6655`](../apps/yascc/docs/bugs/tcc_stack_recollect_ca1f6655_2026-10-08.md)
 includes pair eviction and accessor/wrapper inlining. Against `8f6ae7b4`, it
 reduces launch instructions 9.81%, direct SP accesses 12.57% and call
 instructions 42.29%. At that revision TCC is 2.017× LLVM in instructions; `__multi3`
 and the remaining replay invariant loads are still major stack-traffic targets.
 
-The [earlier recollection at `2afaa5b9` plus our branch-aware spill-cost patch](../libs/tinycc/docs/bugs/tcc_stack_recollect_2afaa5b9_2026-10-08.md)
+The [earlier recollection at `2afaa5b9` plus our branch-aware spill-cost patch](../apps/yascc/docs/bugs/tcc_stack_recollect_2afaa5b9_2026-10-08.md)
 includes `__multi3` inlining, indexed loads/stores and repeated read-only call
 reuse. It rebuilds both frozen kernel C and compiler-runtime C. Latest executes
 **198,553 instructions and 11,709 direct SP accesses**, versus LLVM's
@@ -92,13 +92,13 @@ LLVM's 10,113 instructions. The frozen-native compile matrix passes with
 identical objects; latest native compiler throughput still needs a separate
 board-model measurement.
 
-A [discarded Symbol.size loader prototype](../libs/tinycc/docs/bugs/tcc_symbol_size_2026-10-08.md)
+A [discarded Symbol.size loader prototype](../apps/yascc/docs/bugs/tcc_symbol_size_2026-10-08.md)
 removed 243 calls and saved 1.54% of instructions, but the target is a general
 inliner fix. The source workaround was reverted; its captures remain useful
 for understanding the cost of the helper boundary. Atomic-helper work is
 independent.
 
-The [general TinyCC inliner fix on the original loader](../libs/tinycc/docs/bugs/tcc_inliner_symbol_size_2026-10-08.md)
+The [general TinyCC inliner fix on the original loader](../apps/yascc/docs/bugs/tcc_inliner_symbol_size_2026-10-08.md)
 now removes all 243 `Symbol.size` calls while preserving 267 sentinel scans.
 Across six boots per variant, instructions fall 0.70%, calls fall 10.18%,
 and stack transfer bytes fall 4.09%; direct SP accesses rise 1.78% and kernel
@@ -196,14 +196,14 @@ their original scope.
 
 | TCC location/family | Instructions per launch | Share | Evidence and report |
 | --- | ---: | ---: | --- |
-| `Loader.load_from_template` (replay) | 34,252 | 22.2% | Data loop 14,330 (2,528 SP loads), GOT loop 9,708 (0), thunk loop 8,370 (1,488); post-opt IR clean, the data/GOT difference is made in register allocation — RA eviction report (closed: `ra:loop_split` default-on since `8395ce4c`), [thunk param-homing report](../libs/tinycc/docs/bugs/loop-invariant-params-reloaded-per-iteration.md) |
-| Pool reserve/mark-used/mark-free | 16,102 | 10.4% | 7,889 + 4,167 + 4,046; per-page invariant reloads — [pool report](../libs/tinycc/docs/bugs/pool-mark-per-page-invariant-reloads.md); the lock path also pays the [CAS round trip](../libs/tinycc/docs/bugs/atomic-cas-desired-round-trips-through-stack.md) |
+| `Loader.load_from_template` (replay) | 34,252 | 22.2% | Data loop 14,330 (2,528 SP loads), GOT loop 9,708 (0), thunk loop 8,370 (1,488); post-opt IR clean, the data/GOT difference is made in register allocation — RA eviction report (closed: `ra:loop_split` default-on since `8395ce4c`), [thunk param-homing report](../apps/yascc/docs/bugs/loop-invariant-params-reloaded-per-iteration.md) |
+| Pool reserve/mark-used/mark-free | 16,102 | 10.4% | 7,889 + 4,167 + 4,046; per-page invariant reloads — [pool report](../apps/yascc/docs/bugs/pool-mark-per-page-invariant-reloads.md); the lock path also pays the [CAS round trip](../apps/yascc/docs/bugs/atomic-cas-desired-round-trips-through-stack.md) |
 | `memcpy` | 14,177 | 9.2% | Parity: LLVM 14,100 |
 | `memset` | 9,826 | 6.4% | LLVM 7,819; the 64-byte `strd` loop is at parity, byte head/tail alignment is the gap |
 | Sentinel scanning | 9,115 | 5.9% | 267 calls vs LLVM's 264 `strlen` — at parity since the inliner fixes |
 | `Parser.create` | 6,672 | 4.3% | 993 direct SP accesses vs LLVM's 201; post-opt IR nearly clean — same RA-spill family as the eviction report |
 | Wyhash init + hash | 6,560 | 4.2% | 35.4 hashes + 35.4 state-copying inits in this snapshot; fixed kernel-side for integer keys (K3); `UMULL`, no `__multi3` |
-| `mem.eql` (eqlBytes inlined) | 6,090 | 3.9% | 585 stack stores; byte-assembly round trip — [report](../libs/tinycc/docs/bugs/byte-assembled-word-compare-round-trips-through-stack.md) |
+| `mem.eql` (eqlBytes inlined) | 6,090 | 3.9% | 585 stack stores; byte-assembly round trip — [report](../apps/yascc/docs/bugs/byte-assembled-word-compare-round-trips-through-stack.md) |
 | kheap lock/unlock | 5,658 | 3.7% | Call frequency dominates; contended path pays the CAS round trip |
 
 ROMFS `FileHeader.load` now runs only **twice per launch**, consuming **284
@@ -224,7 +224,7 @@ fixes can improve analogous loops elsewhere.
 Relevant sources:
 `dynamic_loader/source/template.zig` (`View.apply`, `Layout.word_at`,
 `Layout.thunk_offset`),
-`libs/tinycc/source/opt/flat/loop/licm.c`,
+`apps/yascc/source/opt/flat/loop/licm.c`,
 `source/opt/flat/loop/stack_param_promote.c`,
 `source/opt/ssa/memory/load_cse.c`,
 `source/opt/ssa/loop/iv_strength_reduction.c`, and
@@ -238,14 +238,14 @@ Thunk entries also execute a runtime divide/multiply/subtract sequence for
 `offset % thunk_code.len`. Inlining removed the call boundary but did not
 remove this repeated work.
 
-The subsequent [stack-traffic analysis](../libs/tinycc/docs/bugs/tcc_stack_analysis_2026-10-08.md)
+The subsequent [stack-traffic analysis](../apps/yascc/docs/bugs/tcc_stack_analysis_2026-10-08.md)
 quantifies 11,817 explicit stack accesses in this loop per launch and confirms
 that its induction variable reaches SSA successfully, then spills during
 allocation. It also identifies register pressure from disabled temporary timing
 accounting. Use that evidence to distinguish allocation work from promotion and
 to preserve a matched uninstrumented baseline before measuring a fix.
 
-The subsequent [branch-cost experiment](../libs/tinycc/docs/bugs/tcc_replay_branch_cost_2026-10-08.md)
+The subsequent [branch-cost experiment](../apps/yascc/docs/bugs/tcc_replay_branch_cost_2026-10-08.md)
 adds a generic allocator cost correction: conditional loop paths receive one
 quarter of the latch-path weight for both uses and call saves. On the matched
 `b3c1c495` compiler, replay stack accesses fall 7,216→5,641 (-21.8%) and replay
@@ -294,10 +294,10 @@ loads, base lookup and relocation stores are necessary.
 
 ### K2. Stop repeatedly measuring symbol tables by scanning names
 
-**Current result:** TinyCC's [general inliner fix](../libs/tinycc/docs/bugs/tcc_inliner_symbol_size_2026-10-08.md)
+**Current result:** TinyCC's [general inliner fix](../apps/yascc/docs/bugs/tcc_inliner_symbol_size_2026-10-08.md)
 uses the original `Symbol.size()` as a regression case and removes all 243
 remaining calls. The loader-side scalar/single-stride prototype was reverted.
-See its [diagnostic measurements](../libs/tinycc/docs/bugs/tcc_symbol_size_2026-10-08.md).
+See its [diagnostic measurements](../apps/yascc/docs/bugs/tcc_symbol_size_2026-10-08.md).
 
 Relevant sources: `dynamic_loader/source/item_table.zig`, `symbol.zig`,
 `parser.zig`, and the YAFF writer/validation code.
@@ -520,7 +520,7 @@ mis-rank board improvements.
 ### C2. Decompose SSA and post-allocation overhead
 
 Add exclusive sub-timers/counters around untimed work under `ra2:ssaopt` in
-`libs/tinycc/source/ir/regalloc_entry.c` and `ra:ssa_post_ra` in
+`apps/yascc/source/ir/regalloc_entry.c` and `ra:ssa_post_ra` in
 `source/backend/generators/regalloc.c`: context initialization, use-list/CFG
 work, cleanup, target fusions and final repair. Preserve nested timing semantics
 so inner passes are not counted twice.

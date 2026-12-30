@@ -76,7 +76,7 @@ def image_dir(name):
 
 
 def cross(image):
-    return str(image / "libs/tinycc/bin/armv8m-tcc")
+    return str(image / "apps/yascc/bin/armv8m-yasc")
 
 
 def state_path(image):
@@ -304,7 +304,7 @@ def cmd_run(args):
 def functions_of(exe):
     """(offset, size, name) of every function, from the image's -g debug blob."""
     elf = Path(exe).with_suffix(".debug.elf")
-    subprocess.run([sys.executable, str(REPO / "libs/tinycc/scripts/yaff_debug_to_elf.py"), str(exe), str(elf)],
+    subprocess.run([sys.executable, str(REPO / "apps/yascc/scripts/yaff_debug_to_elf.py"), str(exe), str(elf)],
                    check=True, capture_output=True)
     nm = subprocess.run(["arm-none-eabi-nm", "-S", "--defined-only", str(elf)], capture_output=True,
                         text=True).stdout

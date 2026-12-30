@@ -12,12 +12,12 @@ pub fn build(b: *std.Build) !void {
     // host -- the loader's `usize` is the device's address width.
     const prelink_target = b.resolveTargetQuery(.{ .cpu_arch = .x86, .os_tag = .linux });
     const prelink_yaff = b.addTranslateC(.{
-        .root_source_file = b.path("../libs/tinycc/source/obj/tccyaff.h"),
+        .root_source_file = b.path("../apps/yascc/source/obj/tccyaff.h"),
         .target = freestandingHeaderTarget(b, prelink_target),
         .optimize = .ReleaseSafe,
         .link_libc = false,
     });
-    prelink_yaff.addIncludePath(b.path("../libs/tinycc/source/obj"));
+    prelink_yaff.addIncludePath(b.path("../apps/yascc/source/obj"));
     const prelink_yasld = b.createModule(.{
         .target = prelink_target,
         .optimize = .ReleaseSafe,
@@ -80,12 +80,12 @@ pub fn build(b: *std.Build) !void {
             yasld.addAssemblyFile(b.path(b.fmt("source/arch/{s}/call.S", .{cpu_arch})));
             yasld.addAssemblyFile(b.path(b.fmt("source/arch/{s}/indirect_call_thunk.S", .{cpu_arch})));
             const tccyaff_headers = b.addTranslateC(.{
-                .root_source_file = b.path("../libs/tinycc/source/obj/tccyaff.h"),
+                .root_source_file = b.path("../apps/yascc/source/obj/tccyaff.h"),
                 .target = freestandingHeaderTarget(b, target),
                 .optimize = optimize,
                 .link_libc = false,
             });
-            tccyaff_headers.addIncludePath(b.path("../libs/tinycc/source/obj"));
+            tccyaff_headers.addIncludePath(b.path("../apps/yascc/source/obj"));
             yasld.addImport("tccyaff_headers", tccyaff_headers.createModule());
             yasld.addOptions("yasld_options", options);
         }

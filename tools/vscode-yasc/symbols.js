@@ -1,5 +1,5 @@
 // Where yasc declares its names: tcc's -fdump-decls output (docs/yasc_editor.md
-// in libs/tinycc), parsed.  The C/C++ extension reads plain C, so a declaration
+// in apps/yascc), parsed.  The C/C++ extension reads plain C, so a declaration
 // yasc wrote is not in what it knows, and Ctrl+click has nothing to answer with
 // -- the compiler that read yasc answers instead.
 'use strict';

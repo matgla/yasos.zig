@@ -56,7 +56,7 @@ ROOTFS_KEY=$(rootfs_key)
 # Root filesystem first, kernel second -- the same order as
 # scripts/run_qemu_smoke.sh. The kernel is compiled by the cross tcc by default
 # (build.zig -Dkernel_cc=tcc), and build_rootfs.sh is what builds that cross
-# (libs/tinycc/bin/armv8m-tcc), so a kernel build before it fails at configure
+# (apps/yascc/bin/armv8m-yasc), so a kernel build before it fails at configure
 # time on a fresh checkout with MissingCrossTcc. The kernel also .incbin's
 # rootfs.img on the QEMU boards, so building it first only produced a kernel
 # the rootfs step then had to rebuild anyway. --no-kernel: the kernel is built

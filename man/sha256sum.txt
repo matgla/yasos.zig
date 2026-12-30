@@ -12,7 +12,7 @@ DESCRIPTION
        it. One FILE; no stdin, no -c.
 
 EXAMPLES
-       sha256sum /bin/tcc
+       sha256sum /bin/yasc
 
 SEE ALSO
        cmp(1)

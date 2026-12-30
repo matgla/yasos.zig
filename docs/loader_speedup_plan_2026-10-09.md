@@ -7,7 +7,7 @@ integration limitations are recorded in §6. The F-items remain in
 
 The parent's L3 format-change proposal is superseded here: YAFF already
 carries the relocation and symbol-table offsets, and the writer in
-[`tccyaff.c`](../libs/tinycc/source/obj/tccyaff.c) populates them. **No YAFF
+[`tccyaff.c`](../apps/yascc/source/obj/tccyaff.c) populates them. **No YAFF
 format change is needed.** Per-image parser caching and bulk thunk-code
 generation remain separate follow-ups, outside these four changes.
 

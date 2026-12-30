@@ -44,7 +44,7 @@ image -- copy `sdcard/var/lib/zig` (in the build tree and in a release package)
 to `/var/lib/zig` on the card.
 
 After configuration build the root filesystem image first. It also builds the
-cross compiler (`libs/tinycc/bin/armv8m-tcc`) the kernel is compiled with, and
+cross compiler (`apps/yascc/bin/armv8m-yasc`) the kernel is compiled with, and
 then rebuilds the kernel with the fresh image embedded:
 
 ```

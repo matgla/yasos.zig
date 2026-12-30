@@ -1,7 +1,7 @@
 # yasc for VSCode
 
 Highlights tinycc's **yasc** dialect of C in ordinary `.c`/`.h` files
-(the tutorial: `libs/tinycc/examples/yasc/README.md`):
+(the tutorial: `apps/yascc/examples/yasc/README.md`):
 
 - ownership: `owned`, `view`, `maybe` (after a `*`, and in a parameter
   array's brackets: `char *view argv[owned]`), `in`, `inout`, `out`, `drop`
@@ -95,7 +95,7 @@ the language stays `c` and the C/C++ extension's IntelliSense keeps working.
 
 ## Formatting
 
-`tcc -format` (tinycc `docs/tcc_format.md`) lays out C and yasc the way
+`yasc -format` (tinycc `docs/tcc_format.md`) lays out C and yasc the way
 clang-format's LLVM style does, for the words clang-format cannot read
 (`* borrows(s) maybe`, slices, `cast<>`, `catch |e|`, `@min`). The extension
 uses it for a `.c`/`.h` file that has a **`.tcc-format`** in its directory or
@@ -104,7 +104,7 @@ above -- the opt-in: C files elsewhere keep whatever formats them now.
 - **On save** (`yasc.format.onSave`, not after an auto-save delay), without
   making tcc VSCode's default formatter for other C files. With tcc as the
   default formatter and `editor.formatOnSave` on, VSCode does it instead.
-- **Format Document** for every C file: `tcc -format` under a `.tcc-format`,
+- **Format Document** for every C file: `yasc -format` under a `.tcc-format`,
   `clang-format` (`yasc.format.clangFormat`, finding the file's
   `.clang-format`) elsewhere -- each run directly on the buffer, a few
   milliseconds. The C/C++ extension's own Format Document goes through its
@@ -126,7 +126,7 @@ yasc as errors (`invalid storage class for a parameter` at `*?view`).
 The extension fixes that in two parts:
 
 - **tcc's diagnostics** (source `tcc`): each yasc `.c` file goes through
-  `libs/tinycc/bin/armv8m-tcc -fsyntax-only -fmax-errors=0` exactly as
+  `apps/yascc/bin/armv8m-yasc -fsyntax-only -fmax-errors=0` exactly as
   `scripts/safe_mode_ratchet.py` runs it (the safe default: yasc, `-Wall`,
   `-Wlifetime`; `-I` the file's directory, the counted directory and its
   `include/`, plus the directory's `flags`), on open, on save and while typing
@@ -136,7 +136,7 @@ The extension fixes that in two parts:
   at the `#include` that leads to it. A yasc header is checked alone the
   same way (the `sys/yasc/*.h` fragments compile alone).
 - **IntelliSense for yasc files**: a configuration provider for the C/C++
-  extension gives yasc files tcc's include paths (`armv8m-tcc -vv`: the
+  extension gives yasc files tcc's include paths (`armv8m-yasc -vv`: the
   rootfs headers) and macros (`-dM`, without `__YASC__`, so headers show their
   plain C declarations) and forces `intellisense/yasc_intellisense.h`, which
   erases the yasc words a macro can (`owned`, `view`, `maybe`,
@@ -153,11 +153,11 @@ The extension fixes that in two parts:
   host headers, which kept its server busy for many minutes on this
   repository while completion and go to definition waited. Keep large
   copies of foreign trees out with `C_Cpp.files.exclude` (newlib under
-  `libs/tinycc/tests/ir_tests/qemu/*/libs`, Python venvs, `sdcard`,
+  `apps/yascc/tests/ir_tests/qemu/*/libs`, Python venvs, `sdcard`,
   `rootfs/usr/share`).
 - **Definitions inside yasc**: what that tag parser cannot see is what yasc's
-  own syntax hides from it, so the extension asks tcc instead: `tcc -fsyntax-only
-  -fdump-decls` (`libs/tinycc/docs/yasc_editor.md`) prints every name a file
+  own syntax hides from it, so the extension asks tcc instead: `yasc -fsyntax-only
+  -fdump-decls` (`apps/yascc/docs/yasc_editor.md`) prints every name a file
   declares as `file:line:col:kind:name`, and that is what answers Ctrl+click and
   the outline of a yasc file. A file is compiled this way only when something
   asks about a name it writes, and the answer is kept until the file changes;
@@ -179,7 +179,7 @@ The extension fixes that in two parts:
 
 Yasc files: the directories in `scripts/safe_mode_ratchet.json`
 (`yasc.ratchetConfig`), the globs in `yasc.files` (default
-`libs/tinycc/examples/yasc/**`) and any `.c` file with `#pragma yasc`.
+`apps/yascc/examples/yasc/**`) and any `.c` file with `#pragma yasc`.
 Settings: `yasc.compiler`, `yasc.extraArgs`, `yasc.diagnostics.enable`,
 `yasc.diagnostics.onType`, `yasc.diagnostics.delay`,
 `yasc.intellisense.enable`, `yasc.intellisense.hideErrors`,
@@ -187,8 +187,8 @@ Settings: `yasc.compiler`, `yasc.extraArgs`, `yasc.diagnostics.enable`,
 IntelliSense's C23 mode calls a self-referencing struct a redeclaration);
 command `yasc: Check this file with tcc`;
 log in the `yasc` output channel. The cross has to exist: with `yasc.compiler`
-empty (the default) the check uses the newer of `libs/tinycc/bin/armv8m-tcc`
-(`./build_rootfs.sh`) and `libs/tinycc/armv8m-tcc` (`make -C libs/tinycc
+empty (the default) the check uses the newer of `apps/yascc/bin/armv8m-yasc`
+(`./build_rootfs.sh`) and `apps/yascc/armv8m-yasc` (`make -C apps/yascc
 cross`) that runs on this machine, so a tcc fix shows after either build.
 
 ```bash

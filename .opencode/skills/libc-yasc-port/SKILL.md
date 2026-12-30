@@ -18,10 +18,10 @@ The user combines branches in another session.
 
 ## 1. Read before writing anything
 
-- `libs/tinycc/docs/yasc_cheatsheet.md`: the whole dialect on one page. Read
+- `apps/yascc/docs/yasc_cheatsheet.md`: the whole dialect on one page. Read
   it all. The pointer rules (what a plain `*` means on a parameter, a local,
   a member or a global) are the part people get wrong.
-- `libs/tinycc/docs/yasc_casts.md` (casts), `yasc_c_api.md` (`c_api(T)`),
+- `apps/yascc/docs/yasc_casts.md` (casts), `yasc_c_api.md` (`c_api(T)`),
   `yasc_c_headers.md` (how the C headers are generated).
 - Already-ported files to copy patterns from (`YASC_SRCS` in
   `libs/libc/Makefile` lists them all):
@@ -41,10 +41,10 @@ The user combines branches in another session.
   `tre_mem.c`, `regerror.c`, `internal/tre.h`) keep their upstream form.
 - Find the file's public header. If `include/yasc/X.h` exists, it is the
   **source**, and `include/X.h` is generated from it. Never hand-edit a file
-  that starts with `/* Written by \`tcc -yasc-c-header\``.
-- Make sure the cross is current: `libs/tinycc/bin/armv8m-tcc -v`. If tinycc
+  that starts with `/* Written by \`yasc -yasc-c-header\``.
+- Make sure the cross is current: `apps/yascc/bin/armv8m-yasc -v`. If tinycc
   changed since it was built, rebuild it with `./build_rootfs.sh -o rootfs.img`
-  (first remove `libs/tinycc/.yasos-build/cross.stamp`). **Never** build the
+  (first remove `apps/yascc/.yasos-build/cross.stamp`). **Never** build the
   cross with a plain `make`.
 
 ## 3. The header first
@@ -123,7 +123,7 @@ with another yasc contract".
 Check one file (run from `libs/libc`, with the flags `make` uses):
 
 ```bash
-../tinycc/bin/armv8m-tcc -fsyntax-only -Wall -Werror -Wno-nonnull-compare \
+../tinycc/bin/armv8m-yasc -fsyntax-only -Wall -Werror -Wno-nonnull-compare \
   -Ilibs -nostdlib -nostdinc -Iinclude -I../../source/sys/include \
   -I../tinycc/include -U_FORTIFY_SOURCE -D__YL_LIBC_SOURCE \
   -DYASLIBC_ARM_SVC_TRIGGER X.c
@@ -143,7 +143,7 @@ It must be clean. Warnings count, because `-Werror` is on. Then:
   `grep -rl '<X.h>' apps libs/libc source --include=*.c` and check that they
   still compile. The C side is checked by `scripts/safe_mode_ratchet.py`
   (counts may only go down; run it with `python3`).
-- **Layout:** `libs/tinycc/bin/armv8m-tcc -format -i X.c include/yasc/X.h`
+- **Layout:** `apps/yascc/bin/armv8m-yasc -format -i X.c include/yasc/X.h`
   (libc has a `.tcc-format`).
 
 ## 6. When the checker seems wrong
@@ -153,7 +153,7 @@ word on the wrong level. C reads a declarator from the name outwards, so
 `struct mset *?owned(munmap) *n` owns the *inner* pointer, not `n`. If it
 really is a false positive or a checker gap, **do not** work around it with
 `unsafe` or a code contortion. Stop and show the user the repro and the exact
-message. A checker fix goes in `libs/tinycc` (with a regression test), not in
+message. A checker fix goes in `apps/yascc` (with a regression test), not in
 libc.
 
 ## Pitfalls seen in earlier ports

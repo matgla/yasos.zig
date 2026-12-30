@@ -25,7 +25,7 @@ not.
   selfhost_profile.py identity IMAGE_A IMAGE_B      do two images' crosses produce the same objects?
 
 allocs needs an image whose native tcc declares its allocations, and the knobs
-(--env TCC_TIER=N, TCC_ARENA_KB=N, TCC_POOLMAP=1) come with it; libs/tinycc/source/driver/libtcc.c
+(--env TCC_TIER=N, TCC_ARENA_KB=N, TCC_POOLMAP=1) come with it; apps/yascc/source/driver/libtcc.c
 says what they do:
 
   TCC_NATIVE_EXTRA_CFLAGS=-DTCC_ALLOC_PROFILE scripts/board_model.py image prof
@@ -134,7 +134,7 @@ def cmd_run(args):
     stamp_run(out, image)
     fast = fast_ranges(image, args.fast, out) if getattr(args, "fast", None) else None
     unit_extra = getattr(args, "unit_extra", None)
-    py = next((r / "libs/tinycc/venv/bin/python3" for r in bm.HELPER_ROOTS if (r / "libs/tinycc/venv/bin/python3").exists()),
+    py = next((r / "apps/yascc/venv/bin/python3" for r in bm.HELPER_ROOTS if (r / "apps/yascc/venv/bin/python3").exists()),
               Path(sys.executable))
     prefix = " ".join(args.env)
     opt = getattr(args, "opt", None)
@@ -162,7 +162,7 @@ def cmd_run(args):
             path.write_text(text)
         env = bm.qemu_env(image, f"{extra} -d plugin -D {log}")
         env["YASOS_QEMU_EXTRA_ARGS"] = bm.AN524_ARGS + " " + env.pop("YASOS_QEMU_EXTRA_ARGS_APPEND")
-        cmd = (f"cd /mnt && cat /proc/mempeak >/dev/null; ulimit -s {args.ulimit} && {prefix} tcc -ccompat {rsp} -bench -o /tmp/o.o -c {source}; "
+        cmd = (f"cd /mnt && cat /proc/mempeak >/dev/null; ulimit -s {args.ulimit} && {prefix} yasc -ccompat {rsp} -bench -o /tmp/o.o -c {source}; "
                "echo RC=$?; sha256sum /tmp/o.o; cat /proc/mempeak")
         # The real build runs under shells, which hold memory the whole time.
         for depth in range(args.nest):
@@ -234,15 +234,15 @@ def relinked(image):
     d = image / "selfhost_profile"
     d.mkdir(exist_ok=True)
     log = (image / "board_model_rootfs.log").read_text(errors="replace").splitlines()
-    tcc_lines = [l for l in log if l.startswith("armv8m-tcc -o armv8m-tcc armv8m-source/driver/tcc.o")]
-    libc_lines = [l for l in log if l.startswith("armv8m-tcc ") and "-o build/libc.so.elf" in l]
-    cross = image / "libs/tinycc/bin/armv8m-tcc"
+    tcc_lines = [l for l in log if l.startswith("armv8m-yasc -o armv8m-yasc armv8m-source/driver/tcc.o")]
+    libc_lines = [l for l in log if l.startswith("armv8m-yasc ") and "-o build/libc.so.elf" in l]
+    cross = image / "apps/yascc/bin/armv8m-yasc"
     if not (d / "tcc.elf").exists():
-        line = tcc_lines[-1].replace("armv8m-tcc -o armv8m-tcc ", f"{cross} -ccompat -g -Wl,-oformat=elf32-littlearm -o {d}/tcc.elf ", 1)
-        subprocess.run(line, shell=True, cwd=image / "libs/tinycc", check=True, capture_output=True,
+        line = tcc_lines[-1].replace("armv8m-yasc -o armv8m-yasc ", f"{cross} -ccompat -g -Wl,-oformat=elf32-littlearm -o {d}/tcc.elf ", 1)
+        subprocess.run(line, shell=True, cwd=image / "apps/yascc", check=True, capture_output=True,
                        env={**os.environ, "PATH": f"{cross.parent}:{os.environ['PATH']}"})
     if not (d / "libc.elf").exists():
-        line = libc_lines[-1].replace("armv8m-tcc ", f"{cross} -ccompat -g ", 1).replace("-o build/libc.so.elf", f"-o {d}/libc.elf")
+        line = libc_lines[-1].replace("armv8m-yasc ", f"{cross} -ccompat -g ", 1).replace("-o build/libc.so.elf", f"-o {d}/libc.elf")
         subprocess.run(line, shell=True, cwd=image / "libs/libc", check=True, capture_output=True)
     return d / "tcc.elf", d / "libc.elf"
 
@@ -312,7 +312,7 @@ class CodeMap:
         tcc_sym, libc_sym = relinked(image)
         data = (image / "rootfs.img").read_bytes()
         self.mods = []
-        for name, stripped, sym in (("tcc", image / "libs/tinycc/bin/armv8m-tcc.elf", tcc_sym),
+        for name, stripped, sym in (("tcc", image / "apps/yascc/bin/armv8m-yasc.elf", tcc_sym),
                                     ("libc", image / "libs/libc/build/libc.so.elf", libc_sym)):
             a, o, n = text_of(stripped)
             pos = data.find(stripped.read_bytes()[o + 64:o + 576])
@@ -321,7 +321,7 @@ class CodeMap:
             self.mods.append((name, 0x60000000 + pos - 64 - a, n, *symbols(sym)))
         self.kernel = image / "zig-out/bin/yasos_kernel"
         self.kA, self.kN = symbols(self.kernel)
-        blocks = [(self.mods[0], hot_block(image / "rootfs/usr/bin/tcc", tcc_sym)),
+        blocks = [(self.mods[0], hot_block(image / "rootfs/usr/bin/yasc", tcc_sym)),
                   (self.mods[1], hot_block(image / "rootfs/usr/lib/libc.so", libc_sym))]
         self.blocks = [(m, hot) for m, hot in blocks if hot]
 
@@ -481,7 +481,7 @@ def cmd_ab(args):
 
 def cmd_hotlist(args):
     """The list for one module, from a run on an image without one: fetch stall per byte.
-    tcc: libs/tinycc/source/driver/hot_functions.txt, libc: libs/libc/hot_functions.txt, kernel:
+    tcc: apps/yascc/source/driver/hot_functions.txt, libc: libs/libc/hot_functions.txt, kernel:
     source/kernel/hot_functions.txt.  In tcc and libc only a function in a section of its own
     can move; libtcc1's local labels cannot."""
     image = bm.image_dir(args.image)
@@ -492,7 +492,7 @@ def cmd_hotlist(args):
         base, n = 0, 1 << 32
         movable = {x for x in N if x not in KERNEL_NOT_HOT and not x.startswith(("L..", "."))}
     else:
-        stripped, sym, objects = ((image / "libs/tinycc/bin/armv8m-tcc.elf", tcc_sym, image / "libs/tinycc/armv8m-source")
+        stripped, sym, objects = ((image / "apps/yascc/bin/armv8m-yasc.elf", tcc_sym, image / "apps/yascc/armv8m-source")
                                   if args.module == "tcc" else
                                   (image / "libs/libc/build/libc.so.elf", libc_sym, image / "libs/libc/build"))
         a, o, n = text_of(stripped)
@@ -612,7 +612,7 @@ def cmd_identity(args):
             # tcc embeds the output's basename: same name, different directory
             (tmp / tag).mkdir(exist_ok=True)
             o = tmp / tag / f"{unit}.o"
-            r = subprocess.run([str(image / "libs/tinycc/bin/armv8m-tcc"), "-ccompat", *flags, "-c", "-o", str(o), source], cwd=src,
+            r = subprocess.run([str(image / "apps/yascc/bin/armv8m-yasc"), "-ccompat", *flags, "-c", "-o", str(o), source], cwd=src,
                                capture_output=True, text=True)
             objs.append((r.returncode, o.read_bytes() if o.exists() else b"", r.stderr[:200]))
         return unit, objs

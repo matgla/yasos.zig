@@ -31,7 +31,7 @@ def test_integer_hash_avoids_general_hash_and_state_copies(tmp_path, zig_opt):
     ])
     zig_lib = re.search(r'\.lib_dir = "([^"]+)"', run(["zig", "env"]))[1]
     run([
-        str(ROOT / "libs/tinycc/bin/armv8m-tcc"), "-O2", "-fno-pic", "-mno-sb-relative-got",
+        str(ROOT / "apps/yascc/bin/armv8m-yasc"), "-O2", "-fno-pic", "-mno-sb-relative-got",
         "-ffunction-sections", f"-I{zig_lib}", "-c", str(c_file), "-o", str(obj),
     ])
     disassembly = run(["arm-none-eabi-objdump", "-dr", str(obj)])

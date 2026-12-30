@@ -146,7 +146,7 @@ def _run_silence_timeout(session, testcase):
 RERUN_SETTLE_TIMEOUT = float(os.environ.get("YASOS_SMOKE_RERUN_SETTLE_TIMEOUT", "60"))
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-TINYCC_TESTS_ROOT = REPO_ROOT / "libs" / "tinycc" / "tests"
+TINYCC_TESTS_ROOT = REPO_ROOT / "apps" / "yascc" / "tests"
 GCC_TESTS_DIR = TINYCC_TESTS_ROOT / "gcctestsuite"
 
 ENABLE_GCC_TORTURE_SMOKE = os.environ.get("YASOS_SMOKE_ENABLE_GCC_TORTURE", "").strip().lower() in {
@@ -272,7 +272,7 @@ NATIVE_TARGET_SKIP_TESTS = {
     # calls, which is a real cost to pay for two conformance vectors.  The
     # sibling defect that WAS worth fixing -- the DCP flushing subnormal results
     # in double->float -- is handled in software; see
-    # libs/tinycc/lib/fp/arm/rp2350/d2f_subnormal.c.
+    # apps/yascc/lib/fp/arm/rp2350/d2f_subnormal.c.
     "20190901-1": "RP2350 DCP compare flushes subnormals: a subnormal double reads == 0.0",
     "ieee/cdivchkd": "RP2350 DCP compare flushes subnormals; vectors are full of subnormal doubles",
     # ---- privileged peripherals ----
@@ -991,7 +991,7 @@ IR_MULTI_FILE_SOURCES = {
 }
 
 
-ir_tests_path = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../libs/tinycc/tests/ir_tests"))
+ir_tests_path = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../apps/yascc/tests/ir_tests"))
 
 
 def _host_suite_lists():
@@ -2579,7 +2579,7 @@ def compile_testcase(testcase, session, timing=None, current_item_id=None, temp_
         session.write_command(
             f"{stack_raise}"
             f"{os.environ.get('YASOS_TCC_ENV_PREFIX', '')}"
-            f"tcc -ccompat {bench_flag}{compile_mode_flag}{extra_cflags}{compile_args} -o {shlex.quote(output_binary)}; "
+            f"yasc -ccompat {bench_flag}{compile_mode_flag}{extra_cflags}{compile_args} -o {shlex.quote(output_binary)}; "
             f"compile_status=$?; "
             f"{stack_restore}"
             f"if [ $compile_status -eq 0 ] && [ ! -e {shlex.quote(output_binary)} ]; then compile_status=254; fi; "
@@ -2830,8 +2830,8 @@ def compile_testcase(testcase, session, timing=None, current_item_id=None, temp_
                 )
                 session.wait_for_prompt_except_logs()
 
-path = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../libs/tinycc/tests/tests2"))
-gcc_testsuite_path = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../libs/tinycc/tests/gcctestsuite"))
+path = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../apps/yascc/tests/tests2"))
+gcc_testsuite_path = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../apps/yascc/tests/gcctestsuite"))
 gcc_compile_path = os.path.join(gcc_testsuite_path, "gcc-testsuite/gcc/testsuite/gcc.c-torture/compile")
 gcc_execute_path = os.path.join(gcc_testsuite_path, "gcc-testsuite/gcc/testsuite/gcc.c-torture/execute")
 
@@ -3133,13 +3133,13 @@ if not ENABLE_GCC_TORTURE_SMOKE:
 if ENABLE_GCC_TORTURE_SMOKE and not GCC_TORTURE_PATH.exists():
     @pytest.mark.gcc_torture
     @pytest.mark.gcc_compile
-    @pytest.mark.skip(reason="GCC torture tests not found under libs/tinycc/tests/gcctestsuite")
+    @pytest.mark.skip(reason="GCC torture tests not found under apps/yascc/tests/gcctestsuite")
     def test_run_gcc_compile_torture_suite_missing():
         pass
 
 
     @pytest.mark.gcc_torture
     @pytest.mark.gcc_execute
-    @pytest.mark.skip(reason="GCC torture tests not found under libs/tinycc/tests/gcctestsuite")
+    @pytest.mark.skip(reason="GCC torture tests not found under apps/yascc/tests/gcctestsuite")
     def test_run_gcc_execute_torture_suite_missing():
         pass

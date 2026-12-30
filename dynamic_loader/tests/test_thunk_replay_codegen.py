@@ -31,7 +31,7 @@ def test_thunk_replay_avoids_runtime_division_and_copy_calls(tmp_path, zig_opt):
         f"-Mtemplate={ROOT / 'dynamic_loader/source/template.zig'}",
     ])
     zig_lib = re.search(r'\.lib_dir = "([^"]+)"', run(["zig", "env"]))[1]
-    tcc = str(ROOT / "libs/tinycc/bin/armv8m-tcc")
+    tcc = str(ROOT / "apps/yascc/bin/armv8m-yasc")
     run([
         tcc, "-O2", "-fno-pic", "-mno-sb-relative-got", "-ffunction-sections",
         f"-I{zig_lib}", "-c", str(c_file), "-o", str(obj),

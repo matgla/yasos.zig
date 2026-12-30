@@ -16,7 +16,7 @@
 #   sh run.sh [TCC] [OUT]          (2026-09-04: tcc 684,000 vs gcc 494,000 = 1.38x)
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
-TCC=${1:-/home/mateusz/repos/tcc-dadd/armv8m-tcc}
+TCC=${1:-/home/mateusz/repos/tcc-dadd/armv8m-yasc}
 OUT=${2:-$HERE/build}
 TROOT=$(cd "$(dirname "$TCC")" && pwd)
 SHA=$TROOT/tests/benchmarks/mibench/security/sha

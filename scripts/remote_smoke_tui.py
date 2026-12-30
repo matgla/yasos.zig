@@ -47,7 +47,7 @@ _ROOTFS_SOURCE_DIRS = [
     "libs/pthread",
     "libs/yasos_curses",
     "libs/termcap",
-    "libs/tinycc",
+    "apps/yascc",
     "apps/coreutils",
     "apps/cowsay",
     "apps/ascii_animations",
@@ -317,7 +317,7 @@ OPTIMIZE_OPTIONS = ["ReleaseFast", "ReleaseSafe", "Debug", "ReleaseSmall"]
 # Kernel compiler (-Dkernel_cc): Zig's LLVM backend, or the C backend + tinycc.
 KERNEL_CC_OPTIONS = ["tcc", "llvm"]
 
-# tcc -O levels the smoke suites can be run at. The suites iterate whatever is
+# yasc -O levels the smoke suites can be run at. The suites iterate whatever is
 # selected (tests2, ir_tests and gcc-torture all read
 # YASOS_SMOKE_TCC_OPT_LEVELS), so a selection of several is a full matrix run,
 # not just a different flag on one pass.
@@ -994,7 +994,7 @@ def load_yasld_elf_map() -> dict[str, str]:
 def debug_sync_paths() -> list[str]:
     paths = ["scripts/yasld_gdb.py", KERNEL_ARTIFACT.relative_to(REPO_ROOT).as_posix()]
     # Include any GDB script files (e.g. gdb_debug_plan.gdb)
-    for gdb_file in (REPO_ROOT / "libs" / "tinycc").glob("*.gdb"):
+    for gdb_file in (REPO_ROOT / "apps" / "yascc").glob("*.gdb"):
         paths.append(gdb_file.relative_to(REPO_ROOT).as_posix())
     # Include ad-hoc python/gdb debug scripts kept under scripts/.
     for script_name in ("catch_r9_zero.py", "probe_svc_sp.py", "catch_pc0.py", "catch_malloc_r9.py", "catch_sp_zero.py"):
@@ -1099,7 +1099,7 @@ def ensure_gcc_torture_submodule(config: dict[str, Any]) -> None:
     the c-torture tree is missing (submodule never initialized)."""
     if not bool(config.get("with_gcc_torture", False)):
         return
-    tinycc_dir = REPO_ROOT / "libs" / "tinycc"
+    tinycc_dir = REPO_ROOT / "apps" / "yascc"
     torture_dir = (
         tinycc_dir / "tests" / "gcctestsuite" / "gcc-testsuite" / "gcc" / "testsuite" / "gcc.c-torture"
     )
@@ -1133,10 +1133,10 @@ def smoke_sync_paths(config: dict[str, Any]) -> list[str]:
         paths.add(candidate.relative_to(REPO_ROOT).as_posix())
 
     add_path("tests/smoke")
-    add_path("libs/tinycc/tests/tests2")
-    add_path("libs/tinycc/tests/ir_tests")
+    add_path("apps/yascc/tests/tests2")
+    add_path("apps/yascc/tests/ir_tests")
     if bool(config.get("with_gcc_torture", False)):
-        add_path("libs/tinycc/tests/gcctestsuite")
+        add_path("apps/yascc/tests/gcctestsuite")
     pytest_args = shlex.split(str(config["pytest_args"]).strip() or "tests/smoke")
     for arg in pytest_args:
         if arg.startswith("-"):
@@ -4032,8 +4032,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--log-stream-after", type=float, default=None, metavar="SECONDS", help=f"Start streaming the in-flight test's target log once it has been running this long (default {LOG_STREAM_AFTER_SECONDS:g}s). The log is rsynced from the remote host while the test runs, so a stuck test's serial transcript is visible before it times out. 0 disables streaming and only reports newly fetched log files.")
     parser.add_argument("--keep-runs", type=int, default=None, metavar="N", help=f"How many numbered run directories to keep on the remote host (default {DEFAULT_CONFIG['keep_runs']}; 0 keeps all). Every run writes its logs and its timing/profile report to logs/<N>/, so two runs can be compared afterwards; the local mirror under .cache/remote_smoke_logs is never pruned.")
     parser.add_argument("--rerun-failed", action="store_true", help="Run only tests that failed in the previous remote pytest run by passing --lf to pytest. If no last-failed cache exists on the remote host, runs no tests instead of the full suite.")
-    parser.add_argument("--with-gcc-torture", dest="with_gcc_torture", action="store_true", default=None, help="Enable GCC torture smoke tests for this run. Also syncs libs/tinycc/tests/gcctestsuite and exports YASOS_SMOKE_ENABLE_GCC_TORTURE=1 remotely.")
-    parser.add_argument("-O", "--smoke-tcc-opt-levels", "--smoke-tcc-opt-level", dest="smoke_tcc_opt_level", action=SmokeTccOptLevelsAction, type=smoke_tcc_opt_levels_argument, metavar="LEVELS", help=f"tcc -O levels the smoke suites run at, for this run only (default: the cached 'Smoke TCC opt lvls' field, '{SMOKE_TCC_ALL_OPT_LEVELS}' out of the box, i.e. every suite -- tests2, ir_tests and gcc-torture -- runs once per level). Spelled like the compiler's: -O0, -O1, -O2; repeating it adds levels, so -O0 -O2 runs both. Pass one level for a focused, roughly 3x shorter run. The long form takes any subset: --smoke-tcc-opt-levels -O1, --smoke-tcc-opt-levels '-O0 -O2', --smoke-tcc-opt-levels all.")
+    parser.add_argument("--with-gcc-torture", dest="with_gcc_torture", action="store_true", default=None, help="Enable GCC torture smoke tests for this run. Also syncs apps/yascc/tests/gcctestsuite and exports YASOS_SMOKE_ENABLE_GCC_TORTURE=1 remotely.")
+    parser.add_argument("-O", "--smoke-tcc-opt-levels", "--smoke-tcc-opt-level", dest="smoke_tcc_opt_level", action=SmokeTccOptLevelsAction, type=smoke_tcc_opt_levels_argument, metavar="LEVELS", help=f"yasc -O levels the smoke suites run at, for this run only (default: the cached 'Smoke TCC opt lvls' field, '{SMOKE_TCC_ALL_OPT_LEVELS}' out of the box, i.e. every suite -- tests2, ir_tests and gcc-torture -- runs once per level). Spelled like the compiler's: -O0, -O1, -O2; repeating it adds levels, so -O0 -O2 runs both. Pass one level for a focused, roughly 3x shorter run. The long form takes any subset: --smoke-tcc-opt-levels -O1, --smoke-tcc-opt-levels '-O0 -O2', --smoke-tcc-opt-levels all.")
     parser.add_argument("--gcc-test-suite-only", action="store_true", help="Run only GCC torture tests. Implies --with-gcc-torture and filters pytest to -m gcc_torture.")
     parser.add_argument("--extra-tcc-cflags", help="Extra CFLAGS passed to every TCC compilation during smoke tests. Example: --extra-tcc-cflags='-O1'.")
     parser.add_argument("--tcc-env-prefix", help="Environment prefix put in front of every on-device tcc invocation, so one firmware can carry both arms of an A/B. Example: --tcc-env-prefix='TCC_KEEP_FWD_DRY=1 '.")

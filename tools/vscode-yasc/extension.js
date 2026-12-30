@@ -1,5 +1,5 @@
 // yasc in VSCode beyond highlighting:
-//  - diagnostics from tcc itself (`armv8m-tcc -fsyntax-only` on the buffer,
+//  - diagnostics from tcc itself (`armv8m-yasc -fsyntax-only` on the buffer,
 //    as scripts/safe_mode_ratchet.py runs it), source "tcc";
 //  - a configuration provider for the C/C++ extension: yasc files get tcc's
 //    include paths and macros and a forced header that erases the yasc words
@@ -9,7 +9,7 @@
 //    what a macro cannot erase (`@min`, slices, `catch`...) is not marked;
 //  - go to definition and the outline of a yasc file from tcc itself
 //    (`-fdump-decls`, symbols.js): what a plain-C engine drops, it answers;
-//  - formatting: `tcc -format` for files under a .tcc-format (Format
+//  - formatting: `yasc -format` for files under a .tcc-format (Format
 //    Document, and on save), clang-format for other C files (Format Document).
 'use strict';
 const vscode = require('vscode');
@@ -358,7 +358,7 @@ async function registerProvider(context) {
 // tcc reads a file as the editor holds it (stdin, with the `#line` header that
 // makes it name the file) and -fdump-decls prints what it declares: an answer
 // for Ctrl+click in the yasc the C/C++ extension's own parser drops
-// (docs/yasc_editor.md in libs/tinycc).
+// (docs/yasc_editor.md in apps/yascc).
 const KIND = {
   f: vscode.SymbolKind.Function, d: vscode.SymbolKind.Variable,
   v: vscode.SymbolKind.Variable, t: vscode.SymbolKind.Class,
@@ -573,7 +573,7 @@ function clangRuns(exe) {
   return clangFound.get(exe);
 }
 
-// How DOC is formatted: {exe, args, cwd, tcc} -- tcc -format under a
+// How DOC is formatted: {exe, args, cwd, tcc} -- yasc -format under a
 // .tcc-format, else clang-format (yasc.format.clangFormat, '' for none) --
 // or null.
 const YASC_SYNTAX = /\*\?|\*@\(|\[\?|\?(?:owned|view)\b|^\s*#\s*pragma\s+yasc\b/m;
@@ -758,7 +758,7 @@ async function activate(context) {
     clearTimeout(settle);
     settle = setTimeout(() => reset(false), 3000);
   };
-  const watcher = vscode.workspace.createFileSystemWatcher('**/{safe_mode_ratchet.json,armv8m-tcc}');
+  const watcher = vscode.workspace.createFileSystemWatcher('**/{safe_mode_ratchet.json,armv8m-yasc}');
   watcher.onDidChange(onWatched);
   watcher.onDidCreate(onWatched);
   watcher.onDidDelete(onWatched);

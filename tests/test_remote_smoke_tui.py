@@ -890,3 +890,102 @@ def test_upload_artifacts_checks_the_kernel_before_uploading(tmp_path, monkeypat
         remote_smoke_tui.upload_artifacts({})
     with pytest.raises(remote_smoke_tui.RunnerError):
         remote_smoke_tui.upload_kernel_artifact({})
+
+
+# The QSPI bus behind the QMI's direct mode: a flash in ::flash_mode (ok, xip, dead) and a
+# PSRAM (::psram: ok, selected -- its chip select floats low --, quad) that spoils the
+# flash's answers unless it is ok.
+_QSPI_MODEL = r"""
+proc echo {msg} { puts $msg }
+proc sleep {ms} {}
+set ::cs 0
+set ::sent {}
+set ::rx {}
+proc deselect {} {
+    if {[llength $::sent] == 0} { return }
+    set quad [expr {([lindex $::sent 0] >> 16) & 3}]
+    set bytes {}
+    foreach w $::sent { lappend bytes [expr {$w & 0xff}] }
+    if {$::cs == 4 && $quad == 2 && [llength $bytes] == 4 && $::flash_mode eq "xip"} {
+        set ::flash_mode ok
+    }
+    if {$::cs == 8} {
+        puts "PSRAM $quad $bytes"
+        if {$quad == 2 && $bytes eq "245" && $::psram eq "quad"} { set ::psram ok }
+    }
+    set ::sent {}
+}
+proc mww {addr value} {
+    if {$addr == 0x400d0000} {
+        set cs [expr {$value & 12}]
+        if {$cs != $::cs} { deselect; set ::cs $cs }
+    } elseif {$addr == 0x400d0004} {
+        lappend ::sent $value
+        if {($value >> 20) & 1} { return }
+        set n [expr {[llength $::sent] - 1}]
+        set reply 0xff
+        if {$::cs == 4 && $::flash_mode eq "ok" && $::psram eq "ok" && [lindex $::sent 0] == 0x9f} {
+            set reply [lindex {0xff 0xef 0x40 0x18} $n]
+        }
+        lappend ::rx $reply
+    } elseif {($addr & 0xffff8000) in {1073905664 1073971200}} {  ;# IO_BANK0, PADS_BANK0
+        puts [format "PIN 0x%08x 0x%x" $addr $value]
+        if {$::psram eq "selected"} { set ::psram ok }
+    }
+}
+proc read_memory {addr width count} {
+    if {$addr == 0x400d0000} { return [expr {0x800 | ([llength $::rx] ? 0 : 0x10000)}] }
+    if {$addr == 0x400d0008} {
+        set v [lindex $::rx 0]
+        set ::rx [lrange $::rx 1 end]
+        return $v
+    }
+    return 0xffffffff
+}
+"""
+
+
+def _run_qspi_recover(tmp_path, flash_mode: str, psram: str, **env: str) -> str:
+    shell = shutil.which("jimsh") or shutil.which("tclsh")
+    if shell is None:
+        pytest.skip("needs jimsh or tclsh")
+    script = tmp_path / "run.tcl"
+    script.write_text(f"source {{{FLASH_TCL}}}\n" + _QSPI_MODEL
+                      + f"set ::flash_mode {flash_mode}\nset ::psram {psram}\nyasos_qspi_recover\n")
+    base = {k: v for k, v in os.environ.items() if k not in ("YASOS_BOARD_TYPE", "YASOS_PSRAM_CS")}
+    return subprocess.run([shell, str(script)], check=True, capture_output=True, text=True,
+                          env={**base, **env}).stdout
+
+
+PICO_PLUS2 = {"YASOS_BOARD_TYPE": "pimoroni_pico_plus2_and_vga"}
+
+
+def test_qspi_recover_leaves_a_flash_that_answers_alone(tmp_path):
+    assert _run_qspi_recover(tmp_path, "ok", "ok", **PICO_PLUS2) == ""
+
+
+@pytest.mark.parametrize("flash_mode, psram, step", [
+    ("xip", "ok", "flash reset"),
+    ("ok", "selected", "PSRAM deselected"),
+    ("xip", "quad", "PSRAM reset"),
+])
+def test_qspi_recover_names_the_step_that_helped(tmp_path, flash_mode, psram, step):
+    out = _run_qspi_recover(tmp_path, flash_mode, psram, **PICO_PLUS2)
+    assert f"answers again after: {step} (id 0x1840ef)" in out
+    assert "power cycle" not in out
+    if step == "flash reset":
+        assert "PIN" not in out and "PSRAM" not in out
+    else:  # GPIO47: pad, then the XIP_CS1 function
+        assert re.findall(r"^PIN .*$", out, re.MULTILINE) == ["PIN 0x400380c0 0x5a", "PIN 0x4002817c 0x9"]
+        assert "PSRAM 2 245" in out and out.count("PSRAM 0 153") == 1  # and it was reset, too
+
+
+def test_qspi_recover_says_when_only_a_power_cycle_is_left(tmp_path):
+    assert "needs a power cycle" in _run_qspi_recover(tmp_path, "dead", "ok", **PICO_PLUS2)
+
+
+def test_qspi_recover_drives_no_pin_of_an_unknown_board(tmp_path):
+    out = _run_qspi_recover(tmp_path, "dead", "quad")
+    assert "chip select is unknown" in out and "PIN" not in out
+    out = _run_qspi_recover(tmp_path, "dead", "quad", YASOS_BOARD_TYPE="mspc_v2")
+    assert "PIN 0x40028004 0x9" in out

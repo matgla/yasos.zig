@@ -47,7 +47,7 @@ def strip(text):
 def repo_root(start):
     d = os.path.abspath(start)
     while d != "/":
-        if os.path.isdir(os.path.join(d, "libs", "libc")) and os.path.isdir(os.path.join(d, "libs", "tinycc")):
+        if os.path.isdir(os.path.join(d, "libs", "libc")) and os.path.isdir(os.path.join(d, "apps", "yascc")):
             return d
         d = os.path.dirname(d)
     sys.exit("deps.py: run it on files inside the yasos.zig tree")
@@ -68,7 +68,7 @@ def module_names(libc):
 
 
 def header_path(root, h):
-    for d in ("libs/libc/include", "libs/tinycc/include", "source/sys/include"):
+    for d in ("libs/libc/include", "apps/yascc/include", "source/sys/include"):
         f = os.path.join(root, d, h)
         if os.path.isfile(f):
             return f
@@ -109,7 +109,7 @@ def main():
         sys.exit(__doc__)
     root = repo_root(files[0])
     mods = module_names(os.path.join(root, "libs", "libc")) | {
-        os.path.basename(f)[:-3] for f in os.listdir(os.path.join(root, "libs", "tinycc", "include"))
+        os.path.basename(f)[:-3] for f in os.listdir(os.path.join(root, "apps", "yascc", "include"))
         if f.endswith(".yc")}
     bad = False
     for path in files:

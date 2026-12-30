@@ -66,7 +66,7 @@ const log = std.log.scoped(.loader);
 ///
 /// It exists because timing the call from the caller does not work on a
 /// profiling build: the trace lines below are written from inside it, and
-/// UART writes busy-wait. That measured a /bin/tcc load at 22.5 ms while the
+/// UART writes busy-wait. That measured a /bin/yasc load at 22.5 ms while the
 /// load was 3.5 ms and the other 19 ms was the profiler printing about it.
 pub var last_executable_load_us: u64 = 0;
 

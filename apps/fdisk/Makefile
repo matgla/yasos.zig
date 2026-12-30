@@ -1,17 +1,17 @@
 # fdisk: edit a disk's MBR partition table (see fdisk.c).
 #
-#   make                 the yasos binary (build_rootfs.sh passes CC=armv8m-tcc)
+#   make                 the yasos binary (build_rootfs.sh passes CC=armv8m-yasc)
 #   make host            build/host/fdisk, for a card or an image on a PC
 #   make test            host unit tests of the table code, and the card
 #                        image test of fdisk + mkfs + usr/bin/cardreformat
 
-CC ?= armv8m-tcc
+CC ?= armv8m-yasc
 HOST_CC ?= gcc
 
 CFLAGS = $(ROOTFS_DEBUG_CFLAGS) -fvisibility=hidden -I../../rootfs/usr/include -L../../rootfs/lib -I.
 # tcc is safe by default (yasc, -Wall, unsafe C as errors); this code is
 # regular C until it is ported, so -ccompat whenever CC is a tcc.
-CFLAGS += $(if $(findstring tcc,$(notdir $(firstword $(CC)))),-ccompat)
+CFLAGS += $(if $(findstring yasc,$(notdir $(firstword $(CC)))),-ccompat)
 CFLAGS += $(ROOTFS_OPT_CFLAGS)
 LDFLAGS = $(ROOTFS_DEBUG_CFLAGS) -fvisibility=hidden -L../../rootfs/lib
 

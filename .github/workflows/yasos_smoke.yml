@@ -71,7 +71,7 @@ jobs:
       # 2026-11-25: 2050000 -> 2200000. Rounds 5 and 6 (yasc slices,
       # in/inout/out, enforced initialization, unreachable, compiler fortify,
       # static bounds, @min/@max) took it to 2134792.
-      # 2026-11-26: 2200000 -> 2250000. tcc -format (the C/yasc formatter,
+      # 2026-11-26: 2200000 -> 2250000. yasc -format (the C/yasc formatter,
       # ~25 KB at -O1) on a tcc at 2174384.
       # 2026-11-27: 2250000 -> 2300000. @src() and default arguments, fortify
       # from sized parameters, the yasc view-by-default / in-const rules:
@@ -86,7 +86,7 @@ jobs:
         shell: bash
         run: |
           BUDGET=2650000
-          ELF=libs/tinycc/bin/armv8m-tcc.elf
+          ELF=apps/yascc/bin/armv8m-yasc.elf
           # Also covers the known "build_rootfs.sh exits 0 when make failed" trap:
           # without this, a missing ELF would silently skip the gate.
           if [ ! -f "$ELF" ]; then
@@ -122,7 +122,7 @@ jobs:
           exit $rc
 
       # libc's unit tests against libc as tcc builds it for the target: the
-      # cross the smoke run left in libs/tinycc/bin builds the whole libc, the
+      # cross the smoke run left in apps/yascc/bin builds the whole libc, the
       # tests run bare-metal on QEMU (mps2-an505, the toolchain's newlib) at
       # -O0..-Os. The only run of the yasc sources' tests (gcc cannot build
       # libgen.yc or assert.yc); see libs/libc/tests/qemu_suite.sh.

@@ -1,7 +1,7 @@
 {
   "name": "yasc-syntax",
   "displayName": "yasc (tinycc C dialect)",
-  "description": "tinycc's yasc dialect in C files: highlighting (owned/view/maybe/in/inout/out/drop, owned(dealloc)/borrows/takes, unsafe, cast<>/unsafe_cast<>, defer/errdefer, unreachable, error sets, !T, try/catch, modules, tagged unions, register fields, @min/@max), tcc's diagnostics, formatting with tcc -format (on save too), IntelliSense settings for the C/C++ extension",
+  "description": "tinycc's yasc dialect in C files: highlighting (owned/view/maybe/in/inout/out/drop, owned(dealloc)/borrows/takes, unsafe, cast<>/unsafe_cast<>, defer/errdefer, unreachable, error sets, !T, try/catch, modules, tagged unions, register fields, @min/@max), tcc's diagnostics, formatting with yasc -format (on save too), IntelliSense settings for the C/C++ extension",
   "version": "0.7.0",
   "publisher": "yasos",
   "license": "GPL-3.0-or-later",
@@ -28,7 +28,7 @@
         "yasc.compiler": {
           "type": "string",
           "default": "",
-          "description": "tcc that checks yasc files, relative to the workspace folder. Empty: the newer of libs/tinycc/bin/armv8m-tcc (build_rootfs.sh's cross) and libs/tinycc/armv8m-tcc (make cross), whichever runs on this machine."
+          "description": "tcc that checks yasc files, relative to the workspace folder. Empty: the newer of apps/yascc/bin/armv8m-yasc (build_rootfs.sh's cross) and apps/yascc/armv8m-yasc (make cross), whichever runs on this machine."
         },
         "yasc.ratchetConfig": {
           "type": "string",
@@ -38,7 +38,7 @@
         "yasc.files": {
           "type": "array",
           "items": { "type": "string" },
-          "default": ["libs/tinycc/examples/yasc/**"],
+          "default": ["apps/yascc/examples/yasc/**"],
           "description": "More yasc files (globs relative to the workspace folder). A .c file with '#pragma yasc' is yasc anyway."
         },
         "yasc.extraArgs": {
@@ -50,12 +50,12 @@
         "yasc.format.enable": {
           "type": "boolean",
           "default": true,
-          "description": "Format Document for C files: 'tcc -format' for those with a .tcc-format in their directory or above, clang-format (yasc.format.clangFormat) for the rest. Fast: no language server in between."
+          "description": "Format Document for C files: 'yasc -format' for those with a .tcc-format in their directory or above, clang-format (yasc.format.clangFormat) for the rest. Fast: no language server in between."
         },
         "yasc.format.onSave": {
           "type": "boolean",
           "default": true,
-          "description": "Format files under a .tcc-format with 'tcc -format' on save (not after an auto-save delay). Other C files are not formatted on save."
+          "description": "Format files under a .tcc-format with 'yasc -format' on save (not after an auto-save delay). Other C files are not formatted on save."
         },
         "yasc.format.clangFormat": {
           "type": "string",
@@ -65,7 +65,7 @@
         "yasc.diagnostics.enable": {
           "type": "boolean",
           "default": true,
-          "description": "Check yasc .c and .h files with 'tcc -fsyntax-only' (the safe default: yasc, -Wall, -Wlifetime)."
+          "description": "Check yasc .c and .h files with 'yasc -fsyntax-only' (the safe default: yasc, -Wall, -Wlifetime)."
         },
         "yasc.diagnostics.onType": {
           "type": "boolean",

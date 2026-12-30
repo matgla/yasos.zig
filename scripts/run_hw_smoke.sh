@@ -18,7 +18,7 @@
 #   scripts/run_hw_smoke.sh [--opt-levels LEVELS] [--no-gcc-torture]
 #
 # Options:
-#   --opt-levels LEVELS   tcc -O levels the smoke suites run at (default
+#   --opt-levels LEVELS   yasc -O levels the smoke suites run at (default
 #                         "-O0 -O1 -O2"). Every suite -- tests2, ir_tests and
 #                         gcc-torture -- runs once per level, so a single level
 #                         is roughly a third of the wall time. Space- or
@@ -29,7 +29,7 @@
 #   -h, --help            Show this help.
 #
 # Env (with defaults):
-#   YASOS_SMOKE_TCC_OPT_LEVELS       tcc -O levels to exercise (default "-O0 -O1 -O2")
+#   YASOS_SMOKE_TCC_OPT_LEVELS       yasc -O levels to exercise (default "-O0 -O1 -O2")
 #   YASOS_SMOKE_ENABLE_GCC_TORTURE   run gcc-torture on device (default 1)
 #   YASOS_SMOKE_ROOTFS_ADDRESS       rootfs flash address     (default 0x10120000)
 #   SERIAL_DEVICE                    debug-probe tty          (default: auto-detect)
@@ -103,16 +103,16 @@ export YASOS_SMOKE_REMOTE_KERNEL="$KERNEL"
 export YASOS_SMOKE_REMOTE_ROOTFS="$ROOTFS"
 export YASOS_SMOKE_ROOTFS_ADDRESS="$ROOTFS_ADDR"
 
-# gcc-torture sources live in a submodule nested under libs/tinycc that points
+# gcc-torture sources live in a submodule nested under apps/yascc that points
 # at the whole gcc repo. Fetch only gcc.c-torture sparsely (~16 MB, idempotent)
 # via download_gcc_tests.sh so a manual run outside CI still works without the
 # ~1.3 GB full submodule clone. Mirrors scripts/run_qemu_smoke.sh.
 case "$YASOS_SMOKE_ENABLE_GCC_TORTURE" in
     1|true|yes|on)
-        GCC_TORTURE_DIR="$REPO_ROOT/libs/tinycc/tests/gcctestsuite/gcc-testsuite/gcc/testsuite/gcc.c-torture"
+        GCC_TORTURE_DIR="$REPO_ROOT/apps/yascc/tests/gcctestsuite/gcc-testsuite/gcc/testsuite/gcc.c-torture"
         if [ -z "${GCC_TORTURE_PATH:-}" ] && [ ! -d "$GCC_TORTURE_DIR" ]; then
             echo ">> Fetching gcc-torture tests (sparse + partial, ~16 MB)"
-            bash "$REPO_ROOT/libs/tinycc/tests/gcctestsuite/download_gcc_tests.sh"
+            bash "$REPO_ROOT/apps/yascc/tests/gcctestsuite/download_gcc_tests.sh"
         fi
         ;;
 esac

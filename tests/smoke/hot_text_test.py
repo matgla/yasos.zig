@@ -1,6 +1,6 @@
 """
  A program linked with --hot-text runs part of its code from a copy in RAM
- (libs/tinycc/docs/hot_text.md): every way in and out of that block has to work
+ (apps/yascc/docs/hot_text.md): every way in and out of that block has to work
  from the copy as it does from the image.  The device's own tcc is linked this
  way, so the whole suite relies on it too; this is the short version, on the
  device's linker.
@@ -69,8 +69,8 @@ def test_hot_text_program_behaves_as_linked_plainly(request):
     write_lines(session, "/tmp/hot.c", SOURCE.splitlines())
     write_lines(session, "/tmp/hot.txt", HOT)
     flags = "-O1 -ffunction-sections"
-    assert "error" not in run(session, f"tcc -ccompat {flags} /tmp/hot.c -o /tmp/plain")
-    assert "error" not in run(session, f"tcc -ccompat {flags} -Wl,--hot-text=/tmp/hot.txt /tmp/hot.c -o /tmp/hotp")
+    assert "error" not in run(session, f"yasc -ccompat {flags} /tmp/hot.c -o /tmp/plain")
+    assert "error" not in run(session, f"yasc -ccompat {flags} -Wl,--hot-text=/tmp/hot.txt /tmp/hot.c -o /tmp/hotp")
     for program in ("/tmp/plain", "/tmp/hotp", "/tmp/hotp"):  # twice: a second load of one image
         text = output_of(session, program)
         for line in EXPECTED:
