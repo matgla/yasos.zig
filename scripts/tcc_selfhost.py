@@ -467,7 +467,16 @@ if [ -f "$SRC/source/driver/hot_functions.txt" ]; then
   cp "$SRC/source/driver/hot_functions.txt" "$W/hot_functions.txt"
 fi
 cd /
-echo "SELFHOST stage 2: $(command -v yasc || echo yasc) compiles $(wc -l < $SRC/objects.txt) TUs"
+# The file `yasc` runs. The board's sh (toybox) has no `command` builtin, so PATH is
+# searched here: `command -v` gave nothing and stage 3 was never skipped.
+find_yasc() {
+  for d in $(echo "$PATH" | tr ':' ' ') /usr/bin; do
+    if [ -x "$d/yasc" ]; then echo "$d/yasc"; return 0; fi
+  done
+  return 1
+}
+ROOTFS_TCC=$(find_yasc) || ROOTFS_TCC=
+echo "SELFHOST stage 2: ${ROOTFS_TCC:-yasc} compiles $(wc -l < $SRC/objects.txt) TUs"
 cp "$SRC/objects.txt" "$W/objects.txt"
 sh "$SRC/build.sh" "$SRC" yasc "$W/s2" || fail "stage 2 build"
 [ "$LINK" = 0 ] || sh "$SRC/link.sh" yasc "$W/s2" || fail "stage 2 link"
@@ -499,8 +508,8 @@ fi
 # checkout): stage 3 would run the same program on the same input on the same
 # board and can only repeat stage 2, so the fixpoint holds by identity. "3full"
 # runs it anyway (it would still catch a nondeterministic compiler).
-if [ "$STAGES" = 3 ] && [ $hdiffer = 0 ] && cmp -s "$W/s2/armv8m-yasc" "$(command -v yasc)"; then
-  echo "SELFHOST stage 3 skipped: the stage 2 tcc is the rootfs tcc ($(command -v yasc)) byte for byte"
+if [ "$STAGES" = 3 ] && [ $hdiffer = 0 ] && [ -n "$ROOTFS_TCC" ] && cmp -s "$W/s2/armv8m-yasc" "$ROOTFS_TCC"; then
+  echo "SELFHOST stage 3 skipped: the stage 2 tcc is the rootfs tcc ($ROOTFS_TCC) byte for byte"
   echo "SELFHOST fixpoint: by identity"
   echo "SELFHOST RESULT PASS fixpoint"; exit 0
 fi
