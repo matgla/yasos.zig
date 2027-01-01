@@ -22,7 +22,7 @@ import sys
 from pathlib import Path
 import json
 
-from kconfiglib import Kconfig, MENU, COMMENT, BOOL, STRING, TRISTATE, INT, HEX, UNKNOWN
+from kconfiglib import Kconfig, BOOL, STRING, TRISTATE, INT, HEX, UNKNOWN
 
 parser = argparse.ArgumentParser(
     description="CMake configuration generator based on KConfig"

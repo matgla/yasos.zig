@@ -2,11 +2,9 @@
 Basic integration tests for yasdisk
 """
 
-import os
 import subprocess
 import struct
 
-import pytest
 
 
 class TestListCommand:
