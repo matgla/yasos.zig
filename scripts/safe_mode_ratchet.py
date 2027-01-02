@@ -9,8 +9,18 @@ each listed directory's tracked .c and .yc files go through
     armv8m-yasc -fsyntax-only -fmax-errors=0 -I<the file's dir> -I<the directory> [-I<dir>/include] [flags]
 
 in the safe default (the yasc dialect, -Wall, -Wlifetime, -W[maybe-]
-uninitialized, unsafe C as errors), and the warnings and errors are counted
-per directory.  The counts live in scripts/safe_mode_ratchet.json; a count
+uninitialized, unsafe C as errors), and four things are counted per directory:
+
+    warnings   its warnings
+    errors     its errors, the strict ones included
+    strict     the errors no option lowers (-Wlifetime and the rest the yasc
+               dialect makes errors: tcc writes [-Werror=NAME] after them):
+               what the checker says about ownership, null and lifetimes
+    unsafe     the `unsafe` regions written in its files (-funsafe-report),
+               a header's once: what the checker was told not to look at
+
+An error fixed by writing `unsafe` around it moves from one count to another,
+so it shows.  The counts live in scripts/safe_mode_ratchet.json; a count
 above it fails, a count below it asks for --update so that the new floor is
 kept.  tcc keeps parsing after an error (-fmax-errors=0 here: no cap), so a
 count is every diagnostic, not only each file's first.
@@ -29,6 +39,7 @@ import argparse
 import concurrent.futures
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -38,64 +49,81 @@ BASELINE = ROOT / "scripts" / "safe_mode_ratchet.json"
 DEFAULT_TCC = ROOT / "apps" / "yascc" / "bin" / "armv8m-yasc"
 
 
-# Files that exist to draw diagnostics (libc's checks of its own header
-# annotations, tests/annotations/check.sh): not code to clean up.
-NOT_COUNTED = ("/tests/annotations/",)
+KINDS = ("warnings", "errors", "strict", "unsafe")
+
+# Files that exist to draw diagnostics, each compared line by line by a test of
+# its own (libc's tests/annotations/check.sh, yascc's test_yasc_examples.py),
+# and the halves of yasc examples that are regular C (-ccompat in their
+# Makefile): not code to clean up.  Named one by one, so that what stands next
+# to them is counted.
+NOT_COUNTED = (
+    "/tests/annotations/yasc_hits.c",
+    "/tests/annotations/yasc_refused.c",
+    "/tests/annotations/c_use.c",
+    "/examples/yasc/03_mistakes.c",
+    "/examples/yasc/mem.c",
+    "/examples/yasc/counter.c",
+    "/examples/yasc/slots.c",
+)
+
+STRICT = re.compile(r": error: .* \[-Werror=[a-z-]+\]$")
+UNSAFE = re.compile(r"^(.*:\d+): note: unsafe ")
 
 
-def tracked_c_files(directory):
-    """The .c and .yc files git tracks under DIRECTORY, a submodule's too."""
-    path = ROOT / directory
-    if (path / ".git").exists():
-        out = subprocess.run(["git", "-C", str(path), "ls-files", "*.c", "*.yc"], capture_output=True, text=True, check=True)
-        files = [f"{directory}/{f}" for f in out.stdout.split()]
-    else:
-        out = subprocess.run(
-            ["git", "-C", str(ROOT), "ls-files", "--", f"{directory}/*.c", f"{directory}/**/*.c",
-             f"{directory}/*.yc", f"{directory}/**/*.yc"],
-            capture_output=True,
-            text=True,
-            check=True,
-        )
-        files = out.stdout.split()
-    return sorted({f for f in files if not any(n in f"/{f}" for n in NOT_COUNTED)})
+def tracked_c_files(directory, dirs):
+    """The .c and .yc files git tracks under DIRECTORY, which may be a
+    submodule or a directory inside one.  Another of DIRS below it counts its
+    own files, with its own flags."""
+    out = subprocess.run(["git", "-C", str(ROOT / directory), "ls-files", "*.c", "*.yc"], capture_output=True, text=True, check=True)
+    files = {f"{directory}/{f}" for f in out.stdout.split()}
+    below = tuple(f"{d}/" for d in dirs if d.startswith(f"{directory}/"))
+    return sorted(f for f in files if not f"/{f}".endswith(NOT_COUNTED) and not f.startswith(below))
 
 
 def check_file(tcc, directory, rel, flags):
     path = ROOT / rel
     # -fmax-errors=0: tcc keeps parsing after an error; count every one, not
     # the default cap of 8 per file
-    cmd = [str(tcc), "-fsyntax-only", "-fmax-errors=0", f"-I{path.parent}", f"-I{ROOT / directory}"]
+    cmd = [str(tcc), "-fsyntax-only", "-fmax-errors=0", "-fdiagnostics-show-option", "-funsafe-report", f"-I{path.parent}", f"-I{ROOT / directory}"]
     if (ROOT / directory / "include").is_dir():
         cmd.append(f"-I{ROOT / directory / 'include'}")
     cmd += flags + [str(path)]
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120, cwd=ROOT)
     except subprocess.TimeoutExpired:
-        return rel, 0, 1, [f"{rel}: error: tcc timed out"]
+        return rel, {"warnings": 0, "errors": 1, "strict": 0}, set(), [f"{rel}: error: tcc timed out"]
     lines = [line for line in proc.stderr.splitlines() if ": warning: " in line or ": error: " in line]
     warnings = sum(": warning: " in line for line in lines)
     errors = sum(": error: " in line for line in lines)
     if proc.returncode != 0 and errors == 0:
         errors = 1  # a crash, or an error tcc printed some other way
         lines.append(f"{rel}: error: tcc exited {proc.returncode}: {proc.stderr.strip()[-200:]}")
-    return rel, warnings, errors, [line.replace(str(ROOT) + "/", "") for line in lines]
+    strict = sum(bool(STRICT.search(line)) for line in lines)
+    # the regions of this directory's own files: a system header's are libc's
+    base = os.path.realpath(ROOT / directory) + "/"
+    regions = {m.group(1) for m in map(UNSAFE.match, proc.stderr.splitlines()) if m}
+    regions = {r for r in (os.path.realpath(ROOT / p) for p in regions) if r.startswith(base)}
+    return rel, {"warnings": warnings, "errors": errors, "strict": strict}, regions, [line.replace(str(ROOT) + "/", "") for line in lines]
 
 
 def measure(tcc, dirs, flags_by_dir, jobs):
-    counts = {d: {"warnings": 0, "errors": 0, "files": 0} for d in dirs}
+    counts = {d: dict.fromkeys(KINDS, 0) | {"files": 0} for d in dirs}
+    regions = {d: set() for d in dirs}
     report = {}
-    work = [(d, f) for d in dirs for f in tracked_c_files(d)]
+    work = [(d, f) for d in dirs for f in tracked_c_files(d, dirs)]
     with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
         futures = {pool.submit(check_file, tcc, d, f, flags_by_dir.get(d, [])): d for d, f in work}
         for fut in concurrent.futures.as_completed(futures):
             d = futures[fut]
-            rel, w, e, lines = fut.result()
-            counts[d]["warnings"] += w
-            counts[d]["errors"] += e
+            rel, found, unsafe, lines = fut.result()
+            for kind, n in found.items():
+                counts[d][kind] += n
+            regions[d] |= unsafe
             counts[d]["files"] += 1
             if lines:
                 report[rel] = lines
+    for d in dirs:
+        counts[d]["unsafe"] = len(regions[d])
     return counts, report
 
 
@@ -135,24 +163,23 @@ def main():
                 out.write("\n".join(report[rel]) + "\n")
 
     if args.update or args.add:
-        baseline["dirs"] = {d: {"warnings": c["warnings"], "errors": c["errors"]} for d, c in sorted(counts.items())}
+        baseline["dirs"] = {d: {kind: c[kind] for kind in KINDS} for d, c in sorted(counts.items())}
         baseline.setdefault("flags", {})
         baseline_path.write_text(json.dumps(baseline, indent=2, sort_keys=True) + "\n")
-        total_w = sum(c["warnings"] for c in counts.values())
-        total_e = sum(c["errors"] for c in counts.values())
-        print(f"safe_mode_ratchet: baseline written: {len(counts)} directories, {total_w} warnings, {total_e} errors")
+        totals = ", ".join(f"{sum(c[kind] for c in counts.values())} {kind}" for kind in KINDS)
+        print(f"safe_mode_ratchet: baseline written: {len(counts)} directories, {totals}")
         return 0
 
     grew, shrank = [], []
     width = max((len(d) for d in counts), default=10)
     for d, c in sorted(counts.items()):
         base = dirs[d]
-        for kind in ("warnings", "errors"):
+        for kind in KINDS:
             if c[kind] > base.get(kind, 0):
                 grew.append(f"{d}: {kind} {base.get(kind, 0)} -> {c[kind]}")
             elif c[kind] < base.get(kind, 0):
                 shrank.append(f"{d}: {kind} {base.get(kind, 0)} -> {c[kind]}")
-        print(f"{d:<{width}}  {c['files']:4d} files  {c['warnings']:5d} warnings  {c['errors']:4d} errors")
+        print(f"{d:<{width}}  {c['files']:4d} files  " + "  ".join(f"{c[kind]:5d} {kind}" for kind in KINDS))
     if grew:
         print("\nsafe_mode_ratchet: counts grew (the safe default says more about them than before):")
         for line in grew:

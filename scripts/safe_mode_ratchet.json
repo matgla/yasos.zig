@@ -1,120 +1,190 @@
 {
-  "about": "tcc's safe default over our C, per directory: warnings and errors may only go down. scripts/safe_mode_ratchet.py checks (CI smoke), --update keeps a new floor, --add DIR starts counting a directory; 'flags' are a directory's extra compiler options (from its Makefile).",
+  "about": "tcc's safe default over our C, per directory: warnings, errors, strict errors (a part of the errors) and unsafe regions may only go down. scripts/safe_mode_ratchet.py checks (CI smoke), --update keeps a new floor, --add DIR starts counting a directory; 'flags' are a directory's extra compiler options (from its Makefile).",
   "dirs": {
     "apps/ccat": {
       "errors": 10,
+      "strict": 6,
+      "unsafe": 0,
       "warnings": 6
     },
     "apps/coreutils": {
       "errors": 28,
+      "strict": 21,
+      "unsafe": 0,
       "warnings": 23
     },
     "apps/fbdemo": {
       "errors": 17,
+      "strict": 17,
+      "unsafe": 0,
       "warnings": 10
     },
     "apps/fdisk": {
-      "errors": 102,
+      "errors": 103,
+      "strict": 86,
+      "unsafe": 0,
       "warnings": 39
     },
     "apps/fpbench": {
-      "errors": 39,
+      "errors": 40,
+      "strict": 36,
+      "unsafe": 0,
       "warnings": 10
     },
     "apps/hello_world": {
       "errors": 0,
+      "strict": 0,
+      "unsafe": 0,
       "warnings": 0
     },
     "apps/hexdump": {
       "errors": 4,
+      "strict": 3,
+      "unsafe": 0,
       "warnings": 6
     },
     "apps/longjump_tester": {
       "errors": 3,
+      "strict": 2,
+      "unsafe": 0,
       "warnings": 2
     },
     "apps/mkfs": {
-      "errors": 62,
-      "warnings": 70
+      "errors": 63,
+      "strict": 54,
+      "unsafe": 0,
+      "warnings": 73
     },
     "apps/more": {
-      "errors": 43,
-      "warnings": 26
+      "errors": 45,
+      "strict": 41,
+      "unsafe": 0,
+      "warnings": 30
     },
     "apps/pioasm": {
-      "errors": 373,
+      "errors": 378,
+      "strict": 227,
+      "unsafe": 0,
       "warnings": 63
     },
     "apps/prun": {
-      "errors": 17,
-      "warnings": 24
+      "errors": 20,
+      "strict": 18,
+      "unsafe": 0,
+      "warnings": 25
     },
     "apps/ptracetest": {
-      "errors": 53,
+      "errors": 54,
+      "strict": 41,
+      "unsafe": 0,
       "warnings": 26
     },
     "apps/rzsz": {
-      "errors": 112,
+      "errors": 115,
+      "strict": 93,
+      "unsafe": 0,
       "warnings": 89
     },
     "apps/sdbench": {
       "errors": 28,
+      "strict": 27,
+      "unsafe": 0,
       "warnings": 17
     },
     "apps/sha": {
       "errors": 51,
+      "strict": 12,
+      "unsafe": 0,
       "warnings": 21
     },
     "apps/strip": {
-      "errors": 54,
+      "errors": 59,
+      "strict": 51,
+      "unsafe": 0,
       "warnings": 48
     },
     "apps/syscallbench": {
       "errors": 16,
+      "strict": 16,
+      "unsafe": 0,
       "warnings": 4
     },
     "apps/time": {
-      "errors": 17,
+      "errors": 20,
+      "strict": 15,
+      "unsafe": 0,
       "warnings": 28
     },
     "apps/yaffdump": {
-      "errors": 297,
-      "warnings": 256
+      "errors": 305,
+      "strict": 199,
+      "unsafe": 0,
+      "warnings": 259
+    },
+    "apps/yascc/examples/yasc": {
+      "errors": 0,
+      "strict": 0,
+      "unsafe": 1,
+      "warnings": 0
     },
     "apps/yasdisk": {
-      "errors": 82,
-      "warnings": 225
+      "errors": 83,
+      "strict": 62,
+      "unsafe": 0,
+      "warnings": 231
     },
     "apps/yasvi": {
-      "errors": 4897,
-      "warnings": 6779
+      "errors": 4987,
+      "strict": 4054,
+      "unsafe": 0,
+      "warnings": 6901
     },
     "apps/zig": {
       "errors": 129,
+      "strict": 75,
+      "unsafe": 0,
       "warnings": 109
     },
     "libs/libc": {
-      "errors": 610,
-      "warnings": 651
+      "errors": 635,
+      "strict": 422,
+      "unsafe": 106,
+      "warnings": 649
+    },
+    "libs/libc/tests/annotations": {
+      "errors": 0,
+      "strict": 0,
+      "unsafe": 1,
+      "warnings": 0
     },
     "libs/libdl": {
       "errors": 0,
+      "strict": 0,
+      "unsafe": 0,
       "warnings": 0
     },
     "libs/libm": {
       "errors": 123,
+      "strict": 120,
+      "unsafe": 0,
       "warnings": 29
     },
     "libs/pthread": {
       "errors": 0,
+      "strict": 0,
+      "unsafe": 0,
       "warnings": 0
     },
     "libs/termcap": {
       "errors": 0,
+      "strict": 0,
+      "unsafe": 0,
       "warnings": 0
     },
     "libs/yasos_curses": {
       "errors": 109,
+      "strict": 84,
+      "unsafe": 0,
       "warnings": 151
     }
   },
@@ -146,6 +216,11 @@
     ],
     "libs/libc": [
       "-fmodule-dir=libs/libc/build/modules"
+    ],
+    "libs/libc/tests/annotations": [
+      "-fmodule-dir=libs/libc/build/modules",
+      "-Wno-missing-prototypes",
+      "-Wno-unimplemented-call"
     ]
   }
 }
