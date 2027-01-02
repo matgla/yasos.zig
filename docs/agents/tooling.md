@@ -147,7 +147,8 @@ specifics: [`board.md`](board.md).
   prefer the FAT drive).
 - **`scripts/safe_mode_ratchet.py`** — tcc's safe default (`-fsyntax-only`, no
   `-ccompat`) over our C, per directory listed in `scripts/safe_mode_ratchet.json`:
-  warning/error counts may only go down (CI smoke step). `--update` keeps a new
+  warnings, errors, strict errors (ownership, null, lifetimes: a part of the errors)
+  and `unsafe` regions may only go down (CI smoke step). `--update` keeps a new
   floor, `--add DIR` starts counting a directory, `--report FILE` lists every
   diagnostic. Needs `build_rootfs.sh`'s cross (`apps/yascc/bin/armv8m-yasc`).
 - **`scripts/run_qemu_smoke.sh`** — the pytest smoke suite on QEMU (no hardware).
